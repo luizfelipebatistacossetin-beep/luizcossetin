@@ -1,0 +1,58 @@
+# O que ainda falta perguntar para o sistema funcionar 100% (15/12/2026)
+
+Junta tudo o que ficou em aberto em PERGUNTAS.md, REVISAO-O-QUE-FALTA.md e VIRADA.md.
+Fora daqui (o Luiz conversa direto com o Wender): tempo em paralelo com o Noturno, treinamento, agenda de Tucumã.
+
+## Para o Wender – geral
+```
+1. Quais formas de pagamento vocês aceitam (dinheiro, Pix, débito, crédito, boleto, cheque, fiado/crediário)? Tem parcelamento? Até quantas vezes?
+2. O Pix cai em qual banco? Querem que o sistema dê baixa no Pix sozinho (se o banco permitir)?
+3. Querem ligar a maquininha Stone ao sistema mais pra frente, ou continua separada?
+4. Quantos computadores vão usar o sistema (balcão, caixa, estoque, escritório)?
+5. Quantos celulares o estoque usa e de que tipo (Android ou iPhone)?
+6. Imprimem a nota (DANFE) em impressora comum A4 ou só na térmica?
+7. Mandem foto da impressora de cupom e da impressora de etiqueta (com o modelo aparecendo).
+8. As etiquetas de endereço e de gôndola que já estão coladas na loja continuam as mesmas? (o sistema novo usa os mesmos códigos)
+9. Qual e-mail da loja vai mandar a nota fiscal para os clientes?
+10. Vendem no Mercado Livre ou em outro site além do de vocês?
+11. Entrega: quem entrega? Precisa de lista de entregas do dia (romaneio) e de saber o que foi entregue?
+12. Pedido pelo WhatsApp e cobrança automática pelo WhatsApp: querem? (tem custo mensal do WhatsApp oficial)
+13. Existe ou pode ser criado um usuário do Noturno só de consulta, para tirarmos os dados antigos sem mexer em nada?
+```
+
+## Tucumã
+```
+1. Quantas pessoas vão usar o sistema em Tucumã?
+2. Lá vai emitir nota (NFC-e/NF-e) pelo CNPJ da filial? Se sim, vai precisar de certificado digital próprio da filial.
+3. Lá vai ter impressora de cupom e de etiqueta?
+4. Lá também vai fazer o balanço diário pelo celular, igual aqui?
+```
+
+## Para a contadora
+```
+1. No Noturno a alíquota de ICMS está 21%, na planilha de vocês é 19%. Qual é a certa?
+2. Tucumã é filial com CNPJ e inscrição estadual próprios?
+3. Para 2027 (IBS/CBS): quais percentuais e regras vamos usar na nota?
+4. Vocês guardam os XML das notas dos últimos 5 anos ou eles ficam só no Noturno?
+```
+
+## Para o gerente do Bradesco (boleto)
+```
+1. Número do convênio e da carteira de cobrança.
+2. Tipo de arquivo de remessa e retorno (CNAB 240 ou 400) ou se tem API de boleto.
+3. Se tem API de Pix para dar baixa automática.
+```
+
+## O que eu puxo do Noturno (não precisa perguntar)
+Dados da empresa (CNPJ, IE, CNAE, regime, endereço, logo), série e numeração das notas, CSC (copiado na hora),
+usuários e permissões, clientes com limite, fornecedores, produtos (preços, promoção, atacado, locação, impostos),
+estoque, títulos a receber e a pagar, caixa e contas, plano de contas e centro de custo, formas de pagamento cadastradas,
+vendas, compras, transferências e histórico.
+
+## Do nosso lado (Next Level)
+- Testar se a chave da ponte do catálogo lê clientes, vendas e financeiro na API do Noturno (só leitura).
+- Ver o sistema Universo por dentro (layout e instalação).
+- Escolher o emissor de NF-e/NFC-e, a hospedagem e o backup diário.
+- Trocar a chave do Supabase que vazou antes de guardar dados de clientes.
+- Abrir no Noturno os módulos que eles usam e ainda não vi (Orçamento, Entrega, Devolução, Comissão, Consignação, Reserva,
+  Kit, Cheque, Cotação, Lista de Compra, NFC-e, Etiqueta, Price List, usuários).
