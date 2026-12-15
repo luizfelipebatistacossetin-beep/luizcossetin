@@ -21,8 +21,6 @@ Nada sensível (senha, CSC, certificado) vai para este repositório: é entregue
 | 6 | Qual o **saldo do caixa** e de cada conta (banco, Bradesco, Pix) no dia da troca? | Sim: saldo de caixa e contas (`SaldoCaixa`). Conferir com o extrato do banco no dia. |
 | 7 | Os **títulos em aberto** (a receber e a pagar) vêm todos do Noturno? Tem algum controlado fora do sistema (caderno, planilha)? | Sim para o que está no Noturno. O que estiver fora, só eles sabem. |
 | 8 | **Estoque** de partida: usar o do Noturno no dia ou fazer uma contagem geral antes? | Sim: estoque do Noturno (já vem pela ponte). A contagem é decisão deles. |
-| 9 | Quanto tempo querem rodar o sistema novo **junto com o Noturno** antes de desligar? (sugestão: 1 a 2 semanas) | Não: decisão deles. |
-| 10 | **Treinamento**: quem aprende primeiro, em que horário (fora do movimento?) e se treina todos juntos ou por função? | Não: decisão deles. |
 | 11 | Qual a melhor **data** para a troca? | **Respondido (Luiz): o quanto antes.** Fazer a troca assim que o sistema estiver pronto e testado. |
 
 ## Texto para mandar ao cliente
@@ -34,6 +32,6 @@ Nada sensível (senha, CSC, certificado) vai para este repositório: é entregue
 5. O limite de crédito dos clientes já está no Noturno? Qual limite para cliente novo?
 6. Tem alguma conta a receber ou a pagar controlada fora do Noturno (caderno, planilha)?
 7. Querem fazer uma contagem geral do estoque antes da troca ou usar o do Noturno?
-8. Por quanto tempo querem usar o sistema novo junto com o Noturno antes de desligar?
-9. Treinamento: todos juntos ou por função? Qual horário é melhor?
 ```
+
+> Tempo em paralelo com o Noturno e treinamento: o Luiz conversa direto com o Wender (fora desta lista).
