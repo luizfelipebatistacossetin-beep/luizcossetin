@@ -35,6 +35,23 @@
 16. Lote/validade, unidade e caixa fechada? **Vende por unidade e por fardo, e quer controle de validade** (hoje não tem).
 17. Leitor de código de barras, balança ou impressora de etiqueta/cupom? **Sim.** (Modelos: ainda não informados.)
 
+## Pauta Tucumã e loja (respostas do dono, 15/12/2026)
+- T1. Tucumã: loja, depósito ou vendedor? **Loja.**
+- T2. Quem usa e como? **Pelo computador.** (Internet lá: não respondido.)
+- T3. Preço igual ao daqui? **Não necessariamente – o preço vai ser analisado.** → sistema precisa de **preço por loja**.
+- T4. Caixa próprio / acerto do dinheiro? **Vai ter maquininha; o que cair na máquina fica separado, o dinheiro é depositado.**
+  → caixa próprio de Tucumã, com fechamento separando cartão × dinheiro e registro do depósito.
+- T5. "Ver a agenda dele" é o quê? *(não respondido)*
+- T6. Relatórios de lá? **Relatório completo da empresa.**
+- T7. Quem registra saída e chegada? **O dono registra a saída aqui; o responsável de lá registra a chegada.**
+  → transferência em 2 etapas: enviada (Xinguara) → recebida/conferida (Tucumã).
+- T8. Mercadoria pode voltar de lá? **Sim.** → transferência nos dois sentidos.
+- T9. Conferência diária hoje? *(não respondido por escrito; os vídeos mostram o balanço diário pelo app)*
+- T10. Funcionário vê tudo? **Cada um tem sua área.** → perfis de acesso por função (custo/lucro/financeiro restritos).
+- T11. Fiado / limite de crédito? **Estão começando a fazer limite de crédito.** → limite por cliente com bloqueio/alerta na venda.
+- T12. Pedidos do site entrarem no sistema? *(não respondido)*
+- T13. Dia da visita? *(não respondido)*
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
