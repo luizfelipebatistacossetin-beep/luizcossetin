@@ -32,6 +32,11 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
   **mesmos atalhos de teclado** (ex.: Ctrl+Alt+T etiqueta matricial, Home = modificar, Esc fecha). O funcionário tem que achar
   tudo sem treinamento. Muda só o visual (cores, ícones, fontes, espaçamento).
 - Atalhos e posição de cada botão: ver `noturno/atalhos.md`.
+- **Não vamos ver a Universo por dentro** (Luiz, 15/12). O visual segue o padrão Next Level: moderno, letras e botões
+  grandes e bem visíveis, fácil para funcionário novo, mas com a mesma organização do Noturno.
+- **Tela inicial = dashboard** (no lugar da logo do Noturno): vendas do dia/mês, ticket médio, contas a receber e a pagar
+  do dia e vencidas, estoque abaixo do mínimo, **curva ABC**, produtos mais vendidos, vendas por vendedor, NFC-e pendentes
+  de envio, entregas em aberto e atalhos para os relatórios. Tudo com os dados que o Noturno já tem.
 - **Extras vêm depois, aos poucos, quando o Luiz pedir**: IA, relatórios novos etc. Não inventar extra antes disso.
 - Os módulos que a CP não usa (Frota, Serviço/OS, Almoxarifado, DoctorCar, Marketplace) ficam de fora.
 
