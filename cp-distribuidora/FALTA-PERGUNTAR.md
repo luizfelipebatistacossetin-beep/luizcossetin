@@ -28,6 +28,16 @@ Fora daqui (o Luiz conversa direto com o Wender): tempo em paralelo com o Noturn
   verificação da empresa na Meta) e definir o número.
 - 13. Usuário do Noturno só de consulta: **pode** → a loja cria e digita a senha; usar para tirar os dados antigos.
 
+### Respondido pelo próprio Noturno (visita de 15/12, ver `noturno/telas-2.md`)
+- Formas de pagamento: dinheiro, Pix (BB, Bradesco, Stone), boleto com várias condições (7 a 120 dias), cartão Visa/Master/Elo
+  crédito e débito, cheque à vista e pré, duplicata → **pergunta 1 respondida**.
+- Pix cai em Banco do Brasil, Bradesco e Stone → **pergunta 2 respondida em parte** (falta só: querem baixa automática?).
+- Boleto Bradesco: carteira 9 registrada, CNAB 400, protesto após 10 dias → **perguntas 1 e 2 do Bradesco respondidas**
+  (falta só se o banco tem API de boleto/Pix).
+- Certificado A1 válido até 27/03/2027. Empresa: Simples Nacional (CRT 1), CNAE 4530-7/01. Tucumã ainda não cadastrada.
+- Entrega: o Noturno já tem controle de entrega com entregador, placa, horário de saída/entrega e entrega parcial →
+  o sistema novo vai ter isso; a pergunta 11 vira só "quem entrega".
+
 ## Tucumã
 ```
 1. Quantas pessoas vão usar o sistema em Tucumã?
