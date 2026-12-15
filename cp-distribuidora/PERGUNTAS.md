@@ -57,6 +57,18 @@
 - Alíquota de ICMS que vale: **19%.** (A configuração do Noturno mostra 21% – não usar esse valor.)
 - Nome do app de celular: **"Noturno Estoque"** (entendido assim – confirmar; prints das telas ainda não vieram).
 
+## Últimas respostas (15/12/2026, 18:37–18:39)
+- Preço empresa × consumidor: **tem um preço só para revenda** (além do preço normal). → tabela de preço de revenda.
+- Quantos produtos e clientes: **não sabe** (dá para tirar da base do Noturno).
+- Leitor de código de barras: **leitor tipo "bip de mercado"** (de mão, USB). Modelos de balança/impressora: não informados.
+- Separação/expedição/balanço: **só o celular** (sem coletor).
+- Pedidos do site entrarem direto no sistema: **pode.**
+- Quem atualiza a tabela de MVA: **o contador.**
+- Nota fiscal: **"Depende – se for para cliente final não tira, só se eles pedirem."** ⚠️ Respondeu sobre venda a consumidor
+  final, não sobre a transferência Xinguara ↔ Tucumã. A dúvida da transferência sem nota continua – levar ao contador.
+- Histórico a trazer do Noturno: **tudo.**
+- Usuário do Noturno só para consulta: **nenhum** (não existe).
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
