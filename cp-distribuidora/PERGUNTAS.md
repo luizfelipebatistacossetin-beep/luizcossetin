@@ -37,7 +37,7 @@
 
 ## Pauta Tucumã e loja (respostas do dono, 15/12/2026)
 - T1. Tucumã: loja, depósito ou vendedor? **Loja.**
-- T2. Quem usa e como? **Pelo computador.** (Internet lá: não respondido.)
+- T2. Quem usa e como? **Pelo computador.** Internet lá: **boa.**
 - T3. Preço igual ao daqui? **Não necessariamente – o preço vai ser analisado.** → sistema precisa de **preço por loja**.
 - T4. Caixa próprio / acerto do dinheiro? **Vai ter maquininha; o que cair na máquina fica separado, o dinheiro é depositado.**
   → caixa próprio de Tucumã, com fechamento separando cartão × dinheiro e registro do depósito.
