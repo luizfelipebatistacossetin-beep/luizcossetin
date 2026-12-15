@@ -94,6 +94,11 @@ Ver no servidor (só olhando) **ou** perguntar se usam – o dono disse que "mui
 - Módulos Orçamento, Entrega, Devolução, Comissão, Consignação, Reserva, Kit, Cheque, Cotação, Lista de Compra: **usam todos** →
   entram no sistema novo e precisam ser vistos no servidor.
 
+## Atualização 18:53 (contadora)
+- MVA: **o Wender manda a tabela.** Arquivos para a contadora: **tudo** (XML, Sintegra, SPED) → gerar no sistema novo.
+- Transferência para Tucumã: **nota só quando pedirem** → padrão interno, com botão para emitir NF-e de transferência.
+- MDF-e para Tucumã: **não precisa.** CSC da NFC-e: **está no Noturno** → copiar na virada (não vai para o repositório).
+
 ## 5. Conclusão
 - **Funciona igual ao Noturno no dia a dia** (cadastro, venda, caixa, separação/expedição/balanço, compra, financeiro): **sim, o
   levantamento já basta para construir.**

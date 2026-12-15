@@ -90,6 +90,15 @@
 8. Comissão de vendedor? **Não tem.** (Mas a tela Comissão é usada – ver no servidor para que serve.)
 9. Entrega tem taxa? **Não.**
 
+## Contadora (respostas de 18:53)
+1. Tabela de MVA por NCM em planilha? **O Wender vai mandar.**
+2. Quais arquivos tira do Noturno? **Tudo** (XML, Sintegra, SPED…) → o sistema novo precisa gerar todos esses arquivos.
+3. Nota na transferência Xinguara ↔ Tucumã? **"Só quando pedir."** → transferência interna por padrão, com opção de emitir NF-e
+   de transferência quando for pedida. (Fica o alerta de risco se Tucumã for filial – a decisão é deles com a contadora.)
+4. Precisa de MDF-e para Tucumã? **Não.**
+5. CSC / ID da NFC-e? **Está no próprio sistema (Noturno).** → na virada, a loja copia o CSC da configuração do Noturno para o
+   sistema novo. Não guardar o CSC no repositório.
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
