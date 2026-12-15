@@ -23,7 +23,7 @@ Nada sensível (senha, CSC, certificado) vai para este repositório: é entregue
 | 8 | **Estoque** de partida: usar o do Noturno no dia ou fazer uma contagem geral antes? | Sim: estoque do Noturno (já vem pela ponte). A contagem é decisão deles. |
 | 9 | Quanto tempo querem rodar o sistema novo **junto com o Noturno** antes de desligar? (sugestão: 1 a 2 semanas) | Não: decisão deles. |
 | 10 | **Treinamento**: quem aprende primeiro, em que horário (fora do movimento?) e se treina todos juntos ou por função? | Não: decisão deles. |
-| 11 | Qual a melhor **data** para a troca (início de mês ajuda no fechamento da contadora)? | Não: decisão deles com a contadora. |
+| 11 | Qual a melhor **data** para a troca? | **Respondido (Luiz): o quanto antes.** Fazer a troca assim que o sistema estiver pronto e testado. |
 
 ## Texto para mandar ao cliente
 ```
@@ -36,5 +36,4 @@ Nada sensível (senha, CSC, certificado) vai para este repositório: é entregue
 7. Querem fazer uma contagem geral do estoque antes da troca ou usar o do Noturno?
 8. Por quanto tempo querem usar o sistema novo junto com o Noturno antes de desligar?
 9. Treinamento: todos juntos ou por função? Qual horário é melhor?
-10. Qual a melhor data para a troca?
 ```
