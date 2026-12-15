@@ -123,9 +123,9 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 - **Gabriel (Next Level):** fez site, pontes e robô; cuida de GitHub, Vercel, Supabase.
 - **Brenndo:** suporte do Noturno (acesso ao servidor, `client_id`, apimacro, Recover).
 - **Ramon:** contato do Noturno no início; ia mandar a doc da API.
-- **Wender:** usa o PC "Wender" (Noturno, WhatsApp Business).
+- **Wender – dono da CP:** usa o PC "Wender" (Noturno, WhatsApp Business); decide o que aparece no site,
+  autoriza instalações e aprova o sistema novo.
 - **Equipe do estoque:** cadastra produtos e fotos.
-- **Dono da CP:** decide o que aparece no site e autoriza instalações.
 
 ### Outros
 - Guia da ponte: artefato "Ponte CP Distribuidora – Passo a passo da instalação".
@@ -168,10 +168,47 @@ do computador (computer use) com o AnyDesk aberto, ou o Luiz manda prints/vídeo
 - Quem é o quarto AnyDesk dos recentes.
 - Dias de funcionamento da loja e se o endereço do site é o atual.
 - Se o robô consegue agendar a repetição com o usuário comum do Windows.
-- A função do Wender na loja.
+
+## Plano (definido com o Luiz em 15/12/2026)
+Pedido do Wender: **igual ao Noturno de hoje, com o nosso layout.** O Claude levanta o máximo sozinho,
+testando e usando o Noturno, para não depender de perguntas.
+
+### Regras de segurança no Noturno (base real da loja)
+- Pode: abrir todas as telas, menus, abas e relatórios (só visualizar na tela), pesquisar, preencher campos
+  **sem gravar** e cancelar.
+- Não pode: gravar, alterar ou excluir cadastro; fechar venda, caixa ou pedido; baixar título; emitir NF-e/NFC-e,
+  boleto ou qualquer coisa fiscal; imprimir; mexer em configurações, usuários e permissões.
+- Teste que precise gravar → só numa **base de testes/treinamento** do Noturno (pedir ao Brenndo) ou com o Luiz junto,
+  num registro combinado e desfeito em seguida.
+- Usar o **servidor** de preferência; no PC do Wender evitar 11:15 e 18:05 (robô de fotos).
+
+### Fase 1 – Levantamento do Noturno (AnyDesk + controle do computador)
+1. API: baixar no servidor o `swagger.json` da `noturno1` → lista completa de entidades e campos (base do nosso banco).
+2. Percorrer as 10 abas (Sistema, Vendas, Serviço, Estoque, Almoxarifado, Compra, Financeiro, Fiscal, Pessoal, Expedição),
+   botão por botão: print de cada tela, campos, obrigatórios, listas, filtros, atalhos, relatórios.
+3. Simular os fluxos principais sem gravar: cadastro de produto/cliente, venda/PDV, orçamento, compra/entrada de nota,
+   contas a receber/pagar, caixa, transferência, acerto/balanço, etiqueta.
+4. Registrar tudo em `cp-distribuidora/noturno/` (um arquivo por módulo + prints).
+
+### Fase 2 – Mapa de funções
+Tabela Noturno × sistema novo: cada tela com prioridade (1 = dia 1, 2 = depois, 3 = não precisa) e o que muda.
+
+### Fase 3 – Banco e migração
+Modelo no Supabase baseado nas entidades do Noturno; estender a ponte para trazer clientes, fornecedores,
+contas, vendas e histórico (via novas macros do Brenndo ou API).
+
+### Fase 4 – Layout e protótipo
+Layout no padrão da Universo; protótipo das telas principais para o Wender aprovar.
+
+### Fase 5 – Construção por módulos
+Cadastros e estoque → vendas/PDV → financeiro → fiscal → Tucumã (segundo estoque) → relatórios.
+
+### Fase 6 – Virada
+Rodar em paralelo com o Noturno, conferir números, migrar o histórico e desligar o Noturno.
 
 ## Status
 - [ ] Respostas do cliente às perguntas (ver PERGUNTAS.md)
-- [ ] Levantamento das funções do Noturno (via AnyDesk) – parcial: ver "Telas do Noturno já vistas"
-- [ ] Mapa de funções: Noturno × sistema novo
-- [ ] Protótipo do layout
+- [ ] Fase 1 – Levantamento do Noturno – parcial: ver "Telas do Noturno já vistas"
+- [ ] Fase 2 – Mapa de funções
+- [ ] Fase 3 – Banco e migração
+- [ ] Fase 4 – Layout e protótipo
