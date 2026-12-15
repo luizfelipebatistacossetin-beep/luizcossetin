@@ -117,6 +117,15 @@ Com lucro 5% o produto ficou R$ 79,04; com 3% ficou R$ 76,57 — o dono ganha ~R
   produtos com **pouco estoque**, e quanto tem de **"gordura" (dinheiro) para comprar**.
 - **Curva ABC**: a do Noturno é ruim, quase não usa. Gostou do estilo do **Universo** — fazer parecido.
 
+## 9b. Respostas do dono sobre o dia a dia (WhatsApp, 15/12/2026)
+- **6 pessoas** usam: venda, estoque e análise financeira. Vende **no balcão e com entrega**, para **consumidor final e empresas**.
+- **5 a 20 vendas por dia.** Telas mais usadas: **venda**. Maior problema: **entrada de nota fiscal**. Muita coisa do Noturno não é usada.
+- Quer **todos os extras**: pedido pelo WhatsApp, app do vendedor, entregas, comissão, metas, cobrança automática.
+- **Combo rápido (áudio):** juntar itens vendidos separados (ex. bico + conector + registro da mangueira) num combo e vender os três
+  juntos, sem criar um produto novo como hoje no Noturno ("igual lá" – no Universo é assim).
+- **Relatórios que quer** (os do Noturno ele acha ruins): compras (o que já comprou), financeiro, produtos de todas as marcas com filtro
+  (mais vendidos, parados há mais tempo), clientes com filtro (o que comprou, quem não compra há 1 mês, há quanto tempo não compra).
+
 ---
 
 ## 10. Como fazer igual ou melhor no sistema novo
@@ -131,6 +140,8 @@ Com lucro 5% o produto ficou R$ 79,04; com 3% ficou R$ 76,57 — o dono ganha ~R
 | Margens fixas na planilha | Parâmetros da loja (Simples, despesa fixa, lucro, desconto) com padrão e ajuste por produto/grupo |
 | Compra manual | Sugestão de compra por giro (vendas dos últimos N dias × dias de cobertura), por fornecedor, com orçamento disponível |
 | Curva ABC fraca | Curva ABC estilo Universo (por faturamento, lucro e quantidade) |
+| Kit/combo só criando produto novo | Combo rápido na tela de venda: escolher itens, preço do combo, baixa cada item do estoque |
+| Relatórios fracos | Relatórios com filtros: produtos (mais vendidos, parados), clientes (sem comprar há X dias), compras, financeiro |
 | Tucumã | Transferência sem nota fiscal entre estoques (confirmar com a contabilidade) usando o mesmo fluxo de separação/expedição |
 
 ## Pendências / perguntas

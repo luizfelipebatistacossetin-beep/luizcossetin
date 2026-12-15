@@ -1,17 +1,26 @@
 # Perguntas para o cliente – CP Distribuidora
 
 ## 1. Operação hoje
-1. Quantas pessoas usam o Noturno e em que funções (caixa, vendedor, estoque, financeiro, dono)?
-2. Quantas lojas, depósitos ou caixas? Vende só no balcão ou também entrega / vendedor externo?
-3. Vende para consumidor final, para empresas (atacado) ou os dois? Tem tabela de preço diferente para cada um?
-4. Mais ou menos quantos produtos, clientes e vendas por dia?
+*(Respostas do dono pelo WhatsApp em 15/12/2026.)*
+
+1. Quantas pessoas usam o Noturno e em que funções? **6 pessoas: venda, estoque e análise financeira.**
+2. Quantas lojas, depósitos ou caixas? Balcão ou também entrega / vendedor externo? **Venda no balcão e entrega.**
+3. Consumidor final, empresas ou os dois? Tabela de preço diferente? **Os dois.** (Tabela diferente: não respondido.)
+4. Quantos produtos, clientes e vendas por dia? **5 a 20 vendas por dia.**
 
 ## 2. O que mantém, tira e coloca (comparando com o Noturno)
-5. Quais telas vocês mais usam no dia a dia?
-6. O que no Noturno é lento, confuso ou dá problema?
-7. O que tem no Noturno que ninguém usa (pode sair)?
-8. O que falta hoje e vocês queriam ter? (ex.: pedido pelo WhatsApp, app do vendedor, entregas, comissão, metas, cobrança automática)
-9. Quais relatórios o dono olha toda semana / todo mês?
+5. Telas mais usadas? **Telas de venda.**
+6. O que é lento, confuso ou dá problema? **Entrada de nota fiscal.** (Ver `noturno/funcionamento-loja.md`: ST e preço em planilhas.)
+7. O que ninguém usa? **Muita coisa não é usada.**
+8. O que falta? **Tudo dos exemplos:** pedido pelo WhatsApp, app do vendedor, entregas, comissão, metas, cobrança automática.
+   Mais (áudio): **combo/kit rápido** – juntar produtos vendidos separados (ex. bico + conector + registro da mangueira) e vender
+   como um combo, sem precisar criar um cadastro novo como hoje.
+9. Relatórios que o dono quer (hoje "o daqui é uma merda"):
+   - **Compras:** o que já comprou, relatório de compra mais completo.
+   - **Financeiro:** a vida financeira da empresa.
+   - **Produtos de todas as marcas** com filtro: o que mais vende, o que está parado há mais tempo etc.
+   - **Clientes** com filtro melhor: o que o cliente comprou, quem não compra há 1 mês, o que anda comprando,
+     **há quanto tempo não compra**.
 
 ## 3. Fiscal (é o que mais pesa no projeto)
 10. Emitem NF-e, NFC-e (cupom) ou os dois? Qual o regime (Simples, Lucro Presumido…)?
