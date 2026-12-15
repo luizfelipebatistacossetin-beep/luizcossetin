@@ -26,7 +26,12 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 ## Regra principal (Luiz, 15/12/2026, noite)
 - **Funções: exatamente as mesmas do Noturno.** Tudo o que eles usam hoje tem que existir e funcionar do mesmo jeito,
   para a loja não pedir para acrescentar nem tirar nada na virada. Nada de cortar função "porque não usam muito".
-- **Aparência: nova, bonita, padrão Next Level** (no estilo do sistema da Universo ou melhor). Não copiar o visual do Noturno.
+- **Aparência: mais bonita (padrão Next Level/Universo), mas com tudo NO MESMO LUGAR do Noturno.** Mesmos menus na mesma
+  ordem (Sistema, Vendas, Serviço, Estoque, Compra, Financeiro…), mesmos botões dentro de cada menu, mesmas abas nas telas
+  (Busca, Cadastro, Relatório…), mesmos botões embaixo (Novo, Modificar, Gravar, Abortar, Apagar, Imprimir, Sair) e
+  **mesmos atalhos de teclado** (ex.: Ctrl+Alt+T etiqueta matricial, Home = modificar, Esc fecha). O funcionário tem que achar
+  tudo sem treinamento. Muda só o visual (cores, ícones, fontes, espaçamento).
+- Falta levantar: a lista completa dos atalhos de teclado do Noturno (estão nos menus e nas dicas dos botões).
 - **Extras vêm depois, aos poucos, quando o Luiz pedir**: IA, relatórios novos etc. Não inventar extra antes disso.
 - Os módulos que a CP não usa (Frota, Serviço/OS, Almoxarifado, DoctorCar, Marketplace) ficam de fora.
 
