@@ -125,6 +125,13 @@ Com lucro 5% o produto ficou R$ 79,04; com 3% ficou R$ 76,57 — o dono ganha ~R
   juntos, sem criar um produto novo como hoje no Noturno ("igual lá" – no Universo é assim).
 - **Relatórios que quer** (os do Noturno ele acha ruins): compras (o que já comprou), financeiro, produtos de todas as marcas com filtro
   (mais vendidos, parados há mais tempo), clientes com filtro (o que comprou, quem não compra há 1 mês, há quanto tempo não compra).
+- **Fiscal:** emite **NF-e e NFC-e**, regime **Simples Nacional**, certificado **A1** (arquivo). A contabilidade tira os arquivos
+  (XML/SPED) do Noturno e leva para o sistema dela → o sistema novo precisa exportar isso fácil (ex. botão "arquivos do mês para o contador").
+- **Pagamento:** maquininha **Stone, não integrada** (oportunidade: integrar ou ao menos registrar a bandeira/NSU na venda).
+- **Financeiro:** usa contas a pagar/receber, fiado, boleto e PIX pelo sistema.
+- **Compras:** entrada pelo XML da nota, puxada pelo sistema.
+- **Estoque:** vende **por unidade e por fardo** (conversão de embalagem) e **quer controle de validade** (lote/vencimento – novo).
+- **Equipamentos:** usa leitor de código de barras, balança e/ou impressora de etiqueta/cupom (modelos a confirmar).
 
 ---
 
@@ -140,6 +147,8 @@ Com lucro 5% o produto ficou R$ 79,04; com 3% ficou R$ 76,57 — o dono ganha ~R
 | Margens fixas na planilha | Parâmetros da loja (Simples, despesa fixa, lucro, desconto) com padrão e ajuste por produto/grupo |
 | Compra manual | Sugestão de compra por giro (vendas dos últimos N dias × dias de cobertura), por fornecedor, com orçamento disponível |
 | Curva ABC fraca | Curva ABC estilo Universo (por faturamento, lucro e quantidade) |
+| Sem validade | Lote e data de validade na entrada da nota, alerta de produtos vencendo, saída do mais antigo primeiro |
+| Unidade × fardo | Produto com embalagens (UN, fardo com N un.), cada uma com código de barras e preço próprio |
 | Kit/combo só criando produto novo | Combo rápido na tela de venda: escolher itens, preço do combo, baixa cada item do estoque |
 | Relatórios fracos | Relatórios com filtros: produtos (mais vendidos, parados), clientes (sem comprar há X dias), compras, financeiro |
 | Tucumã | Transferência sem nota fiscal entre estoques (confirmar com a contabilidade) usando o mesmo fluxo de separação/expedição |

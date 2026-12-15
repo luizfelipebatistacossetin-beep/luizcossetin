@@ -23,16 +23,17 @@
      **há quanto tempo não compra**.
 
 ## 3. Fiscal (é o que mais pesa no projeto)
-10. Emitem NF-e, NFC-e (cupom) ou os dois? Qual o regime (Simples, Lucro Presumido…)?
-11. Usam TEF / maquininha integrada? Qual (Stone, Cielo, PagSeguro…)?
-12. O contador recebe os XML/SPED pelo Noturno? Quem é o contador?
-13. Têm certificado digital A1 ou A3? Até quando vale?
+10. Emitem NF-e, NFC-e (cupom) ou os dois? Qual o regime (Simples, Lucro Presumido…)? **Os dois (NF-e e NFC-e). Simples Nacional.**
+11. Usam TEF / maquininha integrada? **Maquininha Stone, não ligada ao sistema.**
+12. O contador recebe os XML/SPED pelo Noturno? **A contabilidade (escritório Player Contabilidade) tira os arquivos do Noturno
+    e leva para o sistema deles.** → o sistema novo precisa exportar XML/SPED no mesmo formato.
+13. Certificado A1 ou A3? **A1 (arquivo).** Vence em ~101 dias (aviso visto no Noturno em 15/12/2026).
 
 ## 4. Financeiro e estoque
-14. Controlam contas a pagar e a receber, fiado/crediário, boleto, PIX pelo Noturno?
-15. Fazem compras pelo sistema (pedido ao fornecedor, entrada por XML da nota)?
-16. Controlam lote/validade, unidade e caixa fechada (ex.: vende unidade e fardo)?
-17. Usam leitor de código de barras, balança ou impressora de etiqueta/cupom? Quais modelos?
+14. Contas a pagar e a receber, fiado/crediário, boleto, PIX pelo Noturno? **Sim.**
+15. Compras pelo sistema (entrada por XML)? **Sim, puxa a nota pelo sistema.**
+16. Lote/validade, unidade e caixa fechada? **Vende por unidade e por fardo, e quer controle de validade** (hoje não tem).
+17. Leitor de código de barras, balança ou impressora de etiqueta/cupom? **Sim.** (Modelos: ainda não informados.)
 
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
