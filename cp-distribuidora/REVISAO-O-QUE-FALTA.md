@@ -86,6 +86,14 @@ Ver no servidor (só olhando) **ou** perguntar se usam – o dono disse que "mui
 - Dia da virada e período rodando **em paralelo** com o Noturno.
 - Treinamento: quem treina os 6 usuários e o pessoal de Tucumã.
 
+## Atualização 18:51 (respostas do cliente)
+- Boleto: **Bradesco** → pedir ao banco/gerente: convênio, carteira, layout CNAB (240 ou 400) e se tem API de boleto.
+- PIX: **conferem na mão** → baixa automática fica como melhoria (precisa API PIX do banco).
+- Tucumã: **"afiliado" = filial** (a confirmar com a contadora) → provável CNPJ/IE próprios e **NF-e de transferência**.
+- Balança: **não usam**. Gaveta: **não é ligada na impressora**. Entrega: **sem taxa**. Comissão: **não tem**.
+- Módulos Orçamento, Entrega, Devolução, Comissão, Consignação, Reserva, Kit, Cheque, Cotação, Lista de Compra: **usam todos** →
+  entram no sistema novo e precisam ser vistos no servidor.
+
 ## 5. Conclusão
 - **Funciona igual ao Noturno no dia a dia** (cadastro, venda, caixa, separação/expedição/balanço, compra, financeiro): **sim, o
   levantamento já basta para construir.**

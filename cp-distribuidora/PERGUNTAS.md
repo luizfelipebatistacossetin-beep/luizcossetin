@@ -78,6 +78,18 @@
   coisas: transferência só interna **e** opção de emitir NF-e de transferência (CFOP 5152/5409). Confirmar a regra com a contadora
   antes de construir essa parte.
 
+## Respostas de 18:51 (lista da revisão)
+1. Boleto hoje? **Sim, Bradesco.** → precisa convênio/carteira e remessa-retorno CNAB do Bradesco.
+2. PIX dá baixa sozinho? **Não, conferem na mão.** (Baixa automática do PIX = melhoria possível.)
+3. Tucumã CNPJ próprio ou o mesmo? **"Afiliado"** – entendido como **filial** (CNPJ próprio de filial). ⚠️ Confirmar com a contadora:
+   se for filial, a transferência normalmente exige NF-e de transferência.
+4. Vendem por peso (balança)? **Não.** → balança fora do escopo (a trava "EAN de balança" não precisa).
+5. Modelos das impressoras: *não respondido.*
+6. Gaveta ligada na impressora? **Não.**
+7. Quais destes usam (Orçamento, Entrega, Devolução, Comissão, Consignação, Reserva, Kit, Cheque, Cotação, Lista de Compra)? **Tudo.**
+8. Comissão de vendedor? **Não tem.** (Mas a tela Comissão é usada – ver no servidor para que serve.)
+9. Entrega tem taxa? **Não.**
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
