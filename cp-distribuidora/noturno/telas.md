@@ -66,6 +66,29 @@ Faixa: **Movimentos**: Cliente, Orçamento, Venda, Entrega, Frente de Caixa, Dev
   forma de pagamento, cidade, seguimento, tipo de serviço, placa.
 - Gráfico: "Demonstrativo gráfico de pedido", gerar por FORMA DE PAGTO (e outros), período, pizza/barra/linha.
 
+#### Vendas › Frente de Caixa ("F5 – Atualizar")
+Tela do caixa que recebe as vendas lançadas no balcão: lista **Pedidos em aberto [qtd] [R$ total]** (Código, Data, Hora,
+Cliente – ex. "*** CLIENTE CONSUMIDOR ***", Placa, Veículo); ao selecionar mostra **Venda Balcão nº, Total, Desconto, A Pagar**
+e a forma (ex. VENDA DINHEIRO); grade "Itens do pedido selecionado" (Código, Descrição, QTDE, Valor, Total).
+Rodapé: Operador, **F4-Gaveta** (abre gaveta), **F11-Localizar**, **F12-Calculadora**, **End-Baixar** (recebe/fecha a venda), Saldo.
+Avisos: "Certificado digital vence em 101 dia(s)" e aviso legal sobre faturar nota.
+→ Fluxo: vendedor lança a venda (Venda no Balcão) → ela cai na fila do caixa → caixa baixa (End) → vira separação/expedição.
+
+#### Vendas › Expedição ("Expedição – Pacote")
+Busca: parâmetro, datas; colunas TP.Doc, Docto, Data, Nome, **Conferencista**.
+Cadastro: Data, Tipo Documento, Documento, Conferencista; 6.Produto: **Código Barras** (bipa), Descrição, QTDE, Itens;
+grade Código, Referência, Descrição, UND/QTDE, Marca; Aplicação/Complemento. Botões Novo, Gravar, Abortar, **Entrega**.
+
+#### Vendas › Fechamento ("RZ – Fechamento")
+Data inicial/final + "Gerar RZ" (redução Z / fechamento do período).
+
+#### Vendas › NF-e (Nota Fiscal)
+Busca: parâmetro, datas, Situação (EM ABERTO); colunas Código, Emissão, Razão Social, Total produto, Total nota, Situação.
+Cadastro com abas: 5.Dados (Código, Emissão, CFOP, Código OP, Local OP, Forma pagto, Desconto, Chave de acesso, Protocolo
+autorização/cancelamento, Observação; botões **Vendas** e **O.S** para importar), 6.Destinatário, 7.Totais, 8.Fatura,
+9.Transporte, Adicional, **CC-e** (carta de correção), Exterior, Configurações. Itens: Código, Descrição, CST, NCM, CFOP, QTDE,
+UND, Valor, Total. Botões Novo, **Importar**, Modificar, Gravar, Abortar, Apagar, **Enviar** (SEFAZ), Imprimir, Cancelar, **Inutilizar**.
+
 #### Vendas › Cliente (Cadastro de Cliente)
 Abas: 1.Busca, 2.Cadastro, 3.Relatório, 4.Gráfico, **5.Mapa** (localização dos clientes).
 Busca: Empresa, parâmetro (código, razão social, fantasia…), Situação (ATIVO); colunas Código, Razão Social, Nome Fantasia, CNPJ/CPF, Telefone.
@@ -175,6 +198,40 @@ desconto, pagamento, histórico). Sub-abas: 6.Haver, **7.Junção** (juntar tít
 Botões: **Parcelar**, Novo, Modificar, Gravar, Abortar, Cancelar, Baixar, **Baixas** (parciais), Estornar, Recibo, **EDI** (remessa banco).
 **4.Resumo**: calendário do mês com bolinha vermelha = quantidade de títulos vencendo por dia; ao clicar no dia lista
 QTDE, Total, Nome e o total do dia (é o mesmo valor do aviso "Contas a Receber" que aparece ao abrir o sistema).
+
+### Compra › Entrada (Entrada de Produto)
+Busca: parâmetro, datas, Situação (EM ABERTO); colunas Razão Social, Fantasia, Emissão, Docto, Total produto, Total nota, Situação, Estoque.
+Cadastro › 5.Dados Principal: CFOP, Pedido, Emissão, Entrada, Fornecedor, Nº Docto, Base ST, Valor ST, ICMS, Valor ICMS,
+Valor IPI, Outros, Frete NF, Frete pago, DARE/GNRE, Desconto, Pedido, (%), Total produto, Total nota, Origem (LANC.MANUAL / XML).
+6.Produto: Código, Descrição, CST, Quantidade, Valor unitário, Valor total, **Lucro** → **Preço Venda** calculado na hora;
+mostra Qtde atual, Custo atual, Preço atual, Custo entrada, Custo base, Somado.
+Botões: Novo, **NF-e** (importa XML), Modificar, Gravar, Abortar, Imprimir, **Baixar** (entra no estoque), Estornar, **CT-e**,
+**Acareação** (confere nota × pedido).
+→ Ao dar entrada já se ajusta custo e preço de venda de cada item.
+
+### Financeiro › Pagamento (Contas a Pagar)
+Igual ao Contas a Receber: Fornecedor, Emissão, Nº Docto, Nosso Número, Nota Fiscal, Tipo Docto, Vencimento, Dias,
+Conta Movimento, Conta Patrimônio, Centro de Custo, Vlr original, Juros R$, Multa %, Protestado?, Custo protesto,
+Observação, **PIX copia-e-cola**; Histórico do débito; Dados da baixa. Sub-abas 6.Haver, 7.Junção; aba 4.Resumo (calendário).
+Botões: Parcelar, Novo, Modificar, Gravar, Abortar, Cancelar, Baixar, **Multi Baixas**, Estornar, Recibo.
+
+### Sistema › Configurações do Sistema (só olhei, nada alterado)
+Abas: 1.Boleto, 2.Carnê, 3.Contas do sistema, 4.Geral, 5.Horários, 6.Serviço, 7.Tributação, 8.Validações (e mais à direita).
+- **Geral**: Atraso (dias de tolerância) 1, **Multa 3%**, **Juros 5%**, **Desconto máx. 10%**, Alertar 30, Tipo papel PICOTADO,
+  Cópias 1, Notificar cancelamento, PriceList mobile, Texto da nota ("Agradecemos sua preferência. Volte sempre."),
+  servidor de chat interno (IP público do servidor, portas 30053/30051 – não registrar o IP aqui).
+- **Horários**: fechamento do caixa seg–sex 20:00 / sáb 13:00; expediente seg–sex 08:00–18:00, sáb 08:00–13:00; almoço 12:00–14:00.
+- **Tributação**: ICMS alíquota 21%; forma tributo ANTECIPADO; forma lucro NORMAL; **forma de custo MÉDIO**; ISS 5%;
+  Reforma Tributária: IBS 0,1%, CBS 0,9%, início cobrança 01/01/27.
+- **Validações** (liga/desliga regras): mudar data após horário de expediente; inserir várias quantidades; imprimir referências;
+  bloquear alteração/exclusão de item; aceitar item repetido na nota; controlar horários de serviço; exibir valor unitário/detalhes
+  no orçamento; exibir notificações sobre o cliente; alteração de QTDE na expedição; expedição de registro em aberto;
+  imprimir documento não fiscal; nota promissória; validar celular; **alterar preço de venda**; **ignorar separação em OS**;
+  **devolver sem expedir**; gerar financeiro na entrada de nota; validar entrada de nota; bloquear estoque para balanço;
+  exigir aplicação na lista de compra; ajustar leitura de EAN de balança; **bloquear preço menor que lucro mínimo**;
+  exibir desconto na NF-e; auto estorno transação PIX; **vendedor pode cadastrar cliente**; mostrar custo na pesquisa;
+  permitir entrega sem expedição; validar exclusão de item com EAN.
+→ No sistema novo isso vira uma tela de "Regras da loja" com os mesmos interruptores.
 
 **Marketplace › Mercado Livre**: Anúncio, Envio, Retirar, Grátis, Desconto, Acréscimo, Vlr mínimo, Ativo, Custo, Categorias,
 Atributos (nome, valor, código); botões Confirmar, Remover, Mostrar erros.
