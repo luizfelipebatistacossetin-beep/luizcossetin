@@ -1,5 +1,22 @@
 # O que ainda falta perguntar para o sistema funcionar 100% (15/12/2026)
 
+## LISTA ATUALIZADA (depois da segunda visita ao Noturno) – é esta que vale
+Wender:
+1. Querem que o sistema reconheça o Pix pago sozinho, sem conferir na mão? (Pix hoje: BB, Bradesco e Stone)
+2. Quantos computadores vão usar o sistema e onde ficam?
+3. Quantos celulares o estoque usa e são Android ou iPhone?
+4. A nota fiscal (DANFE) é impressa em folha A4 ou só na impressora de cupom?
+5. Foto da impressora de cupom e da impressora de etiqueta, com o modelo aparecendo.
+6. Quem faz as entregas hoje?
+7. Qual número de WhatsApp vai ser usado para pedido e cobrança automática?
+8. Podem criar no Noturno o usuário só de consulta? A pessoa digita a senha na hora, eu só leio os dados.
+Tucumã: 1) quantas pessoas; 2) nota pelo CNPJ da filial (certificado próprio)?; 3) impressora de cupom e etiqueta?; 4) balanço diário pelo celular?
+Contadora: 1) ICMS 19% ou 21%?; 2) Tucumã com CNPJ e IE próprios?; 3) regras IBS/CBS 2027; 4) guardam os XML de 5 anos?
+Bradesco: o Bradesco tem API de boleto e de Pix para dar baixa automática?
+
+---
+(histórico abaixo)
+
 Junta tudo o que ficou em aberto em PERGUNTAS.md, REVISAO-O-QUE-FALTA.md e VIRADA.md.
 Fora daqui (o Luiz conversa direto com o Wender): tempo em paralelo com o Noturno, treinamento, agenda de Tucumã.
 
