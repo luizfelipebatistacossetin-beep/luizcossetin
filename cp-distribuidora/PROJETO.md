@@ -15,6 +15,11 @@ sistema atual deles, o **Noturno**:
   a cada 5 min e manda os produtos (nome, preço, estoque, fotos) para o Supabase.
   Guia: artefato "Ponte CP Distribuidora – Passo a passo da instalação".
 - Servidor da loja: Windows, usuário `administrator`, acesso por AnyDesk. Contato técnico do Noturno: Brenndo.
+- Robô de fotos: às 11:15 e 18:05 manda as fotos dos produtos para o site, a partir do PC do Wender
+  (ligado, desbloqueado, Noturno aberto e sem outras telas abertas). A foto vai em Estoque › Produto,
+  campo "Foto 01", e o produto precisa ser salvo. A tela "Recover Image" não deve ser fechada.
+  Telas do Noturno já vistas: Estoque › Produto, Etiqueta Térmica.
+  Existe um PDF "Manual fotos no site CP" (feito na conversa "Servidor e inf…" do app Claude).
 - Outros artefatos da CP: "Avalie e Ganhe", "Feriado Consciência Negra", "Relatório de Campanha (14 a 24/10)".
 
 ## Acesso ao AnyDesk
