@@ -50,7 +50,7 @@
 - T10. Funcionário vê tudo? **Cada um tem sua área.** → perfis de acesso por função (custo/lucro/financeiro restritos).
 - T11. Fiado / limite de crédito? **Estão começando a fazer limite de crédito.** → limite por cliente com bloqueio/alerta na venda.
 - T12. Pedidos do site entrarem no sistema? *(não respondido)*
-- T13. Dia da visita? *(não respondido)*
+- ~~T13. Dia da visita?~~ – **retirada**: não é assunto nosso.
 
 ## Fiscal e app (respostas de 15/12/2026)
 - Tabela de MVA por NCM em planilha: **a contabilidade pode mandar.** (Quem atualiza quando muda: não respondido.)
