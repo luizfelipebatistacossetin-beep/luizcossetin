@@ -14,6 +14,15 @@ sistema atual deles, o **Noturno ERP**:
 
 Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (15/12/2026).
 
+## Decisões já tomadas (Luiz, 15/12/2026)
+- **Funcionamento:** roda pela internet e é instalado na loja, do mesmo jeito que o sistema da **Universo**
+  (usar a Universo como modelo). A internet da loja é estável.
+- **Aparelhos:** computador e celular.
+- **Histórico:** trazer o histórico do Noturno (clientes, produtos, vendas antigas).
+- **Quem aprova:** o dono da CP; o Luiz fala direto com ele.
+- **AnyDesk:** a loja libera qualquer horário, mas o acesso só acontece quando o Luiz/Gabriel pedir.
+- Contrato, valor e prazo do Noturno não fazem parte do nosso levantamento.
+
 ## O que já existe (até 15/12/2026)
 
 ### Caminho dos dados hoje

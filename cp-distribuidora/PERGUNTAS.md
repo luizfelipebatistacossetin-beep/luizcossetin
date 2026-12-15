@@ -25,15 +25,16 @@
 16. Controlam lote/validade, unidade e caixa fechada (ex.: vende unidade e fardo)?
 17. Usam leitor de código de barras, balança ou impressora de etiqueta/cupom? Quais modelos?
 
-## 5. Técnico e contrato
-18. Quanto pagam hoje pelo Noturno e qual o contrato (multa, aviso prévio)?
-19. O sistema novo pode rodar na internet (nuvem) ou precisa funcionar sem internet no balcão?
-20. Querem levar o histórico do Noturno (clientes, produtos, vendas antigas)? De quantos anos?
-21. Usam no computador, no celular ou nos dois?
-22. Quem vai ser o responsável do lado deles para testar e aprovar?
-23. Tem prazo? (ex.: trocar antes de vencer o contrato do Noturno)
+## 5. Técnico (respondido pelo Luiz em 15/12/2026)
+- ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
+- ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
+19. O sistema novo pode rodar na internet? **Sim.** A internet da loja é estável. O sistema roda pela
+    internet e é instalado na loja, do mesmo jeito que o sistema da Universo.
+20. Levar o histórico do Noturno (clientes, produtos, vendas antigas)? **Sim.** (Quantos anos: em aberto.)
+21. Computador, celular ou os dois? **Os dois.**
+22. Quem testa e aprova? **O dono da CP** (contato direto com o Luiz).
 
-## Para o acesso ao AnyDesk (quando for a hora)
-24. Podemos acessar fora do horário de movimento? Qual horário?
-25. Existe um usuário do Noturno só para consulta, para não mexer em dado real?
-26. A senha do `administrator` foi trocada depois da instalação da ponte? (precisa da nova)
+## Para o acesso ao AnyDesk
+24. Horário de acesso: **qualquer horário.** (Mesmo assim, o Claude só acessa quando o Luiz/Gabriel pedir.)
+25. Existe um usuário do Noturno só para consulta, para não mexer em dado real? (em aberto)
+26. Senha do `administrator`: **não perguntar por WhatsApp**; tratar pessoalmente/ligação quando precisar.
