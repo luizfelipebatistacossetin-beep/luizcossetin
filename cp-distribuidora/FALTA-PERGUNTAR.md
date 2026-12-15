@@ -20,6 +20,14 @@ Fora daqui (o Luiz conversa direto com o Wender): tempo em paralelo com o Noturn
 13. Existe ou pode ser criado um usuário do Noturno só de consulta, para tirarmos os dados antigos sem mexer em nada?
 ```
 
+### Respostas recebidas
+- 8. Etiquetas de endereço e gôndola: **continuam as mesmas** → manter os códigos atuais.
+- 10. Mercado Livre / outro site: **não** → integração com marketplace fora do escopo.
+- 11. Entrega: pediram explicação (reenviada de forma mais simples).
+- 12. Pedido e cobrança automática pelo WhatsApp: **querem** → precisa da API oficial do WhatsApp Business (custo mensal,
+  verificação da empresa na Meta) e definir o número.
+- 13. Usuário do Noturno só de consulta: **pode** → a loja cria e digita a senha; usar para tirar os dados antigos.
+
 ## Tucumã
 ```
 1. Quantas pessoas vão usar o sistema em Tucumã?
