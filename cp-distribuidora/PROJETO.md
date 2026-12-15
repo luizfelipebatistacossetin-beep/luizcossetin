@@ -37,6 +37,10 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 - **Tela inicial = dashboard** (no lugar da logo do Noturno): vendas do dia/mês, ticket médio, contas a receber e a pagar
   do dia e vencidas, estoque abaixo do mínimo, **curva ABC**, produtos mais vendidos, vendas por vendedor, NFC-e pendentes
   de envio, entregas em aberto e atalhos para os relatórios. Tudo com os dados que o Noturno já tem.
+- **Logo da CP**: `marca/logo-cp.png` (recortada da arte de stories da CP; vermelho e preto, fundo branco).
+  Identidade visual da CP nas artes: fundo grafite escuro, vermelho forte, branco, faixa quadriculada de corrida,
+  letras itálicas grossas. Usar a logo e esse vermelho no sistema (tela de login, topo, cupom, etiqueta, relatórios).
+  Pedir à loja a logo original em alta resolução quando for imprimir em nota/etiqueta.
 - **Extras vêm depois, aos poucos, quando o Luiz pedir**: IA, relatórios novos etc. Não inventar extra antes disso.
 - Os módulos que a CP não usa (Frota, Serviço/OS, Almoxarifado, DoctorCar, Marketplace) ficam de fora.
 
