@@ -69,6 +69,15 @@
 - Histórico a trazer do Noturno: **tudo.**
 - Usuário do Noturno só para consulta: **nenhum** (não existe).
 
+## Áudio de 18:44 (respostas das 4 últimas)
+- "Agenda da pessoa de Tucumã": **não entenderam a pergunta.** Foi o dono quem citou "agenda" no áudio original; tratar
+  pessoalmente quando chegar a fase de Tucumã. Por ora: sem agenda no escopo.
+- Modelos de balança e impressoras: **não informados.**
+- Prints de Locação e Conferência: **já mandaram em vídeo** (vídeos 4 e 5 – ver `noturno/funcionamento-loja.md`). Resolvido.
+- Nota de transferência Xinguara ↔ Tucumã: **"depende"** (resposta da contadora, sem detalhar). → O sistema deve permitir as duas
+  coisas: transferência só interna **e** opção de emitir NF-e de transferência (CFOP 5152/5409). Confirmar a regra com a contadora
+  antes de construir essa parte.
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
