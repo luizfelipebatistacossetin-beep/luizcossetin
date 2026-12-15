@@ -52,6 +52,11 @@
 - T12. Pedidos do site entrarem no sistema? *(não respondido)*
 - T13. Dia da visita? *(não respondido)*
 
+## Fiscal e app (respostas de 15/12/2026)
+- Tabela de MVA por NCM em planilha: **a contabilidade pode mandar.** (Quem atualiza quando muda: não respondido.)
+- Alíquota de ICMS que vale: **19%.** (A configuração do Noturno mostra 21% – não usar esse valor.)
+- Nome do app de celular: **"Noturno Estoque"** (entendido assim – confirmar; prints das telas ainda não vieram).
+
 ## 5. Técnico (respondido pelo Luiz em 15/12/2026)
 - ~~Quanto pagam pelo Noturno / contrato~~ – **retirada**: não é assunto nosso.
 - ~~Tem prazo?~~ – **retirada**: não é assunto nosso.
