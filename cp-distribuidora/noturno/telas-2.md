@@ -65,6 +65,21 @@ Nada foi gravado, alterado ou impresso. Nomes de clientes/funcionários e dados 
     exigir cadastro, **qtde de parcelas e dias**, fixo, permitir desconto, desconto, comissão, NSU, código DF-e (meio de pagamento
     da nota), bandeira, CNPJ da operadora.
 
+## Terceira passada (15/12, 20:19–20:21)
+- **Etiqueta**: dois tipos, Matricial e **Térmica**. Na térmica: código do produto + QTDE, mostra nome, preço grande e
+  o nome "CENTRALSUL" no topo; grade com Código, Cód. barras, Descrição, **Locação** (ex.: 35-01-A-18), Preço venda, Estoque, QTDE.
+  Botões Novo, **Nota Fiscal** (puxa os itens de uma nota de compra), "Iniciar na coluna", Imprimir.
+  Dois modelos salvos: `ETQ_Configuration.ini` e `ETQ_Configuration02.ini`.
+- **Ajustar Preço** (reajuste em massa): ajustar em TODOS / Código / Descrição / Marca / Grupo / Fabricante / Subgrupo /
+  Preço custo…; taxa %; operação − / + / =; aplica sobre Preço de custo, Lucro % ou Lucro mínimo %.
+- **NF-e**: **série 1**, CSOSN 102, finalidade 1 (normal), emissão normal. **Última NF-e: nº 378 (15/12/2026)**.
+  17 NF-e em dezembro (~R$ 9,1 mil), quase todas para oficinas/autopeças. CFOP 5102 e 5403 (ST), CST 500 nos itens com ST.
+  Abas da nota: Dados, Destinatário, Totais, Fatura, Transporte, Adicional, **CC-e**, Exterior, Configurações (DIFAL).
+  Botões Cancelar e Inutilizar.
+- **NFC-e**: **série 1**, números na casa de 1.620. **Atenção: 9 NFC-e de dezembro estão "EM ABERTO" em contingência
+  (emitidas offline e ainda não transmitidas à SEFAZ)**, de 03/12 a 14/12, total ~R$ 761. Em contingência a nota tem que ser
+  transmitida em até 24 h; avisar a loja para mandar (botão Enviar no Noturno). Nada foi enviado por nós.
+
 ## Sistema
 - Menu: Agenda de compromisso, Agenda telefônica, Cadastro de usuário, Configurações, Configurar porta serial, Diversos (Cidade,
   **Contador**, Feriados, Estado, Exportar VCard, País, Recover Image, Segmento, Supervisor), Empresa, Meu computador,
