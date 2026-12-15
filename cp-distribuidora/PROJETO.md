@@ -23,6 +23,13 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 - **AnyDesk:** a loja libera qualquer horário, mas o acesso só acontece quando o Luiz/Gabriel pedir.
 - Contrato, valor e prazo do Noturno não fazem parte do nosso levantamento.
 
+## Regra principal (Luiz, 15/12/2026, noite)
+- **Funções: exatamente as mesmas do Noturno.** Tudo o que eles usam hoje tem que existir e funcionar do mesmo jeito,
+  para a loja não pedir para acrescentar nem tirar nada na virada. Nada de cortar função "porque não usam muito".
+- **Aparência: nova, bonita, padrão Next Level** (no estilo do sistema da Universo ou melhor). Não copiar o visual do Noturno.
+- **Extras vêm depois, aos poucos, quando o Luiz pedir**: IA, relatórios novos etc. Não inventar extra antes disso.
+- Os módulos que a CP não usa (Frota, Serviço/OS, Almoxarifado, DoctorCar, Marketplace) ficam de fora.
+
 ## O que o dono pediu (áudio de 15/12/2026)
 - Quer que o Luiz vá até a loja com uma **pauta** para conversarem pessoalmente.
 - **Prioridade 1:** o sistema novo rodando normal, fazendo o que o Noturno faz hoje. O resto vai sendo
