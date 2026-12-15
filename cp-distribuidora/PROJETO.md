@@ -23,6 +23,19 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 - **AnyDesk:** a loja libera qualquer horário, mas o acesso só acontece quando o Luiz/Gabriel pedir.
 - Contrato, valor e prazo do Noturno não fazem parte do nosso levantamento.
 
+## O que o dono pediu (áudio de 15/12/2026)
+- Quer que o Luiz vá até a loja com uma **pauta** para conversarem pessoalmente.
+- **Prioridade 1:** o sistema novo rodando normal, fazendo o que o Noturno faz hoje. O resto vai sendo
+  acrescentado com o uso ("a gente vai mexendo e vai acrescentando").
+- **Prioridade 2 – Tucumã como segundo estoque:**
+  - Uma operação em Tucumã com **estoque separado**: o dono vê daqui o estoque de lá, o que estão fazendo,
+    a agenda da pessoa de lá e tira relatórios.
+  - Lá vende desse estoque, **sem mexer no estoque da loja de Xinguara** (a loja faz conferência diária e
+    não pode bagunçar).
+  - Conferência diária em Tucumã também? Ainda a decidir com a pessoa de lá.
+  - Levar produtos da loja para Tucumã **não pode gerar nada fiscal** (só movimento interno, para não gerar despesa);
+    lá é venda normal. ⚠️ Confirmar com o contador como fazer isso sem risco fiscal.
+
 ## O que já existe (até 15/12/2026)
 
 ### Caminho dos dados hoje
@@ -54,14 +67,14 @@ Fonte principal: doc "CP Distribuidora – Tudo sobre o Noturno e o servidor" (1
 - Armazenamento público `fotos`: `PRODUTO_*`, `C_PRODUTO_*`, `K_PRODUTO_*`.
 - Chave publicável no site (só leitura); chave secreta só nos `config.txt` das três máquinas.
 
-### Computadores da loja (todos por AnyDesk; senhas fora deste arquivo)
-| Computador | AnyDesk | Windows / usuário | Papel |
-|---|---|---|---|
-| Servidor | 1 391 744 608 | SERVIDOR-WL / administrator | Noturno + API na porta 30051; ponte de produtos (`C:\PonteCP`) |
-| PC do Wender | 1 291 513 206 | Wender / user | Uso da loja; robô do Recover e ponte de fotos (`C:\PonteCPFotos`, prefixo `C_`) |
-| PC do Estoque | 1 095 344 970 | "NoPC: ESTOQUE" | Cadastro de fotos; ponte de fotos (`C:\PonteCPFotos`, prefixo `K_`) |
+### Computadores da loja (todos por AnyDesk; IDs e senhas fora deste arquivo – ver o doc de 15/12)
+| Computador | Windows / usuário | Papel |
+|---|---|---|
+| Servidor | SERVIDOR-WL / administrator | Noturno + API na porta 30051; ponte de produtos (`C:\PonteCP`) |
+| PC do Wender | Wender / user | Uso da loja; robô do Recover e ponte de fotos (`C:\PonteCPFotos`, prefixo `C_`) |
+| PC do Estoque | "NoPC: ESTOQUE" | Cadastro de fotos; ponte de fotos (`C:\PonteCPFotos`, prefixo `K_`) |
 
-- AnyDesk 1 465 602 770 apareceu nos recentes; não identificado.
+- Um quarto AnyDesk apareceu nos recentes; não identificado.
 - AnyDesk gratuito: derruba a sessão em ~5 min, uma sessão por vez. Digitar em pedaços curtos (letras se perdem; Caps Lock passa).
 - O servidor desliga nos fins de semana; a ponte volta sozinha.
 - **Não fechar/desligar:** Noturno do servidor, tarefas PonteCP/PonteCPFotos, PC do Wender em horário comercial,
@@ -152,7 +165,7 @@ do computador (computer use) com o AnyDesk aberto, ou o Luiz manda prints/vídeo
 
 ## Sem confirmação
 - Se o Recover exporta só a Foto 01.
-- Quem é o AnyDesk 1 465 602 770.
+- Quem é o quarto AnyDesk dos recentes.
 - Dias de funcionamento da loja e se o endereço do site é o atual.
 - Se o robô consegue agendar a repetição com o usuário comum do Windows.
 - A função do Wender na loja.
