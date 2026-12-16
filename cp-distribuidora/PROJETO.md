@@ -369,3 +369,20 @@ Mesmo jeito (Relatório → Excel, só leitura, usuário TESTE DE API). Como qua
 - Vendedores: não há cadastro separado exportável; o nome do vendedor já vem em cada linha de vendas e orçamentos.
 - Os arquivos têm dados de clientes e fornecedores: ficam só no servidor da CP, **não** vão para o repositório.
 - O Excel do servidor mostrou "Falha na Ativação do Produto" no fim, mas ainda salvou normalmente.
+
+## Telas do Noturno que faltavam (16/12/2026, só olhando)
+| Tela | O que tem | Usam? | No sistema novo |
+|---|---|---|---|
+| Estoque › Price List | tabela de preços por lista | **Não** (nenhuma cadastrada) | não precisa |
+| Estoque › Locar produto | código → locação atual → nova locação | Sim (endereçamento) | já tem campo locação; fazer tela rápida "trocar locação" |
+| Estoque › Diversos (cadastro) | CEST/enquadramento, CFOP, CST, Fabricante, Gôndola, Impressora de pré-separação, Locação, NCM, Origem, Tributação, Unidade | Sim | tabelas auxiliares do cadastro de produto |
+| Estoque › Diversos › Locação | locações no formato `20-01-A-01`, com tamanho, alocado e espaço livre | Sim (centenas) | importar a lista; mostrar espaço livre |
+| Financeiro › Duplicata mercantil | duplicata por fatura | Quase nada (1 desde 2024) | simples, baixa prioridade |
+| Financeiro › Recibo avulso | recibo com data, hora, nome, valor e referente | **Sim** (58 desde 2024: salário, vale, bonificação) | fazer tela de recibo avulso com impressão |
+| Financeiro › Requisição | requisição de compra a prazo (ex.: diesel no posto), situação aberto/baixado/cancelado | Pouco (~27 desde 2024, 5 em aberto) | fazer tela simples |
+| Financeiro › Centro de Custo | cadastro | **Não** (só o código 0, sem nome) | não precisa |
+| Sistema › Escrituração Fiscal | Sintegra, SPED PIS/Cofins, SPED Fiscal | Sim (contadora pega) | gerar os três arquivos |
+| Sistema › Perfil de usuário | 6 perfis: Administrador, Estoquista, Vendedor, Auxiliar Administrativo, Operador de Caixa, Gerente de RH. Cada perfil tem uma grade por tela: Abrir, Novo, Modificar, Buscar, Apagar, Imprimir, Gráfico, Relatório | Sim | criar os mesmos 6 perfis; o relatório de perfil está "Recurso desabilitado", então a grade de cada perfil é conferida com o Wender |
+| Sistema › Cadastro de usuário | usuários com login (código + nome) | Sim | recriar na virada (nomes fora do repositório) |
+
+Obs.: não existe menu "Fiscal" no topo nesta versão; o fiscal fica em Sistema › Escrituração Fiscal.

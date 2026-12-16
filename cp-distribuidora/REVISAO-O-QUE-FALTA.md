@@ -74,7 +74,7 @@ Ver no servidor (só olhando) **ou** perguntar se usam – o dono disse que "mui
 - **Financeiro:** Cheque, Cobrança, Duplicata, Recibo, Requisição, Conta, Centro de Custo, Conta Patrimônio, Operador.
 - **Compra:** Cotação, Lista de Compra, Reposição, Fornecedor.
 - **Serviço** (OS, NFS-e, agendamento), **Almoxarifado**, **Frota**, **Pessoal** – provavelmente não usam.
-- **Sistema:** Cadastro de usuário e Perfil (permissões), Configurações › Boleto/Carnê/Contas/Serviço.
+- **Sistema:** Cadastro de usuário e Perfil (permissões) – vistos em 16/12 (ver PROJETO.md). Configurações › Boleto/Carnê/Contas/Serviço.
 
 ## 4. Informações que só vão ser necessárias depois de pronto (na virada)
 - Lista dos **6 usuários** e o que cada um pode ver/fazer (perfil por função).
