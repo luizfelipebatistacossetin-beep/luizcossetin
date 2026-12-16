@@ -22,7 +22,7 @@ Regras da loja
 12. Qual número de WhatsApp vai ser usado para pedido e cobrança automática?
 
 Troca do Noturno
-13. Podem criar no Noturno um usuário só de consulta? A pessoa digita a senha na hora, eu só leio os dados.
+13. ~~Usuário só de consulta~~ **Resolvido (Luiz, 16/12):** usar o usuário do próprio servidor (TESTE DE API), que a loja não usa. No lugar, perguntar: **a chave do Noturno vence em 21 dias: vão renovar? Até quando o Noturno fica liberado?** E: **o Windows do servidor é versão de teste (Evaluation): tem licença para ativar?**
 14. Conta vencida muito antiga: até que ano pode ficar fora do sistema novo?
 15. Tem orçamento, pedido, entrega ou reserva em aberto no Noturno que precisa continuar no sistema novo?
 16. Depois da troca, até quando o Noturno fica liberado para consulta?
