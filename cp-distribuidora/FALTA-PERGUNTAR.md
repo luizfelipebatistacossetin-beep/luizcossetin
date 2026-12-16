@@ -1,6 +1,61 @@
-# O que ainda falta perguntar para o sistema funcionar 100% (15/12/2026)
+# O que ainda falta perguntar para o sistema funcionar 100%
 
-## LISTA ATUALIZADA (depois da segunda visita ao Noturno) – é esta que vale
+## LISTA FINAL (16/12/2026) – é esta que vale
+Junta a lista de 15/12 com as perguntas novas de `LICOES-UNIVERSO.md`, sem repetir.
+
+### Wender
+```
+Equipamentos e rede
+1. Qual computador vai ser o servidor? Manda foto da etiqueta dele ou o modelo, e quanto de memória tem. Ele roda mais alguma coisa além do Noturno?
+2. Quantos computadores vão usar o sistema? Manda uma lista: onde fica, quem usa e qual impressora sai dele.
+3. Todos os computadores estão na mesma internet/roteador, ou tem mais de um roteador?
+4. Quantos celulares o estoque usa e são Android ou iPhone?
+5. Foto da impressora de cupom e da de etiqueta, com o modelo aparecendo. E foto de uma etiqueta colada na peça: quantas etiquetas tem por linha no rolo?
+6. A nota fiscal (DANFE) é impressa em folha A4 ou só na impressora de cupom?
+
+Regras da loja
+7. Quem pode dar desconto e até quantos %? Acima disso, quem libera?
+8. Quem pode cancelar venda, mexer no estoque e dar baixa em conta?
+9. A tela de Comissão do Noturno é usada para quê, se não tem comissão de vendedor?
+10. Quem faz as entregas hoje?
+11. Querem que o sistema reconheça o Pix pago sozinho, sem conferir na mão?
+12. Qual número de WhatsApp vai ser usado para pedido e cobrança automática?
+
+Troca do Noturno
+13. Podem criar no Noturno um usuário só de consulta? A pessoa digita a senha na hora, eu só leio os dados.
+14. Conta vencida muito antiga: até que ano pode ficar fora do sistema novo?
+15. Tem orçamento, pedido, entrega ou reserva em aberto no Noturno que precisa continuar no sistema novo?
+16. Depois da troca, até quando o Noturno fica liberado para consulta?
+17. Quem da loja vai ser o responsável por juntar os pedidos de mudança e falar com a gente?
+18. Que horas a loja fecha? (para atualizar o sistema sem atrapalhar)
+
+Tucumã
+19. Quantas pessoas vão usar o sistema lá?
+20. Lá vai emitir nota pelo CNPJ da filial, com certificado próprio?
+21. Lá vai ter impressora de cupom e de etiqueta?
+22. Lá também vai fazer o balanço diário pelo celular?
+```
+
+### Contadora (Player Contabilidade)
+```
+1. No Noturno a alíquota de ICMS está 21%, mas vocês passaram 19%. Qual é a certa?
+2. Tucumã é filial com CNPJ e inscrição estadual próprios?
+3. Se Tucumã for filial, a transferência de mercadoria entre as lojas precisa de nota (CFOP 5152/5409) sempre, ou só quando pedir?
+4. Podem mandar a tabela de MVA por NCM em planilha? Quando ela mudar, vocês avisam?
+5. Os CFOP e CSOSN que estão cadastrados hoje no Noturno estão certos para continuar no sistema novo? E o CST de PIS/COFINS?
+6. Para 2027 (IBS/CBS): quais percentuais e regras vamos usar na nota?
+7. Vocês guardam os XML das notas dos últimos 5 anos, ou eles ficam só no Noturno?
+8. Quais arquivos vocês pegam todo mês (XML, SPED, Sintegra) e em que dia precisam deles?
+```
+
+### Gerente do Bradesco
+```
+1. O Bradesco tem API de boleto e de Pix para dar baixa automática?
+2. Se não tiver: como mandamos o arquivo de teste da remessa (CNAB 400) para validar?
+```
+
+---
+## Lista de 15/12 (substituída pela de cima)
 Wender:
 1. Querem que o sistema reconheça o Pix pago sozinho, sem conferir na mão? (Pix hoje: BB, Bradesco e Stone)
 2. Quantos computadores vão usar o sistema e onde ficam?
