@@ -233,3 +233,26 @@ Rodar em paralelo com o Noturno, conferir números, migrar o histórico e deslig
 - [ ] Fase 2 – Mapa de funções
 - [ ] Fase 3 – Banco e migração
 - [ ] Fase 4 – Layout e protótipo
+
+## Sistema – primeira versão (15/12/2026)
+Código em `sistema/` (ver `sistema/README.md`). Prévia: https://cp-sistema-red.vercel.app (projeto `cp-sistema` na Vercel).
+
+**Pronto:** menus, abas, botões e atalhos na ordem do Noturno; tela inicial com vendas, financeiro, pendências e curva ABC;
+venda, orçamento, Frente de Caixa com troco e várias formas, entrega, devolução com crédito; produtos, kit, acerto, balanço, reserva,
+consignação, transferência em duas etapas, separação/conferência/contagem no celular; entrada por XML, cotação, reposição;
+pagar, receber, baixa parcial e em lote, cheque, cobrança, fluxo de caixa; permissões por perfil; relatórios com impressão e Excel;
+importação de planilha.
+
+**Dados carregados:** 1.340 produtos do catálogo (nome, marca, categoria, preço, estoque e foto; 24 sem preço). Clientes, vendas e contas são de exemplo.
+
+**Simulado:** NF-e, NFC-e, boleto e gaveta. WhatsApp só abre a conversa.
+
+**Falta:**
+- [ ] Banco central (na prévia cada navegador tem o seu; o `server.js` já aceita PostgreSQL)
+- [ ] Usuário "consulta" do Noturno: custo, código de barras, NCM, locação, mínimo, clientes, títulos e histórico
+- [ ] Tabela de MVA da contabilidade
+- [ ] Certificado, CSC e homologação das notas; convênio do boleto; impressora e gaveta
+- [ ] SPED/Sintegra e download de XML pela SEFAZ
+- [ ] Wender olhar a prévia e apontar diferenças para o Noturno
+
+No navegador, Ctrl+N e Ctrl+T são dele: usar Alt+N e Alt+T, ou instalar o sistema como aplicativo.
