@@ -229,6 +229,7 @@ Rodar em paralelo com o Noturno, conferir números, migrar o histórico e deslig
 
 ## Status
 - [ ] Respostas do cliente às perguntas (ver PERGUNTAS.md)
+  - 16/12: Wender respondeu 1 a 7 (ver `FALTA-PERGUNTAR.md`): 5 PCs na mesma rede (2 vendas: cupom e A4; financeiro A4; estoque etiqueta; servidor só para o sistema), 1 celular Android, DANFE em A4, desconto até 5% livre e acima disso só o Wender, não colam etiqueta no produto.
 - [ ] Fase 1 – Levantamento do Noturno – parcial: ver "Telas do Noturno já vistas"
 - [ ] Fase 2 – Mapa de funções
 - [ ] Fase 3 – Banco e migração
@@ -358,9 +359,12 @@ Mesmo jeito (Relatório → Excel, só leitura, usuário TESTE DE API). Como qua
 - `entregas-*.xlsx` (9 blocos) – controle de entregas (situação TODOS), de out/2024 em diante.
 - `caixa-*.xlsx` (10 blocos) – movimento de caixa analítico (situação ATIVO): id, data, ocorrência, conta de movimento, conta patrimonial, centro de custo, operador, histórico, valor.
 
+- `orcamentos-*.xlsx` (10 blocos, 3ª rodada) – orçamentos de balcão (Vendas → Orçamento → Relatório, analítico, situação TODOS): id, data, vendedor, cliente, total geral, total líquido, desconto, placa. Antes de 30/06/2024 não há orçamento. Total na pasta agora: 78 arquivos.
+
 **Não saiu / observações:**
-- Cheques: o relatório dá erro do próprio Noturno ("Field 'CHEQUE' not found") – parece que não há cheques cadastrados.
-- Orçamentos: não foram exportados à parte; o relatório de itens usou tipo de pedido TODOS (conferir na planilha se orçamentos aparecem lá).
-- Itens das notas de compra, grupos, vendedores e outros cadastros pequenos: não exportados (dá para pegar depois se precisar).
+- Cheques: **não há nenhum cheque** no Noturno (busca de 01/01/2024 a hoje, situação TODOS, vazia). O erro do relatório vem daí.
+- Itens das notas de compra: o Noturno não tem relatório por item (Compra → Entrada só agrupa por fornecedor/segmento/cidade; Estoque → Produto "Movimento do estoque" mostra só a posição numa data). Os itens estão nos XML das notas (Compra → Download XML) ou no backup do banco.
+- Grupos: o relatório de grupo está bloqueado ("Recurso desabilitado") e a busca não acha grupos – a CP não usa grupo de produto.
+- Vendedores: não há cadastro separado exportável; o nome do vendedor já vem em cada linha de vendas e orçamentos.
 - Os arquivos têm dados de clientes e fornecedores: ficam só no servidor da CP, **não** vão para o repositório.
 - O Excel do servidor mostrou "Falha na Ativação do Produto" no fim, mas ainda salvou normalmente.

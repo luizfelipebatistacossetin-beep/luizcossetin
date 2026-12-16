@@ -36,6 +36,17 @@ Tucumã
 22. Lá também vai fazer o balanço diário pelo celular?
 ```
 
+### Respostas do Wender (16/12/2026) – perguntas 1 a 7
+1. **Servidor:** só serve para o sistema, mais nada. (Modelo e memória ainda não vieram – ver pelo acesso remoto.)
+2. **Computadores (5):** 2 de vendas (um com impressora de cupom fiscal, outro com impressora de folha A4), 1 do financeiro (impressora A4), 1 do estoque (impressora de etiqueta) e o servidor.
+3. **Rede:** todos na mesma internet.
+4. **Celular do estoque:** 1, Android.
+5. **Etiqueta:** **não colam etiqueta no produto.** Vai mandar a foto (das impressoras/etiqueta) – ainda não veio.
+6. **DANFE:** impressa em folha **A4**.
+7. **Desconto:** até **5%** o vendedor dá normal; **acima disso, só o Wender** libera.
+
+Ainda sem resposta: 8 a 22.
+
 ### Contadora (Player Contabilidade)
 ```
 1. No Noturno a alíquota de ICMS está 21%, mas vocês passaram 19%. Qual é a certa?
