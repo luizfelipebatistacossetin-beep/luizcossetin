@@ -12,6 +12,9 @@ const pg = join(nm, '@electric-sql', 'pglite', 'dist');
 for (const f of readdirSync(pg)) if (/^(index\.js|pglite\.(wasm|data|js)|initdb\.(wasm|js)|chunk-.*\.js)$/.test(f)) cpSync(join(pg, f), join(fora, 'pglite', f));
 cpSync(join(pg, 'fs'), join(fora, 'pglite', 'fs'), { recursive: true, filter: (x) => !/\.(map|cjs|cts|ts)$/.test(x) });
 
+// IA da prévia (roda no navegador). No servidor da loja a IA é o Ollama.
+mkdirSync(join(fora, 'web-llm'), { recursive: true }); cpSync(join(nm, '@mlc-ai', 'web-llm', 'lib', 'index.js'), join(fora, 'web-llm', 'index.js'));
+
 cpSync(join(nm, 'jsbarcode', 'dist', 'JsBarcode.all.min.js'), join(fora, 'jsbarcode.js'));
 cpSync(join(nm, '@zxing', 'library', 'umd', 'index.min.js'), join(fora, 'zxing.js'));
 

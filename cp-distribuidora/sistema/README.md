@@ -22,7 +22,33 @@ A tela é a mesma nos dois: ela pergunta `/modo.json` para saber se há servidor
 - `public/js/tela.js`: a tela padrão (Busca, Cadastro, Relatório, Gráfico). `especiais.js`: Frente de Caixa, XML, importação, etiqueta etc. `estoquista.js`: celular do estoque.
 - `scripts/produtos.js`: recria `public/dados/produtos.json` a partir do catálogo.
 
+- `public/js/ia.js`: assistente com IA (botão Assistente no topo). `server.js` liga a IA no Ollama.
+
 Testes: `npm test`.
+
+## Assistente com IA (sem API paga)
+
+A IA lê o pedido e escolhe um comando: produto, cliente, resumo, contas, relatório, orçamento ou abrir tela.
+Quem executa o comando é a tela, pelas mesmas rotas das outras telas. Por isso a IA só vê e faz o que o usuário pode.
+Orçamento só é gravado depois que a pessoa confirma na janela.
+
+| | Prévia | Loja |
+|---|---|---|
+| Onde a IA roda | no navegador de quem abre (Qwen2.5 3B, baixa ~2 GB uma vez; precisa de placa de vídeo) | no servidor, com o [Ollama](https://ollama.com) |
+| Celular e PC fraco | não roda: fica o modo simples | usa a IA do servidor |
+
+No servidor:
+
+1. Instale o Ollama e baixe o modelo: `ollama pull qwen2.5:7b`.
+2. Rode o sistema normalmente (`npm start`). Ele procura o Ollama em `http://127.0.0.1:11434`.
+3. Para trocar: `OLLAMA_URL` (outro endereço) e `OLLAMA_MODELO` (outro modelo).
+
+Qual modelo usar:
+
+- Com placa de vídeo de 8 GB ou mais: `qwen2.5:7b` responde em poucos segundos; com 16 GB, dá para `qwen2.5:14b`.
+- Só processador, 16 GB de RAM: `qwen2.5:7b` leva de 10 a 30 segundos por resposta; `qwen2.5:3b` é mais rápido e erra mais.
+
+Se o Ollama estiver desligado, o assistente avisa e entende os pedidos mais comuns sem IA.
 
 ## Simulado até ligar de verdade
 

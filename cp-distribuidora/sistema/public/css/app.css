@@ -81,3 +81,39 @@ input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-heigh
 @media(max-width:860px){.menu,.fita,.so-g,.status .rt{display:none}.ham{display:block}.marca{flex:none;padding-right:30px}.marca img{height:42px}.topo{min-height:52px}.tdir{margin-left:auto;padding-right:8px}.loja{max-width:130px}.tcorpo{padding:10px}.abas{padding:8px 10px 0}.abas button{padding:9px 13px}.botoes{padding:6px 8px}.bp{min-width:74px;font-size:14px}.bp kbd,.mb kbd,.janela footer kbd,.gigante kbd{display:none}.bp:last-child{margin-left:0}.form{grid-template-columns:repeat(6,1fr);gap:10px}.form>[class*=w]{grid-column:span 6}.form>.w1,.form>.w2,.form>.w3{grid-column:span 3}.cel.bt{display:inline-flex}.lcx{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.lperfis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lperfis button{padding:10px 11px;gap:9px;font-size:16.5px}.status button{display:none}.lcx footer{position:static;background:var(--graf);padding:0 22px 14px}.lmarca{padding:20px 20px 40px}.lmarca::after{inset:auto 0 0 0;width:auto;height:24px;background-size:24px 24px}.lmarca img{width:min(260px,70%)}.lform{justify-content:flex-start;padding-bottom:50px}.frente{grid-template-columns:1fr;height:auto}.flista{max-height:260px}.ftotal{flex-wrap:wrap;position:sticky;bottom:0}.fvalor{font-size:40px}.ftotal .bt{width:100%}.pdet{flex-wrap:wrap;min-height:0}.pdet>img,.pdet>.semfoto{width:60px;height:60px}.pdt h3{font-size:20px}.pdv{width:100%;display:flex;gap:14px;align-items:baseline;text-align:left}.pdv small{display:none}.painel.busca{height:auto}.gradecx>.rolagem{max-height:56vh}.kpis{grid-template-columns:1fr 1fr;gap:8px}.kpi{padding:11px 12px}.kpi b{font-size:24px}.pends{grid-template-columns:1fr 1fr}.fundo{padding:0;align-items:flex-end}.janela{border-radius:14px 14px 0 0;width:100%!important}.pagres b{font-size:21px}.pagres>div{padding:8px}.pagto{grid-template-columns:1fr 130px auto}.filtros .campo{flex:1 1 130px}.filtros .cresce{flex-basis:100%}.legenda{display:none}.gb{grid-template-columns:minmax(80px,42%) 1fr auto}#avisos{bottom:20px}.saud h1{font-size:28px}}
 @media(max-height:780px) and (min-width:861px){.topo{min-height:46px}.marca img{height:37px}.grupo>small{display:none}.mb .ic svg{width:24px;height:24px}.abas{padding-top:5px}.abas button{padding:5px 16px}.tira>button:first-child{padding:4px 14px}.tcorpo{padding:7px 14px}.painel.busca{min-height:0;gap:6px}.gradecx{min-height:110px}.filtros{padding:6px 10px}.filtros input,.filtros select,.filtros .bt{min-height:38px!important}.grade td{padding:5px 10px}.grade th{padding:6px 10px}.mini,.grade .semfoto{width:32px;height:32px}.pdet{min-height:0;padding:5px 14px}.pdet>img,.pdet>.semfoto{width:56px;height:56px}.pdt h3{font-size:21px}.pdt>p{display:none}.pdl{margin-top:1px}.pdl small,.pdv small{font-size:12px;line-height:1.1}.pdv b{font-size:29px}.botoes{padding:4px 14px}.bp{padding:4px 10px 3px;font-size:14.5px}.status{padding:2px 14px}.formcx{padding:10px}.form{gap:8px}.cabreg h2{font-size:23px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}
+
+/* assistente com IA */
+.bia{display:flex;align-items:center;gap:7px;background:var(--verm);border:0;border-radius:8px;color:#fff;padding:8px 13px;font-weight:700;font-size:16px;white-space:nowrap}
+.bia:hover{background:var(--verm2)}
+.ia{position:fixed;top:0;right:0;bottom:0;width:min(450px,100vw);background:var(--papel);box-shadow:-10px 0 32px #0003;z-index:45;display:flex;flex-direction:column}
+body:not(.app) .ia{display:none}
+.ia>header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--graf);color:#fff;border-bottom:4px solid var(--verm)}
+.ia>header>div{flex:1;min-width:0}.ia>header h2{font:700 23px/1.1 var(--tit)}.ia>header small{display:block;font-size:13.5px;color:#c9ced6}
+.ia>header .x{background:none;border:0;color:#fff;padding:6px;border-radius:8px}.ia>header .x:hover{background:var(--graf3)}
+.ia .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--fundo)}
+.ia .m{max-width:90%;padding:10px 13px;border-radius:12px;white-space:pre-wrap;font-size:16.5px}
+.ia .m.eu{align-self:flex-end;background:var(--graf);color:#fff;border-bottom-right-radius:4px}
+.ia .m.ela{align-self:flex-start;background:#fff;border:1px solid var(--linha);border-bottom-left-radius:4px}
+.ia .m.sis{align-self:stretch;max-width:none;background:var(--amb0);color:var(--amb);font-size:15px}
+.ia .pensando{align-self:flex-start;color:var(--tinta2);font-style:italic;padding:4px 6px}
+.ia .cart{align-self:stretch;background:#fff;border:1px solid var(--linha);border-radius:10px;overflow:hidden;flex:none}
+.ia .cart h4{font:700 16.5px var(--tit);padding:8px 12px;background:var(--linha2);display:flex;gap:8px;align-items:center}
+.ia .cart table{width:100%;border-collapse:collapse;font-size:14.5px}
+.ia .cart th,.ia .cart td{padding:6px 9px;border-top:1px solid var(--linha2);text-align:left;vertical-align:top}
+.ia .cart th{font-weight:600;color:var(--tinta2);font-size:13px}
+.ia .cart .d{text-align:right;white-space:nowrap}
+.ia .cart tr[data-ir]{cursor:pointer}.ia .cart tr[data-ir]:hover td{background:var(--verm0)}
+.ia .cart .rod{padding:7px 12px;font-size:14px;color:var(--tinta2);border-top:1px solid var(--linha2)}
+.ia .cart .vazio{padding:14px;font-size:15px}
+.ia .cart footer{padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--linha2)}
+.ia .cart .mini-bt{padding:6px 11px;font-size:14.5px}
+.ia .ligar{background:#fff;border:1px solid var(--linha);border-left:4px solid var(--verm);border-radius:10px;padding:14px;display:grid;gap:9px;font-size:15.5px;flex:none}
+.ia .ligar .bt{justify-self:start;display:inline-flex}
+.ia .barra{height:8px;background:var(--linha2);border-radius:9px;overflow:hidden}.ia .barra i{display:block;height:100%;width:0;background:var(--verm);transition:width .3s}
+.ia .chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0;background:#fff}
+.ia .chips button{border:1px solid var(--linha);background:#fff;border-radius:999px;padding:6px 12px;font-size:14.5px}.ia .chips button:hover{border-color:var(--verm);color:var(--verm)}
+.ia form{display:flex;gap:8px;padding:10px 12px 12px;background:#fff;align-items:flex-end}
+.ia textarea{flex:1;resize:none;border:1.5px solid #b9bfc9;border-radius:10px;padding:10px 12px;font-size:16.5px;min-height:48px;max-height:140px}
+.ia textarea:focus{border-color:var(--graf);outline:none}
+.ia form .bt{min-height:48px;padding:8px 14px}
+@media(max-width:800px){.bia span{display:none}.bia{padding:8px 10px}}

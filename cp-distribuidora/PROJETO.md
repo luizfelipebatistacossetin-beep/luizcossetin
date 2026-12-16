@@ -256,3 +256,12 @@ importação de planilha.
 - [ ] Wender olhar a prévia e apontar diferenças para o Noturno
 
 No navegador, Ctrl+N e Ctrl+T são dele: usar Alt+N e Alt+T, ou instalar o sistema como aplicativo.
+
+## Assistente com IA (15/12/2026)
+Pedido do Luiz: IA dentro do sistema, para todos, sem API paga. Botão **Assistente** no topo.
+- Faz: preço/estoque de produto, dados e dívida de cliente, resumo do dia, contas a pagar/receber, qualquer relatório, orçamento (com confirmação antes de gravar) e abrir telas.
+- Usa a permissão de quem pergunta: a IA só pede o comando; a tela executa pelas rotas normais.
+- Trava contra número inventado: valor que não veio do sistema não aparece.
+- Loja: Ollama no servidor (`qwen2.5:7b` por padrão). Prévia: Qwen2.5 3B no navegador (baixa ~2 GB uma vez; precisa de placa de vídeo). Sem IA, entende os pedidos mais comuns.
+- [ ] Ver processador, RAM e placa de vídeo do servidor da CP para escolher o modelo
+- [ ] Instalar o Ollama no servidor quando o sistema for para lá
