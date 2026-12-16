@@ -290,7 +290,7 @@ export const MENU = [
   ['Estoque', [['Cadastros', [['Produto', 'produto', 'Ctrl+P', 'ent:produto'], ['Kit', 'kit', 'Ctrl+K', 'ent:kit'], ['Price List', 'etiqueta', 'Ctrl+Alt+P', 'ent:price_list']]],
     ['Complemento', [['Grupo', 'grupo', 'Ctrl+G', 'ent:grupo'], ['Sub-Grupo', 'subgrupo', 'Ctrl+Alt+G', 'ent:subgrupo'], ['Marca', 'marca', 'Ctrl+M', 'ent:marca']]],
     ['Movimento', [['Acerto', 'acerto', 'Ctrl+A', 'ent:acerto'], ['Balanço', 'balanca', 'Ctrl+B', 'ent:balanco'], ['Consignação', 'consignacao', '', 'ent:consignacao'], ['Reserva', 'reserva', 'Ctrl+R', 'ent:reserva'], ['Transferência', 'transferir', 'Ctrl+T', 'ent:transferencia']]],
-    ['Manutenção', [['Ajustar Preço', 'porcento', '', 'tela:ajustar'], ['Etiqueta', 'barras', 'Ctrl+Alt+T', 'tela:etiqueta'], ['Locar produto', 'local', 'Ctrl+Alt+L', 'ent:endereco'], ['Stock', 'estoquista', '', [['Stock Manager', 'tela:stock'], ['Separação / Expedição (celular)', 'tela:estoquista']]]]]]],
+    ['Manutenção', [['Ajustar Preço', 'porcento', '', 'tela:ajustar'], ['Etiqueta', 'barras', 'Ctrl+Alt+T', 'tela:etiqueta'], ['Locar produto', 'local', 'Ctrl+Alt+L', 'tela:locar'], ['Stock', 'estoquista', '', [['Stock Manager', 'tela:stock'], ['Separação / Expedição (celular)', 'tela:estoquista']]]]]]],
   ['Compra', [['Reposição', [['Fornecedor', 'fornecedor', 'Ctrl+F', 'ent:fornecedor'], ['Entrada', 'entrada', 'Ctrl+E', 'ent:entrada'], ['Cotação', 'cotacao', '', 'ent:cotacao'], ['Lista de Compra', 'lista', 'Ctrl+L', 'ent:lista_compra'], ['Reposição', 'repor', '', 'tela:reposicao']]],
     ['Auxiliar', [['Importar XML', 'baixar', '', 'tela:xml'], ['Tabela ST', 'porcento', '', 'ent:mva']]]]],
   ['Financeiro', [['Movimento', [['Caixa', 'dinheiro', 'F2', 'ent:caixa'], ['Cheque', 'cheque', 'F9', 'ent:cheque'], ['Pagamento', 'pagar', 'F7', 'ent:pagar'], ['Recebimento', 'receber', 'F8', 'ent:receber']]],
@@ -369,7 +369,7 @@ export const campoDe = (e, nome) => camposDe(e).find((c) => c.n === nome) || CAM
 export const lerCampos = (l) => l.map(campo);
 
 export const CONFIG_PADRAO = {
-  multa: 3, juros: 5, atraso: 1, desconto_max: 10, alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
+  multa: 3, juros: 5, atraso: 1, desconto_max: 5, alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
   icms: 19, simples: 10.75, despesa: 18, comissao: 0, lucro: 5, desconto_venda: 5, forma_custo: 'MEDIO',
   bloquear_negativo: true, bloquear_lucro_min: true, vendedor_cadastra_cliente: true, alterar_preco_venda: true, gerar_separacao: true, exigir_conferencia: false, bloquear_limite: true,
   prox_nfe: 379, serie_nfe: 1, prox_nfce: 0, serie_nfce: 1,

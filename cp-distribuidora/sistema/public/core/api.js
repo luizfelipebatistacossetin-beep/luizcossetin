@@ -122,7 +122,7 @@ async function itensVenda(t, ctx, r, its, antes) {
   }
   const max = ctx.perfil.admin ? 100 : n(ctx.perfil.desconto_max) || n(ctx.cfg.desconto_max);
   if (n(r.desconto) < 0 || n(r.encargos) < 0) throw new Erro('Desconto e encargos não podem ser negativos.');
-  if (bruto && (n(r.desconto) / bruto) * 100 > max + 0.01) throw new Erro(`Desconto acima do permitido para você (${max}%).`);
+  if (bruto && (n(r.desconto) / bruto) * 100 > max + 0.01) throw new Erro(`Desconto acima de ${max}%: só o administrador (Wender) libera.`);
 }
 async function listaPreco(t, cliente_id, produto_id) {
   if (!cliente_id) return null;

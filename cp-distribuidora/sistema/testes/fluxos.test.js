@@ -13,7 +13,7 @@ const produtos = JSON.parse(readFileSync(new URL('../public/dados/produtos.json'
 await instalar(db, { produtos, senha: 'teste1234', previa: true });
 const chamar = criarApi(db, { previa: true });
 const entrar = async (perfil, loja) => { const { token } = await chamar('login', { perfil }); return (r, d) => chamar(r, d, { token, loja }); };
-const adm = await entrar('ADMINISTRADOR'); const tuc = await entrar('ADMINISTRADOR', 2); const vend = await entrar('VENDEDOR'); const cx = await entrar('CAIXA');
+const adm = await entrar('ADMINISTRADOR'); const tuc = await entrar('ADMINISTRADOR', 2); const vend = await entrar('VENDEDOR'); const cx = await entrar('OPERADOR DE CAIXA');
 const est = async (id, api = adm) => (await api('produtos', { id })).linhas[0].estoque;
 const P = produtos.itens.filter((i) => i[5] >= 20 && i[4] > 10).map((i) => i[0]);
 const pre = async (id) => (await adm('produtos', { id })).linhas[0].preco;
@@ -127,4 +127,15 @@ test('compras, preço, config, permissões e importação', async () => {
 test('login com senha e limpeza dos exemplos', async () => {
   await assert.rejects(chamar('login', { login: 'admin', senha: 'errada' }), /errados/); assert.ok((await chamar('login', { login: 'ADMIN', senha: 'teste1234' })).token); await assert.rejects(chamar('listar', { ent: 'venda' }, { token: 'x' }), /Entre de novo/);
   await adm('exemplos_limpar'); assert.equal((await adm('listar', { ent: 'venda', busca: 'cliente exemplo' })).total, 0); assert.equal((await adm('painel', {})).exemplo, false); await adm('exemplos_gerar'); assert.ok((await adm('painel', {})).exemplo);
+});
+
+test('perfis do Noturno, desconto até 5% e locar produto', async () => {
+  const nomes = (await db.q('select descricao from perfil order by id', [])).map((r) => r.descricao);
+  assert.deepEqual(nomes, ['ADMINISTRADOR', 'ESTOQUISTA', 'VENDEDOR', 'AUXILIAR ADMINISTRATIVO', 'OPERADOR DE CAIXA', 'GERENTE DE RH']);
+  const pr = await pre(P[5]); const it = [{ produto_id: P[5], qtde: 10, valor: pr }]; const tot = pr * 10;
+  await assert.rejects(novaVenda(vend, it, { desconto: +(tot * 0.06).toFixed(2) }), /só o administrador/);
+  const ok = await novaVenda(vend, it, { desconto: +(tot * 0.05).toFixed(2) }); assert.ok(ok.id);
+  const a = await novaVenda(adm, it, { desconto: +(tot * 0.2).toFixed(2) }); assert.ok(a.id);
+  const r = await adm('sep_locar', { codigo: String(P[6]), locacao: '20-01-a-01' }); assert.match(r.msg, /20-01-A-01/);
+  assert.equal((await adm('produtos', { id: P[6] })).linhas[0].locacao, '20-01-A-01');
 });
