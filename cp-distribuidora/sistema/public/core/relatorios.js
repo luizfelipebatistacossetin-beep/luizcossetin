@@ -1,0 +1,150 @@
+// Relatórios. Cada um devolve linhas prontas; a tela, a impressão e o Excel usam a mesma saída.
+import { n, r2, somaDias, diasEntre, encargos } from './esquema.js';
+import { q, um, hoje, dataBR } from './base.js';
+
+const c = (s) => { const [k, l, t = 'texto'] = s.split('|'); return { n: k, l, t }; };
+const V = "v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.data between :de and :ate";
+const PER = ['de', 'ate'];
+const liq = '(i.total - coalesce(i.devolvido,0)*i.valor)'; // já sem o que foi devolvido
+const qliq = '(i.qtde - coalesce(i.devolvido,0))';
+
+export async function curvaABC(t, p) {
+  const l = await q(t, `select i.produto_id cod, max(p.descricao) descricao, max(m.descricao) marca, sum(${qliq}) qtde, sum(${liq}) total, max(coalesce(e.qtde,0)) estoque
+    from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id left join marca m on m.id=p.marca_id left join (select produto_id, sum(qtde) qtde from estoque where (:loja::int is null or loja_id=:loja) group by 1) e on e.produto_id=p.id
+    where ${V} group by i.produto_id having sum(${liq})>0 order by total desc`, p);
+  const total = l.reduce((s, x) => s + n(x.total), 0); let ac = 0;
+  for (const [k, x] of l.entries()) { const antes = total ? ac / total : 0; ac += n(x.total); x.pos = k + 1; x.pct = r2((n(x.total) / total) * 100); x.acum = r2((ac / total) * 100); x.classe = antes < 0.8 ? 'A' : antes < 0.95 ? 'B' : 'C'; }
+  const classes = ['A', 'B', 'C'].map((k) => { const f = l.filter((x) => x.classe === k); const v = f.reduce((s, x) => s + n(x.total), 0); return { classe: k, itens: f.length, total: r2(v), pct: total ? r2((v / total) * 100) : 0 }; });
+  return { linhas: l, classes, total: r2(total) };
+}
+
+export async function sugestaoCompra(t, p) {
+  const dias = n(p.dias) || 30; const per = n(p.periodo) || 90;
+  const l = await q(t, `select p.id cod, p.descricao, m.descricao marca, coalesce(e.qtde,0) estoque, coalesce(p.minimo,0) minimo, coalesce(p.maximo,0) maximo, coalesce(v.q,0) vendido, p.custo_base custo,
+      (select f.razao from entrada_item ei join entrada en on en.id=ei.pai_id join fornecedor f on f.id=en.fornecedor_id where ei.produto_id=p.id and en.situacao='BAIXADO' order by en.id desc limit 1) fornecedor
+    from produto p left join marca m on m.id=p.marca_id left join (select produto_id, sum(qtde) qtde from estoque where (:loja::int is null or loja_id=:loja) group by 1) e on e.produto_id=p.id
+    left join (select i.produto_id, sum(${qliq}) q from venda_item i join venda v on v.id=i.pai_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.data>=:ini group by 1) v on v.produto_id=p.id
+    where p.situacao='ATIVO' and coalesce(p.repor,true) and (:marca::int is null or p.marca_id=:marca) and (coalesce(v.q,0)>0 or coalesce(e.qtde,0)<coalesce(p.minimo,0))`, { loja: p.loja, marca: p.marca || null, ini: somaDias(hoje(), -per) });
+  const o = [];
+  for (const x of l) {
+    x.media = r2((n(x.vendido) / per) * 30);
+    const alvo = Math.max((n(x.vendido) / per) * dias, n(x.minimo));
+    x.comprar = Math.ceil(alvo - n(x.estoque) - 1e-6);
+    x.dura = n(x.vendido) ? Math.floor(n(x.estoque) / (n(x.vendido) / per)) : null;
+    x.total = r2(x.comprar * n(x.custo));
+    if (x.comprar > 0) o.push(x);
+  }
+  return o.sort((a, b) => (a.dura ?? 1e9) - (b.dura ?? 1e9) || b.vendido - a.vendido);
+}
+
+const TITULOS = (ent, pes) => async (t, p) => {
+  const l = await q(t, `select r.*, x.razao pessoa from ${ent} r left join ${pes} x on x.id=r.${pes}_id where r.situacao='EM ABERTO' and (:loja::int is null or r.loja_id=:loja) and r.vencimento between :de and :ate order by r.vencimento`, p);
+  for (const x of l) { x.atraso = Math.max(0, diasEntre(x.vencimento, hoje())); x.saldo = r2(n(x.valor) - n(x.haver)); x.juros = encargos(x.saldo, x.atraso, p.cfg); x.atual = r2(x.saldo + x.juros); }
+  return { linhas: l };
+};
+const COL_TIT = ['docto|Docto', 'pessoa|Nome', 'emissao|Emissão|data', 'vencimento|Vencimento|data', 'atraso|Atraso|inteiro', 'valor|Valor|dinheiro', 'saldo|Saldo|dinheiro', 'juros|Juros/multa|dinheiro', 'atual|Atualizado|dinheiro'];
+
+// g: grupo; f: filtros da tela; tot: colunas somadas; barra: gráfico [rótulo, valor]
+export const REL = {
+  vendas_dia: { g: 'Vendas', t: 'Vendas por dia', f: PER, cols: ['data|Dia|data', 'qtd|Vendas|inteiro', 'total|Total|dinheiro', 'ticket|Ticket médio|dinheiro'], tot: ['qtd', 'total'], barra: ['data', 'total'],
+    sql: `select v.data, count(*) qtd, sum(v.total_liquido) total, round(avg(v.total_liquido),2) ticket from venda v where ${V} group by 1 order by 1` },
+  vendas_lista: { g: 'Vendas', t: 'Relação de vendas', f: PER, cols: ['id|Código|codigo', 'data|Data|data', 'nome|Cliente', 'vendedor|Vendedor', 'forma|Forma', 'nota_num|Nota', 'desconto|Desconto|dinheiro', 'total|Total|dinheiro'], tot: ['desconto', 'total'],
+    sql: `select v.id, v.data, v.nome, f.nome vendedor, fp.descricao forma, v.nota_num, v.desconto, v.total_liquido total from venda v left join funcionario f on f.id=v.vendedor_id left join forma fp on fp.id=v.forma_id where ${V} order by v.id` },
+  vendas_vendedor: { g: 'Vendas', t: 'Vendas e comissão por vendedor', f: PER, cols: ['nome|Vendedor', 'qtd|Vendas|inteiro', 'total|Total|dinheiro', 'ticket|Ticket médio|dinheiro', 'pct|Comissão %|num', 'comissao|Comissão|dinheiro', 'meta|Meta do mês|dinheiro', 'ating|% da meta|num'], tot: ['qtd', 'total', 'comissao'], barra: ['nome', 'total'],
+    sql: `select coalesce(f.nome,'SEM VENDEDOR') nome, count(*) qtd, sum(v.total_liquido) total, round(avg(v.total_liquido),2) ticket, coalesce(max(f.comissao),0) pct, round(sum(v.total_liquido)*coalesce(max(f.comissao),0)/100,2) comissao, max(f.meta) meta, case when max(f.meta)>0 then round(sum(v.total_liquido)/max(f.meta)*100,1) end ating from venda v left join funcionario f on f.id=v.vendedor_id where ${V} group by f.id, f.nome order by total desc` },
+  vendas_forma: { g: 'Vendas', t: 'Vendas por forma de pagamento', f: PER, cols: ['forma|Forma de pagamento', 'qtd|Vendas|inteiro', 'total|Total|dinheiro'], tot: ['total'], barra: ['forma', 'total'],
+    sql: `select x->>'descricao' forma, count(*) qtd, sum((x->>'valor')::numeric) total from venda v, jsonb_array_elements(case when coalesce(v.pagamentos,'')='' then '[]'::jsonb else v.pagamentos::jsonb end) x where ${V} group by 1 order by total desc` },
+  mais_vendidos: { g: 'Vendas', t: 'Produtos mais vendidos', f: [...PER, 'marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'qtde|QTDE|num', 'total|Total|dinheiro', 'estoque|Estoque|num'], tot: ['total'], barra: ['descricao', 'qtde'],
+    sql: `select i.produto_id cod, p.descricao, m.descricao marca, sum(${qliq}) qtde, sum(${liq}) total, (select coalesce(sum(e.qtde),0) from estoque e where e.produto_id=i.produto_id and (:loja::int is null or e.loja_id=:loja)) estoque from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id left join marca m on m.id=p.marca_id where ${V} and (:marca::int is null or p.marca_id=:marca) group by 1,2,3 order by qtde desc limit 300` },
+  vendas_marca: { g: 'Vendas', t: 'Vendas por marca', f: PER, cols: ['marca|Marca', 'qtde|QTDE|num', 'total|Total|dinheiro'], tot: ['qtde', 'total'], barra: ['marca', 'total'],
+    sql: `select coalesce(m.descricao,'SEM MARCA') marca, sum(${qliq}) qtde, sum(${liq}) total from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id left join marca m on m.id=p.marca_id where ${V} group by 1 order by total desc` },
+  vendas_grupo: { g: 'Vendas', t: 'Vendas por grupo', f: PER, cols: ['grupo|Grupo', 'qtde|QTDE|num', 'total|Total|dinheiro'], tot: ['qtde', 'total'], barra: ['grupo', 'total'],
+    sql: `select coalesce(m.descricao,'SEM GRUPO') grupo, sum(${qliq}) qtde, sum(${liq}) total from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id left join grupo m on m.id=p.grupo_id where ${V} group by 1 order by total desc` },
+  lucro_venda: { g: 'Vendas', t: 'Lucro por produto vendido', custo: true, f: PER, cols: ['cod|Código|codigo', 'descricao|Produto', 'qtde|QTDE|num', 'total|Venda|dinheiro', 'custo|Custo|dinheiro', 'lucro|Lucro bruto|dinheiro', 'margem|Margem %|num'], tot: ['total', 'custo', 'lucro'], nota: 'Só entram produtos com custo cadastrado.',
+    sql: `select i.produto_id cod, p.descricao, sum(${qliq}) qtde, sum(${liq}) total, sum(${qliq}*i.custo) custo, sum(${liq}-${qliq}*i.custo) lucro, round(sum(${liq}-${qliq}*i.custo)/nullif(sum(${liq}),0)*100,1) margem from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id where ${V} and i.custo>0 group by 1,2 order by lucro desc` },
+  fechamento: { g: 'Vendas', t: 'Fechamento de caixa', f: PER, cols: ['patrimonio|Conta', 'forma|Forma / origem', 'entrada|Entradas|dinheiro', 'saida|Saídas|dinheiro', 'saldo|Saldo|dinheiro'], tot: ['entrada', 'saida', 'saldo'],
+    sql: `select coalesce(p.descricao,'-') patrimonio, coalesce(f.descricao,c.origem,'MANUAL') forma, sum(case when c.operacao='ENTRADA' then c.valor else 0 end) entrada, sum(case when c.operacao='SAIDA' then c.valor else 0 end) saida, sum(case when c.operacao='SAIDA' then -c.valor else c.valor end) saldo from caixa c left join patrimonio p on p.id=c.patrimonio_id left join forma f on f.id=c.forma_id where c.situacao='ATIVO' and (:loja::int is null or c.loja_id=:loja) and c.data between :de and :ate group by 1,2 order by 1,2` },
+  devolucoes: { g: 'Vendas', t: 'Devoluções', f: PER, cols: ['id|Código|codigo', 'data|Data|data', 'venda_id|Venda|codigo', 'nome|Cliente', 'motivo|Motivo', 'destino|Destino', 'total|Total|dinheiro'], tot: ['total'],
+    sql: `select * from devolucao v where ${V} order by id` },
+  entregas: { g: 'Vendas', t: 'Entregas', f: PER, cols: ['id|Código|codigo', 'data|Data|data', 'receptor|Cliente', 'bairro|Bairro', 'entregador|Entregador', 'saida|Saída', 'entregue_em|Entregue', 'situacao|Situação|sit'],
+    sql: `select v.*, f.nome entregador from entrega v left join funcionario f on f.id=v.entregador_id where (:loja::int is null or v.loja_id=:loja) and v.data between :de and :ate order by v.id` },
+
+  curva_abc: { g: 'Estoque', t: 'Curva ABC', f: PER, cols: ['pos|#|inteiro', 'classe|Classe|classe', 'cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'qtde|QTDE|num', 'total|Venda|dinheiro', 'pct|% do total|num', 'acum|% acumulado|num', 'estoque|Estoque|num'], tot: ['total'], nota: 'Classe A: até 80% da venda. B: de 80% a 95%. C: o resto.',
+    fn: async (t, p) => { const r = await curvaABC(t, p); return { linhas: r.linhas, resumo: r.classes.map((x) => ({ l: `Classe ${x.classe}`, v: `${x.itens} itens`, s: `${String(x.pct).replace('.', ',')}% da venda` })) }; } },
+  minimo: { g: 'Estoque', t: 'Abaixo do mínimo', f: ['marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'estoque|Estoque|num', 'minimo|Mínimo|num', 'maximo|Máximo|num', 'falta|Falta|num'],
+    sql: `select p.id cod, p.descricao, m.descricao marca, coalesce(sum(e.qtde),0) estoque, p.minimo, p.maximo, p.minimo-coalesce(sum(e.qtde),0) falta from produto p left join marca m on m.id=p.marca_id left join estoque e on e.produto_id=p.id and (:loja::int is null or e.loja_id=:loja) where p.situacao='ATIVO' and coalesce(p.minimo,0)>0 and (:marca::int is null or p.marca_id=:marca) group by p.id,m.descricao having coalesce(sum(e.qtde),0)<p.minimo order by falta desc` },
+  estoque_valor: { g: 'Estoque', t: 'Estoque valorizado por marca', f: [], cols: ['marca|Marca', 'itens|Produtos|inteiro', 'qtde|Unidades|num', 'custo|Valor de custo|dinheiro', 'venda|Valor de venda|dinheiro'], tot: ['itens', 'qtde', 'custo', 'venda'], barra: ['marca', 'venda'], nota: 'Conta só o que tem estoque maior que zero. Produto sem custo soma zero no custo.',
+    sql: `select coalesce(m.descricao,'SEM MARCA') marca, count(distinct p.id) itens, sum(e.qtde) qtde, sum(e.qtde*coalesce(p.custo_base,0)) custo, sum(e.qtde*coalesce(e.preco,p.preco,0)) venda from estoque e join produto p on p.id=e.produto_id left join marca m on m.id=p.marca_id where e.qtde>0 and (:loja::int is null or e.loja_id=:loja) group by 1 order by venda desc` },
+  parados: { g: 'Estoque', t: 'Produtos parados', f: ['dias'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'estoque|Estoque|num', 'ultima|Última venda|data', 'venda|Valor parado (venda)|dinheiro'], tot: ['venda'], nota: 'Com estoque e sem venda no período escolhido.',
+    sql: `select p.id cod, p.descricao, m.descricao marca, sum(e.qtde) estoque, (select max(v.data) from venda_item i join venda v on v.id=i.pai_id where i.produto_id=p.id and v.situacao='BAIXADO') ultima, sum(e.qtde*coalesce(e.preco,p.preco,0)) venda from produto p join estoque e on e.produto_id=p.id and (:loja::int is null or e.loja_id=:loja) left join marca m on m.id=p.marca_id where e.qtde>0 and not exists(select 1 from venda_item i join venda v on v.id=i.pai_id where i.produto_id=p.id and v.situacao='BAIXADO' and v.data >= current_date - :dias::int) group by p.id,m.descricao order by venda desc` },
+  inventario: { g: 'Estoque', t: 'Folha de inventário', f: ['marca'], cols: ['locacao|Locação', 'cod|Código|codigo', 'barras|Cód. barras', 'descricao|Produto', 'marca|Marca', 'estoque|Sistema|num', 'contado|Contado'],
+    sql: `select e.locacao, p.id cod, p.barras, p.descricao, m.descricao marca, coalesce(sum(e.qtde),0) estoque, '' contado from produto p left join estoque e on e.produto_id=p.id and (:loja::int is null or e.loja_id=:loja) left join marca m on m.id=p.marca_id where p.situacao='ATIVO' and (:marca::int is null or p.marca_id=:marca) group by 1,2,3,4,5 order by e.locacao nulls last, p.descricao` },
+  movimento: { g: 'Estoque', t: 'Movimento de estoque', f: PER, cols: ['data|Data|data', 'hora|Hora', 'cod|Código|codigo', 'descricao|Produto', 'tipo|Movimento', 'doc|Documento', 'qtde|QTDE|num', 'saldo|Saldo|num', 'usuario|Usuário'],
+    sql: `select m.*, m.produto_id cod, p.descricao from mov_estoque m join produto p on p.id=m.produto_id where (:loja::int is null or m.loja_id=:loja) and m.data between :de and :ate order by m.id desc limit 2000` },
+  sem_local: { g: 'Estoque', t: 'Produtos sem locação', f: ['marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'estoque|Estoque|num'],
+    sql: `select p.id cod, p.descricao, m.descricao marca, sum(e.qtde) estoque from produto p join estoque e on e.produto_id=p.id and (:loja::int is null or e.loja_id=:loja) left join marca m on m.id=p.marca_id where e.qtde>0 and coalesce(e.locacao,'')='' and (:marca::int is null or p.marca_id=:marca) group by 1,2,3 order by p.descricao` },
+  validade: { g: 'Estoque', t: 'Validade e lote', f: [], cols: ['validade|Validade|data', 'dias|Faltam (dias)|inteiro', 'lote|Lote', 'cod|Código|codigo', 'descricao|Produto', 'qtde|QTDE que entrou|num', 'estoque|Estoque hoje|num'],
+    sql: `select l.validade, l.validade-current_date dias, l.lote, p.id cod, p.descricao, l.qtde, (select coalesce(sum(qtde),0) from estoque e where e.produto_id=p.id and e.loja_id=l.loja_id) estoque from lote l join produto p on p.id=l.produto_id where l.validade is not null and (:loja::int is null or l.loja_id=:loja) order by l.validade` },
+  separacoes: { g: 'Estoque', t: 'Desempenho da separação', f: PER, cols: ['estoquista|Estoquista', 'qtd|Pedidos|inteiro', 'itens|Itens|num', 'tempo|Tempo médio (min)|num', 'erros|Bips errados|inteiro'], tot: ['qtd', 'itens', 'erros'],
+    sql: `select coalesce(s.estoquista,'-') estoquista, count(*) qtd, sum((select sum(qtde) from separacao_item x where x.separacao_id=s.id)) itens, round(avg(extract(epoch from s.fim_sep-s.ini_sep)/60)::numeric,1) tempo, sum(coalesce(s.erros,0)) erros from separacao s where s.fim_sep is not null and (:loja::int is null or s.loja_id=:loja) and s.data between :de and :ate group by 1 order by qtd desc` },
+  contagens: { g: 'Estoque', t: 'Contagem diária e prejuízo', f: PER, cols: ['data|Data|data', 'cod|Código|codigo', 'descricao|Produto', 'sistema|Sistema|num', 'contado|Contado|num', 'dif|Diferença|num', 'prejuizo|Prejuízo|dinheiro', 'usuario|Quem contou'], tot: ['prejuizo'],
+    sql: `select c.*, c.produto_id cod, p.descricao, c.contado-c.sistema dif from contagem c join produto p on p.id=c.produto_id where (:loja::int is null or c.loja_id=:loja) and c.data between :de and :ate order by c.id desc` },
+
+  compras: { g: 'Compra', t: 'Compras por fornecedor', f: PER, cols: ['nome|Fornecedor', 'notas|Notas|inteiro', 'total|Total|dinheiro'], tot: ['notas', 'total'], barra: ['nome', 'total'],
+    sql: `select v.nome, count(*) notas, sum(v.total_nota) total from entrada v where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.entrada between :de and :ate group by 1 order by total desc` },
+  compras_produto: { g: 'Compra', t: 'Compras por produto', f: PER, cols: ['cod|Código|codigo', 'descricao|Produto', 'qtde|QTDE|num', 'custo|Custo médio|dinheiro', 'total|Total|dinheiro'], tot: ['total'],
+    sql: `select i.produto_id cod, p.descricao, sum(i.qtde) qtde, round(sum(i.qtde*i.custo)/nullif(sum(i.qtde),0),2) custo, sum(i.qtde*i.custo) total from entrada_item i join entrada v on v.id=i.pai_id join produto p on p.id=i.produto_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.entrada between :de and :ate group by 1,2 order by total desc` },
+  reposicao: { g: 'Compra', t: 'Sugestão de compra', f: ['dias', 'marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'fornecedor|Último fornecedor', 'estoque|Estoque|num', 'media|Vende por mês|num', 'dura|Dura (dias)|inteiro', 'comprar|Comprar|num', 'total|Custo previsto|dinheiro'], tot: ['total'], nota: 'Média dos últimos 90 dias, para cobrir a quantidade de dias escolhida.',
+    fn: async (t, p) => ({ linhas: await sugestaoCompra(t, p) }) },
+
+  duplicatas: { g: 'Financeiro', t: 'Contas a receber em aberto', f: PER, futuro: true, cols: COL_TIT, tot: ['valor', 'saldo', 'juros', 'atual'], fn: TITULOS('receber', 'cliente') },
+  a_pagar: { g: 'Financeiro', t: 'Contas a pagar em aberto', f: PER, futuro: true, cols: COL_TIT.filter((x) => !/juros|atual/.test(x)), tot: ['valor', 'saldo'], fn: TITULOS('pagar', 'fornecedor') },
+  inadimplentes: { g: 'Financeiro', t: 'Clientes em atraso', f: [], cols: ['nome|Cliente', 'celular|Celular', 'titulos|Títulos|inteiro', 'antigo|Vencido desde|data', 'saldo|Saldo vencido|dinheiro'], tot: ['titulos', 'saldo'],
+    sql: `select c.razao nome, c.celular, count(*) titulos, min(r.vencimento) antigo, sum(r.valor-coalesce(r.haver,0)) saldo from receber r join cliente c on c.id=r.cliente_id where r.situacao='EM ABERTO' and r.vencimento<current_date and (:loja::int is null or r.loja_id=:loja) group by 1,2 order by saldo desc` },
+  receitas_despesas: { g: 'Financeiro', t: 'Receitas x Despesas', f: PER, cols: ['operacao|Tipo', 'conta|Conta', 'classificacao|Classificação', 'total|Total|dinheiro', 'pct|% da receita|num'],
+    fn: async (t, p) => {
+      const l = await q(t, `select c.operacao, coalesce(k.descricao,'SEM CONTA') conta, x.descricao classificacao, sum(c.valor) total from caixa c left join conta k on k.id=c.conta_id left join classificacao x on x.id=k.classificacao_id where c.situacao='ATIVO' and (:loja::int is null or c.loja_id=:loja) and c.data between :de and :ate group by 1,2,3 order by 1,4 desc`, p);
+      const s = (o) => r2(l.filter((x) => x.operacao === o).reduce((a, x) => a + n(x.total), 0)); const rec = s('ENTRADA'); const des = s('SAIDA');
+      for (const x of l) x.pct = rec ? r2((n(x.total) / rec) * 100) : null;
+      return { linhas: l, resumo: [{ l: 'Receitas', v: rec, t: 'dinheiro' }, { l: 'Despesas', v: des, t: 'dinheiro' }, { l: 'Resultado', v: r2(rec - des), t: 'dinheiro' }] };
+    } },
+  mapa_financeiro: { g: 'Financeiro', t: 'Mapa financeiro (previsão)', f: PER, futuro: true, cols: ['data|Vencimento|data', 'receber|A receber|dinheiro', 'pagar|A pagar|dinheiro', 'saldo|Saldo do dia|dinheiro', 'acum|Acumulado|dinheiro'], tot: ['receber', 'pagar', 'saldo'],
+    fn: async (t, p) => {
+      const l = await q(t, `select data, sum(receber) receber, sum(pagar) pagar from (select vencimento data, valor-coalesce(haver,0) receber, 0 pagar from receber where situacao='EM ABERTO' and (:loja::int is null or loja_id=:loja) union all select vencimento, 0, valor-coalesce(haver,0) from pagar where situacao='EM ABERTO' and (:loja::int is null or loja_id=:loja)) x where data between :de and :ate group by 1 order by 1`, p);
+      let a = 0; for (const x of l) { x.saldo = r2(n(x.receber) - n(x.pagar)); a = r2(a + x.saldo); x.acum = a; } return { linhas: l };
+    } },
+  saldo_contas: { g: 'Financeiro', t: 'Saldo das contas', f: [], cols: ['descricao|Conta', 'tipo|Tipo', 'entrada|Entradas|dinheiro', 'saida|Saídas|dinheiro', 'saldo|Saldo atual|dinheiro'], tot: ['saldo'],
+    sql: `select p.descricao, p.tipo, coalesce(sum(case when c.operacao='ENTRADA' then c.valor end),0) entrada, coalesce(sum(case when c.operacao='SAIDA' then c.valor end),0) saida, coalesce(max(p.inicial),0)+coalesce(sum(case when c.operacao='SAIDA' then -c.valor else c.valor end),0) saldo from patrimonio p left join caixa c on c.patrimonio_id=p.id and c.situacao='ATIVO' and (:loja::int is null or c.loja_id=:loja) group by p.id order by p.id` },
+  creditos: { g: 'Financeiro', t: 'Crédito de clientes', f: [], cols: ['nome|Cliente', 'celular|Celular', 'saldo|Crédito|dinheiro'], tot: ['saldo'],
+    sql: `select c.razao nome, c.celular, sum(x.valor) saldo from credito x join cliente c on c.id=x.cliente_id where (:loja::int is null or true) group by 1,2 having sum(x.valor)<>0 order by 3 desc` },
+
+  clientes_melhores: { g: 'Clientes', t: 'Melhores clientes', f: PER, cols: ['nome|Cliente', 'celular|Celular', 'qtd|Compras|inteiro', 'total|Total|dinheiro', 'ultima|Última compra|data'], tot: ['qtd', 'total'], barra: ['nome', 'total'],
+    sql: `select c.razao nome, c.celular, count(*) qtd, sum(v.total_liquido) total, max(v.data) ultima from venda v join cliente c on c.id=v.cliente_id where ${V} group by 1,2 order by total desc limit 200` },
+  clientes_sumidos: { g: 'Clientes', t: 'Clientes que pararam de comprar', f: ['dias'], cols: ['nome|Cliente', 'celular|Celular', 'ultima|Última compra|data', 'sem|Dias sem comprar|inteiro', 'qtd|Compras|inteiro', 'total|Já comprou|dinheiro'], tot: ['total'],
+    sql: `select c.razao nome, c.celular, max(v.data) ultima, current_date-max(v.data) sem, count(*) qtd, sum(v.total_liquido) total from venda v join cliente c on c.id=v.cliente_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) group by 1,2 having current_date-max(v.data) >= :dias::int order by total desc` },
+  aniversariantes: { g: 'Clientes', t: 'Aniversariantes do mês', f: [], cols: ['dia|Dia|inteiro', 'nome|Cliente', 'celular|Celular', 'cidade|Cidade'],
+    sql: `select extract(day from nascimento)::int dia, razao nome, celular, cidade from cliente where nascimento is not null and extract(month from nascimento)=extract(month from current_date) and (:loja::int is null or true) order by 1` },
+  notas: { g: 'Fiscal', t: 'Notas emitidas', f: PER, cols: ['modelo|Modelo', 'numero|Número|inteiro', 'serie|Série|inteiro', 'emissao|Emissão|data', 'nome|Destinatário', 'cfop|CFOP', 'total_nota|Total|dinheiro', 'situacao|Situação|sit'], tot: ['total_nota'],
+    sql: `select v.*, case when v.modelo='55' then 'NF-e' else 'NFC-e' end modelo from nota v where (:loja::int is null or v.loja_id=:loja) and v.emissao between :de and :ate order by v.modelo, v.numero` },
+  sem_ncm: { g: 'Fiscal', t: 'Produtos sem NCM', f: ['marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca'],
+    sql: `select p.id cod, p.descricao, m.descricao marca from produto p left join marca m on m.id=p.marca_id where p.situacao='ATIVO' and coalesce(p.ncm,'')='' and (:loja::int is null or true) and (:marca::int is null or p.marca_id=:marca) order by p.descricao` },
+};
+for (const r of Object.values(REL)) r.cols = r.cols.map(c);
+
+export const listaRel = () => Object.entries(REL).map(([id, r]) => ({ id, g: r.g, t: r.t, f: r.f, futuro: !!r.futuro, custo: !!r.custo }));
+
+export async function rodar(t, ctx, id, f) {
+  const r = REL[id]; if (!r) return null;
+  const p = { loja: f.todas && ctx.usuario.todas_lojas ? null : ctx.loja_id };
+  if (r.f.includes('de')) { p.de = f.de || hoje().slice(0, 8) + '01'; p.ate = f.ate || hoje(); }
+  if (r.f.includes('marca')) p.marca = n(f.marca) || null;
+  if (r.f.includes('dias')) p.dias = n(f.dias) || (id === 'reposicao' ? 30 : 60);
+  let o;
+  if (r.fn) o = await r.fn(t, { ...p, cfg: ctx.cfg });
+  else o = { linhas: await q(t, r.sql, p) };
+  const tot = {}; for (const k of r.tot || []) tot[k] = r2(o.linhas.reduce((s, x) => s + n(x[k]), 0));
+  if (tot.ticket !== undefined) delete tot.ticket;
+  const loja = p.loja ? (await um(t, 'select fantasia from loja where id=:id', { id: p.loja })).fantasia : 'TODAS AS LOJAS';
+  const cols = ctx.perfil.admin || ctx.perfil.ver_custo ? r.cols : r.cols.filter((x) => !['custo', 'lucro', 'margem', 'prejuizo'].includes(x.n));
+  return { id, t: r.t, cols, linhas: o.linhas, tot, resumo: o.resumo || [], barra: r.barra, nota: r.nota, filtro: [loja, p.de ? `${dataBR(p.de)} a ${dataBR(p.ate)}` : '', p.dias ? `${p.dias} dias` : ''].filter(Boolean).join(' · ') };
+}

@@ -1,0 +1,126 @@
+// Testa os fluxos da loja de ponta a ponta num banco em memória
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { abrirBanco } from '../banco.js';
+import { criarApi } from '../public/core/api.js';
+import { instalar } from '../public/core/instalar.js';
+import { ENT, calcST, precificar } from '../public/core/esquema.js';
+import { REL } from '../public/core/relatorios.js';
+
+const db = await abrirBanco('', '');
+const produtos = JSON.parse(readFileSync(new URL('../public/dados/produtos.json', import.meta.url), 'utf8'));
+await instalar(db, { produtos, senha: 'teste1234', previa: true });
+const chamar = criarApi(db, { previa: true });
+const entrar = async (perfil, loja) => { const { token } = await chamar('login', { perfil }); return (r, d) => chamar(r, d, { token, loja }); };
+const adm = await entrar('ADMINISTRADOR'); const tuc = await entrar('ADMINISTRADOR', 2); const vend = await entrar('VENDEDOR'); const cx = await entrar('CAIXA');
+const est = async (id, api = adm) => (await api('produtos', { id })).linhas[0].estoque;
+const P = produtos.itens.filter((i) => i[5] >= 20 && i[4] > 10).map((i) => i[0]);
+const pre = async (id) => (await adm('produtos', { id })).linhas[0].preco;
+const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Belem' });
+let cli; let forn; let vendedor;
+
+test('carga inicial', async () => {
+  assert.equal((await adm('listar', { ent: 'produto' })).total, 1340);
+  assert.equal((await adm('listar', { ent: 'forma' })).total, 58);
+  assert.ok((await adm('painel', {})).v.mes > 0);
+  vendedor = (await adm('ref', { ent: 'funcionario', termo: 'vendedor' })).linhas[0].id;
+});
+test('todas as telas abrem, listam e mostram gráfico', async () => {
+  for (const [k, e] of Object.entries(ENT)) {
+    const l = await adm('listar', { ent: k, busca: 'a 1', de: '2020-01-01', ate: '2030-01-01' }); assert.ok(Array.isArray(l.linhas), k);
+    const t = await adm('listar', { ent: k }); if (t.linhas[0]) { const o = await adm('obter', { ent: k, id: t.linhas[0].id }); assert.equal(o.reg.id, t.linhas[0].id, k); assert.equal(o.reg.senha, undefined); }
+    if (e.grafico) for (const por of e.grafico.por) await adm('grafico', { ent: k, por, de: '2020-01-01', ate: '2030-01-01' });
+    if (!['usuario'].includes(k)) await adm('ref', { ent: k, termo: 'a' });
+  }
+});
+test('todos os relatórios rodam', async () => { for (const id of Object.keys(REL)) { const r = await adm('relatorio', { id, f: { de: '2020-01-01', ate: '2030-12-31', todas: true } }); assert.ok(Array.isArray(r.linhas), id); await adm('relatorio', { id, f: {} }); } });
+test('cadastros', async () => {
+  cli = (await adm('gravar', { ent: 'cliente', reg: { razao: 'João da Silva', tipo: 'FISICA', limite: 500, situacao: 'ATIVO' }, subs: { avalistas: [{ nome: 'Maria' }] } })).id;
+  assert.equal((await adm('obter', { ent: 'cliente', id: cli })).reg.razao, 'JOÃO DA SILVA');
+  forn = (await adm('gravar', { ent: 'fornecedor', reg: { razao: 'Fornecedor teste' } })).id;
+  await assert.rejects(adm('gravar', { ent: 'cliente', reg: { fantasia: 'x' } }), /Preencha/);
+});
+const novaVenda = (api, itens, o = {}) => api('gravar', { ent: 'venda', reg: { data: hoje, vendedor_id: vendedor, forma_id: 1, desconto: 0, ...o }, subs: { itens } });
+test('venda à vista com troco, separação, reabrir e cancelar', async () => {
+  const a = await est(P[0]); const v = await novaVenda(vend, [{ produto_id: P[0], qtde: 2, valor: await pre(P[0]) }]);
+  await assert.rejects(vend('acao', { ent: 'venda', id: v.id, acao: 'baixar' }), /permissão/);
+  const tot = (await adm('obter', { ent: 'venda', id: v.id })).reg.total_liquido;
+  const r = await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: { pagamentos: [{ forma_id: 1, valor: tot + 10 }] } }); assert.equal(r.troco, 10);
+  assert.equal(await est(P[0]), a - 2);
+  const f = (await adm('sep_fila')).linhas.find((x) => x.doc_id === v.id); await adm('sep_iniciar', { id: f.id, gondola: 'g1' });
+  assert.ok((await adm('sep_bipar', { id: f.id, codigo: String(P[1]) })).errado); await assert.rejects(adm('sep_concluir', { id: f.id }), /faltam/);
+  await adm('sep_bipar', { id: f.id, codigo: String(P[0]) }); await adm('sep_bipar', { id: f.id, codigo: String(P[0]) }); assert.ok((await adm('sep_bipar', { id: f.id, codigo: String(P[0]) })).errado);
+  await adm('sep_concluir', { id: f.id }); await assert.rejects(adm('sep_iniciar', { id: f.id, gondola: 'g2' }), /errada/); await adm('sep_iniciar', { id: f.id, gondola: 'G1' }); await adm('sep_bipar', { id: f.id, codigo: String(P[0]), qtde: 2 }); await adm('sep_concluir', { id: f.id });
+  await assert.rejects(adm('gravar', { ent: 'venda', reg: { id: v.id, desconto: 1 } }), /BAIXADO/);
+  await adm('acao', { ent: 'venda', id: v.id, acao: 'reabrir' }); assert.equal(await est(P[0]), a);
+  await adm('acao', { ent: 'venda', id: v.id, acao: 'cancelar', dados: { motivo: 'teste' } });
+  assert.equal((await adm('listar', { ent: 'caixa', busca: `VENDA ${v.id}`, situacao: 'ATIVO' })).total, 0);
+});
+test('venda a prazo, limite, recebimento com juros, parcial e estorno', async () => {
+  const v = await novaVenda(adm, [{ produto_id: P[2], qtde: 1, valor: 300 }], { cliente_id: cli, forma_id: 32 });
+  await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} });
+  const t = (await adm('listar', { ent: 'receber', filtros: { venda_id: v.id } })).linhas; assert.deepEqual(t.map((x) => x.valor), [150, 150]);
+  const v2 = await novaVenda(adm, [{ produto_id: P[2], qtde: 1, valor: 250 }], { cliente_id: cli, forma_id: 31 }); await assert.rejects(cx('acao', { ent: 'venda', id: v2.id, acao: 'baixar', dados: {} }), /limite/);
+  await adm('acao', { ent: 'receber', id: t[0].id, acao: 'baixar', dados: { valor: 60, juros: 10 } }); let o = (await adm('obter', { ent: 'receber', id: t[0].id })).reg; assert.equal(o.saldo, 100); assert.equal(o.situacao, 'EM ABERTO');
+  await adm('baixa', { ent: 'receber', ids: t.map((x) => x.id), patrimonio_id: 2 }); o = (await adm('obter', { ent: 'receber', id: t[0].id })).reg; assert.equal(o.situacao, 'BAIXADO');
+  await assert.rejects(adm('acao', { ent: 'venda', id: v.id, acao: 'reabrir' }), /Estorne/);
+  for (const x of t) await adm('acao', { ent: 'receber', id: x.id, acao: 'estornar' });
+  await adm('acao', { ent: 'receber', id: t[1].id, acao: 'parcelar', dados: { parcelas: '10/20/30' } }); assert.equal((await adm('listar', { ent: 'receber', filtros: { venda_id: v.id }, situacao: 'EM ABERTO' })).total, 4);
+});
+test('devolução vira crédito e paga outra venda', async () => {
+  const v = await novaVenda(adm, [{ produto_id: P[3], qtde: 3, valor: 50 }], { cliente_id: cli }); await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} }); const a = await est(P[3]);
+  const dv = (q) => adm('gravar', { ent: 'devolucao', reg: { data: hoje, venda_id: v.id, motivo: 'defeito', destino: 'CREDITO PARA O CLIENTE' }, subs: { itens: [{ produto_id: P[3], qtde: q, valor: 50 }] } });
+  const d = await dv(2); await adm('acao', { ent: 'devolucao', id: d.id, acao: 'baixar' }); assert.equal(await est(P[3]), a + 2); assert.equal((await adm('credito', { id: cli })).saldo, 100);
+  const d2 = await dv(2); await assert.rejects(adm('acao', { ent: 'devolucao', id: d2.id, acao: 'baixar' }), /maior que a vendida/);
+  const v2 = await novaVenda(adm, [{ produto_id: P[3], qtde: 1, valor: 80 }], { cliente_id: cli, forma_id: 45 }); await cx('acao', { ent: 'venda', id: v2.id, acao: 'baixar', dados: {} }); assert.equal((await adm('credito', { id: cli })).saldo, 20);
+});
+test('orçamento, entrega e nota simulada', async () => {
+  const o = await vend('gravar', { ent: 'orcamento', reg: { data: hoje, cliente_id: cli, vendedor_id: vendedor, forma_id: 1, desconto: 0 }, subs: { itens: [{ produto_id: P[4], qtde: 2, valor: 20 }] } });
+  const v = (await vend('acao', { ent: 'orcamento', id: o.id, acao: 'faturar' })).abrir[1]; await cx('acao', { ent: 'venda', id: v, acao: 'baixar', dados: {} });
+  const e = (await adm('acao', { ent: 'venda', id: v, acao: 'entrega' })).abrir[1]; const er = await adm('obter', { ent: 'entrega', id: e });
+  await adm('gravar', { ent: 'entrega', reg: { id: e }, subs: { itens: [{ ...er.subs.itens[0], entregar: 1 }] } }); await adm('acao', { ent: 'entrega', id: e, acao: 'baixar' }); assert.equal((await adm('obter', { ent: 'entrega', id: e })).reg.situacao, 'PARCIAL'); await adm('acao', { ent: 'entrega', id: e, acao: 'baixar' }); assert.equal((await adm('obter', { ent: 'entrega', id: e })).reg.situacao, 'ENTREGUE');
+  const nf = (await adm('acao', { ent: 'venda', id: v, acao: 'nfe' })).abrir[1]; await adm('acao', { ent: 'nfe', id: nf, acao: 'enviar' }); const n1 = (await adm('obter', { ent: 'nfe', id: nf })).reg; assert.equal(n1.numero, 379); assert.match(n1.chave, /SEM VALOR/); assert.equal(n1.total_nota, 40);
+  await assert.rejects(adm('acao', { ent: 'venda', id: v, acao: 'reabrir' }), /nota fiscal/); await adm('acao', { ent: 'nfe', id: nf, acao: 'cancelar', dados: { motivo: 'erro de digitação do pedido' } });
+});
+test('entrada com ST, custo, preço, contas a pagar e estorno', async () => {
+  assert.equal(calcST({ valor: 100, icms: 12, mva: 20, aliquota: 19 }), 10.8); assert.deepEqual(precificar({ custo: 66.25, simples: 10.75, despesa: 18, lucro: 5, desconto: 5 }), { liquido: 100, bruto: 105.26 });
+  await adm('gravar', { ent: 'mva', reg: { ncm: '3405', mva: 20, tem_st: true } });
+  const a = await est(P[5]); const e = await adm('gravar', { ent: 'entrada', reg: { fornecedor_id: forn, docto: '777', emissao: hoje, entrada: hoje, frete_nf: 20, gera_pagar: true, parcelas: '30/60' }, subs: { itens: [{ produto_id: P[5], ncm: '34053000', qtde: 10, valor: 100, icms: 12 }] } });
+  const r = await adm('obter', { ent: 'entrada', id: e.id }); assert.equal(r.subs.itens[0].mva, 20); assert.equal(r.subs.itens[0].frete, 2); assert.equal(r.reg.total_nota, 1020); assert.equal(r.subs.itens[0].st, r2(102 * 1.2 * 0.19 - 12));
+  await adm('acao', { ent: 'entrada', id: e.id, acao: 'baixar' }); assert.equal(await est(P[5]), a + 10); const p = (await adm('obter', { ent: 'produto', id: P[5] })).reg; assert.equal(p.custo_base, r.subs.itens[0].custo); assert.equal(p.preco, r.subs.itens[0].preco);
+  assert.equal((await adm('listar', { ent: 'pagar', filtros: { entrada_id: e.id } })).total, 2); assert.equal((await vend('obter', { ent: 'produto', id: P[5] })).reg.custo_base, undefined);
+  await assert.rejects(vend('gravar', { ent: 'venda', reg: { data: hoje, vendedor_id: vendedor, forma_id: 1 }, subs: { itens: [{ produto_id: P[5], qtde: 1, valor: 1 }] } }), /lucro/);
+  await adm('acao', { ent: 'entrada', id: e.id, acao: 'estornar' }); assert.equal(await est(P[5]), a);
+});
+const r2 = (v) => Math.round(v * 100 + 1e-7) / 100;
+test('XML, vínculo de produto e conferência', async () => {
+  const x = { chave: '1'.repeat(44), numero: '55', serie: '1', emissao: hoje, fornecedor: { doc: '11.111.111/0001-11', razao: 'XML LTDA' }, dias: [28], itens: [{ codigo: 'A1', barras: '7891234567895', descricao: 'Cera nova', ncm: '34053000', und: 'UN', qtde: 4, valor: 10, ipi: 2, icms: 4 }] };
+  const e = await adm('xml_entrada', { nota: x }); await assert.rejects(adm('xml_entrada', { nota: x }), /já foi importada/); await assert.rejects(adm('acao', { ent: 'entrada', id: e.id, acao: 'baixar' }), /sem produto/);
+  const it = (await adm('obter', { ent: 'entrada', id: e.id })).subs.itens[0]; assert.equal(it.ipi, 0.5); await adm('item_novo_produto', { item: it.id }); await adm('sep_conf_bipar', { id: e.id, codigo: '7891234567895' }); assert.equal((await adm('sep_conf_concluir', { id: e.id })).dif, 1); assert.equal((await adm('acareacao', { id: e.id })).linhas[0].dif, -3);
+  await adm('acao', { ent: 'entrada', id: e.id, acao: 'baixar' }); assert.equal((await adm('produtos', { termo: '7891234567895' })).linhas[0].estoque, 4);
+});
+test('transferência entre lojas em duas etapas', async () => {
+  const a = await est(P[6]); const t = await adm('gravar', { ent: 'transferencia', reg: { data: hoje, destino_id: 2 }, subs: { itens: [{ produto_id: P[6], qtde: 5 }] } }); await adm('acao', { ent: 'transferencia', id: t.id, acao: 'enviar' }); assert.equal(await est(P[6]), a - 5); assert.equal(await est(P[6], tuc), 0);
+  await assert.rejects(adm('acao', { ent: 'transferencia', id: t.id, acao: 'receber' }), /destino/); const i = (await tuc('obter', { ent: 'transferencia', id: t.id })).subs.itens[0]; await tuc('acao', { ent: 'transferencia', id: t.id, acao: 'receber', dados: { recebida: { [i.id]: 4 } } }); assert.equal(await est(P[6], tuc), 4);
+});
+test('acerto, balanço, reserva, consignação e contagem', async () => {
+  const p = P[7]; const a = await est(p); const c = await adm('gravar', { ent: 'acerto', reg: { data: hoje, operacao: 'SAIDA', produto_id: p, qtde: 1, motivo: 'quebra' } }); await adm('acao', { ent: 'acerto', id: c.id, acao: 'baixar' }); assert.equal(await est(p), a - 1);
+  const b = await adm('gravar', { ent: 'balanco', reg: { data: hoje, motivo: 'geral' }, subs: { itens: [{ produto_id: p, qtde: a }] } }); await adm('acao', { ent: 'balanco', id: b.id, acao: 'baixar' }); assert.equal(await est(p), a);
+  await adm('gravar', { ent: 'reserva', reg: { data: hoje, produto_id: p, qtde: 2, tipo: 'RESERVA' } }); assert.equal((await adm('produtos', { id: p })).linhas[0].reserva, 2);
+  const k = await adm('gravar', { ent: 'consignacao', reg: { data: hoje, cliente_id: cli }, subs: { itens: [{ produto_id: p, qtde: 4, valor: 10 }] } }); await adm('acao', { ent: 'consignacao', id: k.id, acao: 'consignar' }); assert.equal(await est(p), a - 4); const i = (await adm('obter', { ent: 'consignacao', id: k.id })).subs.itens[0]; const s = await adm('acao', { ent: 'consignacao', id: k.id, acao: 'acertar', dados: { devolvida: { [i.id]: 1 } } }); assert.equal((await adm('obter', { ent: 'venda', id: s.abrir[1] })).reg.total_liquido, 30); await adm('acao', { ent: 'venda', id: s.abrir[1], acao: 'baixar', dados: { pagamentos: [{ forma_id: 1, valor: 30 }] } }); assert.equal(await est(p), a - 3);
+  await adm('sep_contar', { produto_id: p, contado: 1 }); assert.equal(await est(p), 1); await assert.rejects(novaVenda(adm, [{ produto_id: p, qtde: 5, valor: 10 }]).then((v) => adm('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} })), /insuficiente/); assert.equal(await est(p), 1);
+});
+test('compras, preço, config, permissões e importação', async () => {
+  const r = await adm('reposicao', { dias: 60 }); assert.ok(r.linhas.length); await adm('reposicao_lista', { dias: 60, itens: r.linhas.slice(0, 3).map((x) => ({ produto_id: x.cod, qtde: x.comprar, descricao: x.descricao })) });
+  const m = (await adm('ref', { ent: 'marca', termo: 'vonixx' })).linhas[0].id; assert.ok((await adm('ajustar', { marca: m, pct: 10 })).linhas.length > 100); await adm('ajustar', { marca: m, pct: 10, aplicar: true });
+  await adm('config_gravar', { valores: { multa: 2, invalida: 1 } }); assert.equal((await adm('eu')).config.multa, 2); await assert.rejects(vend('config_gravar', { valores: { multa: 0 } }), /permissão/); await assert.rejects(vend('relatorio', { id: 'vendas_dia' }), /permissão/); await assert.rejects(vend('listar', { ent: 'caixa' }), /permissão/);
+  const i = await adm('importar', { ent: 'produto', linhas: [{ id: '9001', descricao: 'Produto novo', preco: 12.5, marca_id: 'Marca nova', estoque: 7 }, { id: String(P[8]), descricao: 'x', preco: 33 }] }); assert.match(i.msg, /1 incluído\(s\) e 1/); assert.equal(await est(9001), 7);
+  await assert.rejects(adm('importar', { ent: 'cliente', linhas: [{ razao: 'ok' }, { fantasia: 'sem nome' }] }), /Nada foi gravado/); assert.equal((await adm('listar', { ent: 'cliente', busca: 'ok' })).total, 0);
+  await assert.rejects(adm('apagar', { ent: 'cliente', id: cli }), /Já foi usado/); const g = await adm('gravar', { ent: 'grupo', reg: { descricao: 'temp' } }); await adm('apagar', { ent: 'grupo', id: g.id });
+  for (const x of ['stock', 'registro', 'devedores', 'sep_contar_lista', 'sep_conf_lista', 'kits']) await adm(x, {}); await adm('resumo', { ent: 'receber' }); await adm('historico_cliente', { id: cli }); await adm('historico_produto', { id: P[0] });
+});
+test('login com senha e limpeza dos exemplos', async () => {
+  await assert.rejects(chamar('login', { login: 'admin', senha: 'errada' }), /errados/); assert.ok((await chamar('login', { login: 'ADMIN', senha: 'teste1234' })).token); await assert.rejects(chamar('listar', { ent: 'venda' }, { token: 'x' }), /Entre de novo/);
+  await adm('exemplos_limpar'); assert.equal((await adm('listar', { ent: 'venda', busca: 'cliente exemplo' })).total, 0); assert.equal((await adm('painel', {})).exemplo, false); await adm('exemplos_gerar'); assert.ok((await adm('painel', {})).exemplo);
+});

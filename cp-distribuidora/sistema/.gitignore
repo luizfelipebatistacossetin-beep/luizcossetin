@@ -1,0 +1,5 @@
+node_modules/
+/public/vendor/
+/dados/
+.vercel/
+.env*
