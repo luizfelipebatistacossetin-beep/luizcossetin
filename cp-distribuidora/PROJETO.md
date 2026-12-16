@@ -322,3 +322,14 @@ Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o
 - Pergunta 13 (usuário só de consulta): **não precisa criar.** Usar o usuário do próprio servidor (TESTE DE API), que a loja não usa no dia a dia. Pela tela do Noturno já dá para ler, porque ele está logado. Para puxar tudo pela API (`/SistemaService/Login`), a senha dele é digitada na hora por quem tem (nunca no repositório).
 - Cópia: script `noturno/copia-noturno.ps1` (só GET na API, login digitado na hora, arquivos ficam no servidor em `C:\CopiaNoturno`).
 - **Urgente:** tirar a cópia completa dos dados do Noturno antes da chave vencer (lição da Universo).
+
+### Teste da cópia pela API (16/12/2026) – não deu
+- Login testado com o usuário 40 e a senha digitada pelo Luiz: **"Acesso negado"** (2 vezes; dispositivo `servidor-wl/administrator` e `SERVIDOR-WL`).
+- Motivo (lido no swagger do servidor): a API toda exige uma **chave no cabeçalho `Authorization`** (`securityDefinitions.jwt`, tipo apiKey), **inclusive** em `/SistemaService/Login`. Sem a chave, nega antes de olhar usuário e senha.
+- O login (`Usuario`, `Senha`, `Dispositivo`, `UnicaInstancia`, `descricao`) devolve `TLOGIN` (dados do usuário: ações, horários, validade), **não** um token. A anotação antiga "login → JWT" estava errada.
+- Nada foi lido nem mudado no Noturno.
+
+**Caminhos para a cópia (decidir com o Luiz):**
+1. **Brenndo** gera uma chave de API só de leitura (ou macros de consulta por tabela, como a `apimacro`). O script `noturno/copia-noturno.ps1` passa a usar a chave.
+2. **Backup do banco PostgreSQL** (o Noturno usa PostgreSQL; tem o SQL Manager for PostgreSQL no servidor): `pg_dump` com um usuário só de leitura. É a cópia mais completa. Precisa da senha do banco (Brenndo ou loja).
+3. Exportar pelos relatórios do Noturno (Excel), tela por tela. Mais lento e incompleto.
