@@ -265,3 +265,13 @@ Pedido do Luiz: IA dentro do sistema, para todos, sem API paga. Botão **Assiste
 - Loja: Ollama no servidor (`qwen2.5:7b` por padrão). Prévia: Qwen2.5 3B no navegador (baixa ~2 GB uma vez; precisa de placa de vídeo). Sem IA, entende os pedidos mais comuns.
 - [ ] Ver processador, RAM e placa de vídeo do servidor da CP para escolher o modelo
 - [ ] Instalar o Ollama no servidor quando o sistema for para lá
+
+### IA paga – escolha do Luiz (15/12/2026): opção B (misto)
+- Perguntas simples na IA econômica (Haiku); cotação, orçamento e busca de fornecedor na internet na IA mais esperta (Sonnet).
+- Estimativa para os 4 da CP (vendas, financeiro, administrador, estoque): cerca de R$ 90/mês no uso normal, R$ 180 se usarem o dobro. Dólar a R$ 5,50 e IOF incluídos.
+- Pesquisa grande de fornecedores feita uma vez: R$ 50 a R$ 150, cobrada uma vez. Depois, buscas avulsas pelo chat.
+- Limite de gasto sugerido na conta da API: R$ 150/mês.
+- Valor é só o custo da Anthropic, sem o que a Next Level cobrar.
+- [ ] Conta da API aberta pela CP ou Next Level (com cartão), com o limite de gasto
+- [ ] Modelo de cotação da Casa do Parafuso (PDF ou print) para a IA seguir o mesmo padrão
+- [ ] Ligar a IA paga no sistema (hoje está o Ollama/grátis)
