@@ -386,3 +386,11 @@ Mesmo jeito (Relatório → Excel, só leitura, usuário TESTE DE API). Como qua
 | Sistema › Cadastro de usuário | usuários com login (código + nome) | Sim | recriar na virada (nomes fora do repositório) |
 
 Obs.: não existe menu "Fiscal" no topo nesta versão; o fiscal fica em Sistema › Escrituração Fiscal.
+
+## Prévia atualizada (16/12/2026)
+- Perfis iguais aos 6 do Noturno: Administrador, Estoquista, Vendedor, Auxiliar Administrativo, Operador de Caixa, Gerente de RH. A prévia já aberta antes troca os perfis antigos sozinha.
+- Desconto: até 5% para vendedor, caixa e auxiliar; acima disso aparece "só o administrador (Wender) libera".
+- Estoque › Locar produto (Ctrl+Alt+L) igual ao Noturno: código → descrição e locação atual → nova locação → Confirmar.
+- Recibo avulso, Requisição e o cadastro de locações já existiam.
+- **Dados reais (clientes, vendas, contas) NÃO vão para a prévia**, que é aberta na internet. Eles entram quando o sistema for instalado no servidor da loja, a partir de `C:\CopiaNoturno`.
+- Teste novo: perfis, desconto de 5% e locar produto (15 testes passando).
