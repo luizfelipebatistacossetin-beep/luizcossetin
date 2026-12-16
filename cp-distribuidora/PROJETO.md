@@ -275,3 +275,9 @@ Pedido do Luiz: IA dentro do sistema, para todos, sem API paga. Botão **Assiste
 - [ ] Conta da API aberta pela CP ou Next Level (com cartão), com o limite de gasto
 - [ ] Modelo de cotação da Casa do Parafuso (PDF ou print) para a IA seguir o mesmo padrão
 - [ ] Ligar a IA paga no sistema (hoje está o Ollama/grátis)
+
+## Lições da Universo (16/12/2026)
+Pedido do Luiz: olhar o que deu trabalho na Universo (instalação, virada e depois) e já colocar no plano da CP.
+Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o Wender.
+- [ ] Mandar as 12 perguntas ao Wender (junto com as de `FALTA-PERGUNTAR.md`)
+- [ ] Seguir o checklist "Do nosso lado" antes de instalar
