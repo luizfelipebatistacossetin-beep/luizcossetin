@@ -320,5 +320,5 @@ Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o
 - O sistema novo roda tranquilo nesse servidor: a memória e o disco sobram.
 - IA grátis (Ollama): sem placa de vídeo e com processador antigo (sem AVX2), um modelo de 7B fica lento, uns poucos segundos por frase. Usar um modelo pequeno (3B) para perguntas simples, ou a IA paga (opção B) para cotação e orçamento.
 - Pergunta 13 (usuário só de consulta): **não precisa criar.** Usar o usuário do próprio servidor (TESTE DE API), que a loja não usa no dia a dia. Pela tela do Noturno já dá para ler, porque ele está logado. Para puxar tudo pela API (`/SistemaService/Login`), a senha dele é digitada na hora por quem tem (nunca no repositório).
-- Cópia: script  (só GET na API, login digitado na hora, arquivos ficam no servidor em ).
+- Cópia: script `noturno/copia-noturno.ps1` (só GET na API, login digitado na hora, arquivos ficam no servidor em `C:\CopiaNoturno`).
 - **Urgente:** tirar a cópia completa dos dados do Noturno antes da chave vencer (lição da Universo).
