@@ -333,3 +333,16 @@ Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o
 1. **Brenndo** gera uma chave de API só de leitura (ou macros de consulta por tabela, como a `apimacro`). O script `noturno/copia-noturno.ps1` passa a usar a chave.
 2. **Backup do banco PostgreSQL** (o Noturno usa PostgreSQL; tem o SQL Manager for PostgreSQL no servidor): `pg_dump` com um usuário só de leitura. É a cópia mais completa. Precisa da senha do banco (Brenndo ou loja).
 3. Exportar pelos relatórios do Noturno (Excel), tela por tela. Mais lento e incompleto.
+
+### Cópia pelos relatórios do Noturno (16/12/2026) – FEITA (sem Brenndo, sem chave de API)
+Usada a opção 3 (exportar pela tela de Relatório → botão Excel, com a sessão já logada do usuário TESTE DE API). Só leitura, nada foi alterado no Noturno. Arquivos salvos no servidor em `C:\CopiaNoturno`:
+- `clientes.xlsx` – todos os clientes (situação TODOS: ativo, inativo, cancelado, bloqueado), com razão, fantasia, CNPJ/CPF, endereço, etc.
+- `contas-a-receber.xlsx` – contas a receber EM ABERTO (período alargado 01/01/2010 a 31/12/2035), por cliente, com documento, emissão, vencimento, valor, juros, saldo.
+- `contas-a-pagar.xlsx` – contas a pagar EM ABERTO (mesmo período), por fornecedor.
+- `fornecedores.xlsx` – todos os fornecedores (1.383), com razão, fantasia, CNPJ, endereço, cidade, telefone.
+- `vendas-ultimos-90-dias.xlsx` – vendas de balcão BAIXADAS de 18/09 a 16/12/2026 (nível de pedido: id, data, cliente, total geral, total líquido, desconto).
+- `contas-financeiras.xlsx` – plano de contas de movimento (classes: vendas em dinheiro/cartão/pix, recebimentos, pagamentos, sangria, despesas), com tipo ENTRADA/SAIDA.
+
+**Limite achado:** o relatório de **Vendas** só exporta no máximo **90 dias por vez** ("Intervalo máximo de dias permitido é: 90"). Então o histórico completo de vendas não sai de uma vez por aqui – teria que repetir por blocos de 90 dias, ou vir do backup do banco (caminho 2). As outras telas (clientes, contas, fornecedores) não têm esse limite.
+
+**O que ainda falta para a migração completa:** produtos com custo/estoque atual (o catálogo com preço de venda já veio pela ponte/API, 1.340 itens); histórico de vendas além de 90 dias (para curva ABC de período longo); itens das vendas (nível de produto por pedido). Esses saem melhor pelo backup do PostgreSQL (caminho 2) ou por uma chave de leitura do Brenndo (caminho 1).
