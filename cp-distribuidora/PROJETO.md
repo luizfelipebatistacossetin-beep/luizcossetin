@@ -345,4 +345,22 @@ Usada a opção 3 (exportar pela tela de Relatório → botão Excel, com a sess
 
 **Limite achado:** o relatório de **Vendas** só exporta no máximo **90 dias por vez** ("Intervalo máximo de dias permitido é: 90"). Então o histórico completo de vendas não sai de uma vez por aqui – teria que repetir por blocos de 90 dias, ou vir do backup do banco (caminho 2). As outras telas (clientes, contas, fornecedores) não têm esse limite.
 
-**O que ainda falta para a migração completa:** produtos com custo/estoque atual (o catálogo com preço de venda já veio pela ponte/API, 1.340 itens); histórico de vendas além de 90 dias (para curva ABC de período longo); itens das vendas (nível de produto por pedido). Esses saem melhor pelo backup do PostgreSQL (caminho 2) ou por uma chave de leitura do Brenndo (caminho 1).
+**O que ainda falta para a migração completa:** ver a seção seguinte (2ª rodada) – quase tudo já saiu.
+
+### Cópia pelos relatórios – 2ª rodada, histórico completo (16/12/2026) – FEITA
+Mesmo jeito (Relatório → Excel, só leitura, usuário TESTE DE API). Como quase todo relatório só aceita **90 dias por vez**, o histórico saiu em blocos de 89 dias, de 30/06/2024 até 16/12/2026. Antes de 30/06/2024 não há registro (a CP começou a usar o Noturno por volta de ago/2024). Total na pasta `C:\CopiaNoturno`: 68 arquivos. Nomes no padrão `tipo-AAAA-MM-DD_AAAA-MM-DD.xlsx` (início_fim do bloco).
+- `vendas-itens-*.xlsx` (10 blocos) – **itens de cada venda** (Vendas → Relatório, tipo LISTA PRODUTO / SERVICO, filtro EMISSAO, tipo de pedido TODOS, situação TODOS): pedido, data, cliente, placa, produto, descrição, quantidade, valores. Serve para a curva ABC de período longo.
+- `produtos-inventario-custo-estoque-ativos.xlsx` – produtos ativos com marca, estoque atual e custo base (Estoque → Produto → Relatório, tipo INVENTARIO). Não há produtos inativos. Os tipos Analítico e Lista de preço pedem um filtro (marca/grupo) e não saem "todos de uma vez".
+- `recebidas-*.xlsx` (10 blocos) – contas a receber **BAIXADAS** (recebidas), analítico, por vencimento.
+- `pagas-*.xlsx` (10 blocos) – contas a pagar **BAIXADAS** (pagas), analítico, por vencimento.
+- `compras-*.xlsx` (10 blocos) – entradas de compra (Compra → Entrada → Relatório, analítico, situação TODOS): fornecedor, emissão, entrada, documento, total produtos, desconto, total nota. Só cabeçalho da nota, sem os itens.
+- `devolucoes-2026-09-18_2026-12-16.xlsx` – devoluções de venda. A primeira devolução (nº 1) é de 27/10/2026, então esse arquivo já é o histórico todo.
+- `entregas-*.xlsx` (9 blocos) – controle de entregas (situação TODOS), de out/2024 em diante.
+- `caixa-*.xlsx` (10 blocos) – movimento de caixa analítico (situação ATIVO): id, data, ocorrência, conta de movimento, conta patrimonial, centro de custo, operador, histórico, valor.
+
+**Não saiu / observações:**
+- Cheques: o relatório dá erro do próprio Noturno ("Field 'CHEQUE' not found") – parece que não há cheques cadastrados.
+- Orçamentos: não foram exportados à parte; o relatório de itens usou tipo de pedido TODOS (conferir na planilha se orçamentos aparecem lá).
+- Itens das notas de compra, grupos, vendedores e outros cadastros pequenos: não exportados (dá para pegar depois se precisar).
+- Os arquivos têm dados de clientes e fornecedores: ficam só no servidor da CP, **não** vão para o repositório.
+- O Excel do servidor mostrou "Falha na Ativação do Produto" no fim, mas ainda salvou normalmente.
