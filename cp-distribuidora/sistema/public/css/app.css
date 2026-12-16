@@ -117,3 +117,12 @@ body:not(.app) .ia{display:none}
 .ia textarea:focus{border-color:var(--graf);outline:none}
 .ia form .bt{min-height:48px;padding:8px 14px}
 @media(max-width:800px){.bia span{display:none}.bia{padding:8px 10px}}
+/* Faixa da situação do cliente na venda e no faturar (pedido do Wender, 16/12): grande e em cor */
+.faixa-cli{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;flex-basis:100%;width:100%;margin:6px 0 2px}.faixa-cli:empty{display:none}
+.fc{border-radius:var(--r);padding:10px 14px;border:2px solid var(--linha);background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
+.fc small{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}.fc b{font:800 clamp(26px,2.4vw,34px)/1.05 var(--tit);white-space:nowrap}.fc span{font-size:15px}
+.fc.ruim{background:#fdecec;border-color:#c62828;color:#b71c1c}.fc.ruim b{color:#c62828}
+.fc.atencao{background:#fff6e0;border-color:#e0a800;color:#7a5600}
+.fc.cred{background:#e8f6ec;border-color:#2e7d32;color:#1b5e20}.fc.cred b{color:#2e7d32}
+.fc.ok{background:#f3f6f8;color:var(--tinta2)}
+.janela .faixa-cli{margin:0 0 10px}

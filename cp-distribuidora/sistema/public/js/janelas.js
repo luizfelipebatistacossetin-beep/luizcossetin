@@ -3,9 +3,32 @@ import { r2, encargos, diasEntre } from '/core/esquema.js';
 import { h, ic, api, tentar, aviso, janela, rs, din, qtd, num, lerNum, hoje, dt, G } from './util.js';
 import { campo } from './campos.js';
 
+// Faixa grande com a situação do cliente: dívida, vencido, limite e crédito.
+// No Noturno isso aparecia numa letra pequena na hora de faturar (reclamação do Wender, 16/12).
+export function faixaCliente(id, aoCarregar) {
+  const el = h('div.faixa-cli', { role: 'status' });
+  if (!id) return el;
+  tentar(async () => {
+    const d = await api('situacao_cliente', { id }); if (d.nada) return;
+    const passou = d.limite > 0 && d.deve > d.limite + 0.004; const livre = d.limite > 0 ? Math.max(0, d.limite - d.deve) : null; const p = [];
+    if (d.credito > 0) p.push(h('div.fc.cred', h('small', 'Crédito do cliente'), h('b', rs(d.credito)), h('span', 'Use a forma CREDITO CF')));
+    if (d.vencido > 0) p.push(h('div.fc.ruim', h('small', 'Vencido'), h('b', rs(d.vencido)), h('span', 'Conta atrasada')));
+    if (d.deve > 0) p.push(h('div.fc.ruim', h('small', 'Cliente está devendo'), h('b', rs(d.deve)), h('span', 'Em aberto no contas a receber')));
+    if (d.limite > 0) p.push(h('div', { class: `fc ${passou ? 'ruim' : 'ok'}` }, h('small', passou ? 'Passou do limite' : 'Limite de crédito'), h('b', passou ? rs(d.deve - d.limite) : rs(d.limite)), h('span', passou ? `Limite ${rs(d.limite)}` : `Livre: ${rs(livre)}`)));
+    if (!p.length) p.push(h('div.fc.ok', h('small', 'Situação do cliente'), h('b', 'Nada em aberto'), h('span', 'Sem dívida e sem crédito')));
+    el.replaceChildren(...p); if (aoCarregar) aoCarregar(d);
+  })();
+  return el;
+}
+
 // Receber uma venda: aceita várias formas e calcula o troco
 export async function janelaPagamento({ reg }, depois) {
   const formas = (await api('ref', { ent: 'forma', termo: '', limite: 300 })).linhas.filter((f) => f.visivel || f.id === reg.forma_id); const total = num(reg.total_liquido); const l = [{ forma_id: reg.forma_id || 1, valor: total }]; const cx = h('div.pagtos'); const res = h('div.pagres');
+  const fcred = formas.find((f) => f.tipo === 'CREDITO CLIENTE'); const usar = h('div.atalhos');
+  const faixa = faixaCliente(reg.cliente_id, (d) => {
+    if (!(d.credito > 0) || !fcred) return; const v = r2(Math.min(d.credito, total));
+    usar.replaceChildren(h('button.bt.pri', { type: 'button', onclick: () => { const resto = r2(total - v); l.splice(0, l.length, { forma_id: fcred.id, valor: v }); if (resto > 0) l.push({ forma_id: 1, valor: resto }); des(); } }, ic('ok'), `Usar o crédito do cliente (${rs(v)})`));
+  });
   const tipo = (id) => (formas.find((f) => f.id === +id) || {}).tipo; const grupos = [['A VISTA', 'À vista'], ['CARTAO', 'Cartão'], ['PRAZO', 'A prazo'], ['CHEQUE', 'Cheque'], ['CREDITO CLIENTE', 'Crédito do cliente']]; const lib = h('input', { type: 'checkbox' });
   const resumo = () => { const s = r2(l.reduce((a, p) => a + num(p.valor), 0)); const falta = r2(total - s); res.replaceChildren(h('div', h('small', 'Total da venda'), h('b', rs(total))), h('div', h('small', 'Recebido'), h('b', rs(s))), h('div', { class: falta > 0 ? 'falta' : 'troco' }, h('small', falta > 0 ? 'Falta' : 'Troco'), h('b', rs(Math.abs(falta))))); };
   const des = () => {
@@ -14,7 +37,7 @@ export async function janelaPagamento({ reg }, depois) {
       return h('div.pagto', s, v, l.length > 1 && h('button.lixo', { type: 'button', title: 'Tirar', onclick: () => { l.splice(i, 1); des(); } }, ic('apagar')), tipo(p.forma_id) === 'CHEQUE' && h('div.form.tudo', [['numero', 'Nº do cheque', 'texto'], ['banco', 'Banco', 'texto'], ['vencimento', 'Bom para', 'data']].map(([n, r, t]) => campo({ n, l: r, t, w: 4 }, p[n], { mudou: (k, x) => { p[k] = x; } }))), tipo(p.forma_id) === 'PRAZO' && h('small.tudo', `Parcelas: ${(formas.find((f) => f.id === +p.forma_id) || {}).dias || '0'} dias`)); })); resumo();
   }; des();
   const rapido = h('div.atalhos', [[1, 'Dinheiro'], [95, 'Pix'], [60, 'Crédito'], [4, 'Débito'], [31, 'Boleto 30']].filter(([id]) => formas.some((f) => f.id === id)).map(([id, t]) => h('button.bt', { type: 'button', onclick: () => { l[l.length - 1].forma_id = id; des(); const i = cx.querySelectorAll('.grandao'); i[i.length - 1].focus(); } }, t)));
-  janela(`Receber venda ${reg.id} – ${reg.nome || 'CONSUMIDOR'}`, [res, rapido, cx, h('button.bt', { type: 'button', onclick: () => { const s = r2(l.reduce((a, p) => a + num(p.valor), 0)); if (s >= total) l[0].valor = r2(total / 2); l.push({ forma_id: 95, valor: r2(total - l.reduce((a, p) => a + num(p.valor), 0)) }); des(); } }, ic('mais'), 'Dividir em outra forma'), G.eu.perfil.admin && h('label.linha.lib', lib, 'Liberar cliente acima do limite ou em atraso')], { larga: 'm', icone: 'dinheiro', botoes: [{ l: 'Voltar', f: (f) => f() }, { l: 'Baixar', i: 'ok', k: 'End', c: 'pri', f: async (f) => { if (document.activeElement) document.activeElement.blur(); const r = await api('acao', { ent: 'venda', id: reg.id, acao: 'baixar', dados: { pagamentos: l, liberar: lib.checked } }); f(); await depois(r); } }] });
+  janela(`Receber venda ${reg.id} – ${reg.nome || 'CONSUMIDOR'}`, [faixa, res, usar, rapido, cx, h('button.bt', { type: 'button', onclick: () => { const s = r2(l.reduce((a, p) => a + num(p.valor), 0)); if (s >= total) l[0].valor = r2(total / 2); l.push({ forma_id: 95, valor: r2(total - l.reduce((a, p) => a + num(p.valor), 0)) }); des(); } }, ic('mais'), 'Dividir em outra forma'), G.eu.perfil.admin && h('label.linha.lib', lib, 'Liberar cliente acima do limite ou em atraso')], { larga: 'm', icone: 'dinheiro', botoes: [{ l: 'Voltar', f: (f) => f() }, { l: 'Baixar', i: 'ok', k: 'End', c: 'pri', f: async (f) => { if (document.activeElement) document.activeElement.blur(); const r = await api('acao', { ent: 'venda', id: reg.id, acao: 'baixar', dados: { pagamentos: l, liberar: lib.checked } }); f(); await depois(r); } }] });
   setTimeout(() => { const i = cx.querySelector('.grandao'); if (i) i.focus(); }, 40);
 }
 

@@ -112,3 +112,9 @@
 24. Horário de acesso: **qualquer horário.** (Mesmo assim, o Claude só acessa quando o Luiz/Gabriel pedir.)
 25. Existe um usuário do Noturno só para consulta, para não mexer em dado real? (em aberto)
 26. Senha do `administrator`: **não perguntar por WhatsApp**; tratar pessoalmente/ligação quando precisar.
+
+## Dúvidas dos áudios de 16/12/2026
+- Crédito de devolução vence depois de um tempo? Quanto?
+- Quem pode usar o crédito do cliente numa venda: qualquer vendedor ou só o caixa/financeiro?
+- Avisar o cliente também quando o motorista sai com o pedido, além do aviso de "chega hoje à tarde / amanhã"?
+- O financeiro concorda que o crédito de devolução não passa pelo caixa (só abate na próxima compra)?

@@ -71,7 +71,10 @@ test('venda a prazo, limite, recebimento com juros, parcial e estorno', async ()
 test('devolução vira crédito e paga outra venda', async () => {
   const v = await novaVenda(adm, [{ produto_id: P[3], qtde: 3, valor: 50 }], { cliente_id: cli }); await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} }); const a = await est(P[3]);
   const dv = (q) => adm('gravar', { ent: 'devolucao', reg: { data: hoje, venda_id: v.id, motivo: 'defeito', destino: 'CREDITO PARA O CLIENTE' }, subs: { itens: [{ produto_id: P[3], qtde: q, valor: 50 }] } });
-  const d = await dv(2); await adm('acao', { ent: 'devolucao', id: d.id, acao: 'baixar' }); assert.equal(await est(P[3]), a + 2); assert.equal((await adm('credito', { id: cli })).saldo, 100);
+  const cx0 = (await adm('listar', { ent: 'caixa' })).total;
+  const d = await dv(2); const rd = await adm('acao', { ent: 'devolucao', id: d.id, acao: 'baixar' }); assert.equal(await est(P[3]), a + 2); assert.equal((await adm('credito', { id: cli })).saldo, 100);
+  assert.match(rd.msg, /crédito para JOÃO DA SILVA/); assert.equal((await adm('listar', { ent: 'caixa' })).total, cx0, 'crédito não passa pelo caixa');
+  const sc = await vend('situacao_cliente', { id: cli }); assert.equal(sc.credito, 100); assert.equal(sc.limite, 500); assert.ok(sc.deve >= 0 && sc.vencido >= 0);
   const d2 = await dv(2); await assert.rejects(adm('acao', { ent: 'devolucao', id: d2.id, acao: 'baixar' }), /maior que a vendida/);
   const v2 = await novaVenda(adm, [{ produto_id: P[3], qtde: 1, valor: 80 }], { cliente_id: cli, forma_id: 45 }); await cx('acao', { ent: 'venda', id: v2.id, acao: 'baixar', dados: {} }); assert.equal((await adm('credito', { id: cli })).saldo, 20);
 });
@@ -79,6 +82,7 @@ test('orçamento, entrega e nota simulada', async () => {
   const o = await vend('gravar', { ent: 'orcamento', reg: { data: hoje, cliente_id: cli, vendedor_id: vendedor, forma_id: 1, desconto: 0 }, subs: { itens: [{ produto_id: P[4], qtde: 2, valor: 20 }] } });
   const v = (await vend('acao', { ent: 'orcamento', id: o.id, acao: 'faturar' })).abrir[1]; await cx('acao', { ent: 'venda', id: v, acao: 'baixar', dados: {} });
   const e = (await adm('acao', { ent: 'venda', id: v, acao: 'entrega' })).abrir[1]; const er = await adm('obter', { ent: 'entrega', id: e });
+  assert.ok(['TARDE', 'DIA TODO'].includes(er.reg.periodo)); assert.ok(er.reg.entregar_em >= hoje); await adm('acao', { ent: 'entrega', id: e, acao: 'avisar' }); assert.ok((await adm('obter', { ent: 'entrega', id: e })).reg.avisado);
   await adm('gravar', { ent: 'entrega', reg: { id: e }, subs: { itens: [{ ...er.subs.itens[0], entregar: 1 }] } }); await adm('acao', { ent: 'entrega', id: e, acao: 'baixar' }); assert.equal((await adm('obter', { ent: 'entrega', id: e })).reg.situacao, 'PARCIAL'); await adm('acao', { ent: 'entrega', id: e, acao: 'baixar' }); assert.equal((await adm('obter', { ent: 'entrega', id: e })).reg.situacao, 'ENTREGUE');
   const nf = (await adm('acao', { ent: 'venda', id: v, acao: 'nfe' })).abrir[1]; await adm('acao', { ent: 'nfe', id: nf, acao: 'enviar' }); const n1 = (await adm('obter', { ent: 'nfe', id: nf })).reg; assert.equal(n1.numero, 379); assert.match(n1.chave, /SEM VALOR/); assert.equal(n1.total_nota, 40);
   await assert.rejects(adm('acao', { ent: 'venda', id: v, acao: 'reabrir' }), /nota fiscal/); await adm('acao', { ent: 'nfe', id: nf, acao: 'cancelar', dados: { motivo: 'erro de digitação do pedido' } });

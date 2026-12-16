@@ -281,3 +281,29 @@ Pedido do Luiz: olhar o que deu trabalho na Universo (instalação, virada e dep
 Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o Wender.
 - [ ] Mandar as 12 perguntas ao Wender (junto com as de `FALTA-PERGUNTAR.md`)
 - [ ] Seguir o checklist "Do nosso lado" antes de instalar
+
+## Áudios do Wender (16/12/2026) – pedidos e o que era ruim no Noturno
+
+**1. Entrega – avisar o cliente.** Hoje o aviso é feito na mão. Regra da loja: pedido que sai de manhã é entregue à tarde; pedido da tarde, no outro dia. Quer 1 clique (ou automático) para avisar o cliente.
+- Feito: botão **Avisar cliente** na tela Entrega. Abre o WhatsApp com a mensagem pronta (nº do pedido, quando chega, itens e endereço). Anota "Cliente avisado em" com data e hora.
+- Feito: ao programar a entrega pela venda, antes das 12h fica "hoje à tarde"; depois das 12h fica "amanhã". Novo campo **Período** (dia todo / manhã / tarde).
+- A mensagem muda sozinha: "vai ser entregue hoje à tarde / amanhã", "acabou de sair para entrega" (depois do Saiu p/ entrega) e "foi entregue".
+- Se a entrega não tem celular, o sistema avisa e não marca como avisado.
+- Envio 100% automático (sem clicar) só com a API oficial do WhatsApp (já está nas perguntas).
+
+**2. Devolução vira crédito sem bagunçar o caixa.** No Noturno o "crédito CF" da devolução bagunça o caixa. Quer: devolveu, o estoque volta e o crédito fica no nome do cliente, sem passar pelo caixa. Na próxima venda (30–40 dias depois), o sistema tem que lembrar.
+- Feito: o padrão da devolução é "CREDITO PARA O CLIENTE". Não mexe no caixa (tem teste automático que confere isso). A mensagem diz quanto ficou de crédito.
+- Feito: na venda e no orçamento, ao escolher o cliente, aparece um quadro **verde grande** com o crédito. Na janela de receber, botão **Usar o crédito do cliente**.
+
+**3. "Paia" no Noturno: dívida e limite em letra pequena na hora de faturar.** Quer grande e vermelho: "cliente está devendo R$ X". Passou do limite: aviso grande com o limite e quanto passou.
+- Feito: faixa grande no topo da venda, do orçamento e da janela de receber:
+  - **Vencido** (vermelho) – o que já está atrasado;
+  - **Cliente está devendo** (vermelho) – tudo em aberto;
+  - **Passou do limite** (vermelho, mostra quanto passou e qual é o limite) ou **Limite de crédito** (mostra quanto está livre);
+  - **Crédito do cliente** (verde).
+- A trava de limite continua: só o administrador libera.
+
+**Dúvidas que ficaram (para o Wender ou o financeiro):**
+- O crédito da devolução deve vencer (perder a validade) depois de um tempo?
+- Quem pode usar o crédito numa venda: qualquer vendedor ou só o caixa?
+- O aviso de entrega deve sair também quando o pedido sai para a rua (motorista saiu)?

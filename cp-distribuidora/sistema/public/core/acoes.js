@@ -179,7 +179,9 @@ export const ACOES = {
       const ja = await um(t, "select id from entrega where venda_id=:id and situacao<>'CANCELADO' limit 1", { id: r.id });
       if (ja) return { abrir: ['entrega', ja.id], msg: 'Esta venda já tem entrega.' };
       const c = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : {};
-      const e = await ins(t, 'entrega', { data: hoje(), entregar_em: hoje(), venda_id: r.id, receptor: r.nome || 'CONSUMIDOR', celular: c.celular, telefone: c.telefone, cep: c.cep, endereco: c.endereco, numero: c.numero, complemento: c.complemento, bairro: c.bairro, cidade: c.cidade, uf: c.uf, placa: r.placa, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
+      // Regra do Wender: pedido fechado de manhã sai à tarde; fechado à tarde sai no outro dia.
+      const manha = agora() < '12:00';
+      const e = await ins(t, 'entrega', { data: hoje(), entregar_em: manha ? hoje() : somaDias(hoje(), 1), periodo: manha ? 'TARDE' : 'DIA TODO', venda_id: r.id, receptor: r.nome || 'CONSUMIDOR', celular: c.celular, telefone: c.telefone, cep: c.cep, endereco: c.endereco, numero: c.numero, complemento: c.complemento, bairro: c.bairro, cidade: c.cidade, uf: c.uf, placa: r.placa, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
       for (const i of await itensDe(t, 'venda_item', r.id)) await ins(t, 'entrega_item', { pai_id: e.id, ordem: i.ordem, produto_id: i.produto_id, descricao: i.descricao, vendido: i.qtde, entregue: 0, entregar: i.qtde });
       return { msg: 'Entrega programada.', abrir: ['entrega', e.id] };
     },
@@ -188,6 +190,7 @@ export const ACOES = {
   },
   nfe: NOTA, nfce: NOTA,
   entrega: {
+    async avisar(t, ctx, r) { await upd(t, 'entrega', r.id, { avisado: carimbo() }); return { msg: 'Aviso ao cliente anotado.' }; },
     async sair(t, ctx, r) { if (!r.entregador_id) throw new Erro('Escolha o entregador antes.'); await upd(t, 'entrega', r.id, { situacao: 'EM ROTA', saida: carimbo() }); return { msg: 'Saiu para entrega.' }; },
     async baixar(t, ctx, r) {
       const its = await itensDe(t, 'entrega_item', r.id); let falta = 0; let foi = 0;
@@ -231,6 +234,9 @@ export const ACOES = {
         if (resta > 0.004) { if (!v.cliente_id) throw new Erro('Não há parcelas em aberto para abater.'); await ins(t, 'credito', { cliente_id: v.cliente_id, data: hoje(), valor: resta, origem: 'DEVOLUCAO ' + r.id }); }
       }
       await upd(t, 'devolucao', r.id, { situacao: 'BAIXADO' });
+      // Crédito vai direto para o nome do cliente, sem passar pelo caixa (pedido do Wender, 16/12).
+      const cred = n((await um(t, "select coalesce(sum(valor),0) v from credito where origem=:o", { o: 'DEVOLUCAO ' + r.id })).v);
+      if (cred > 0) return { msg: `Devolução baixada. O estoque voltou e ${cred.toFixed(2).replace('.', ',')} ficou de crédito para ${v.nome || 'o cliente'}. Aparece na próxima venda dele.` };
       return { msg: 'Devolução baixada. O estoque voltou.' };
     },
     cancelar: simplesCancelar('devolucao'),
