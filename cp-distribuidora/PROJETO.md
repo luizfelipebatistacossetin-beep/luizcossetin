@@ -313,11 +313,12 @@ Tudo em `LICOES-UNIVERSO.md`: problemas, como evitar e 12 perguntas novas para o
 - **Memória:** 48 GB (cerca de 43 GB livres com o Noturno aberto).
 - **Disco:** 500 GB (controladora RAID Dell PERC H310), cerca de 410 GB livres.
 - **Vídeo:** sem placa de vídeo (adaptador básico da Microsoft).
-- **Windows:** Windows Server 2022 Standard **Evaluation** (versão de teste). Precisa ver quando vence e ativar uma licença de verdade antes da virada. Windows de teste vencido desliga sozinho de hora em hora.
+- **Windows:** Windows Server 2022 Standard **Evaluation** (versão de teste). Em 15/12 faltavam 57 dias (vence por volta de **10/02/2027**). Precisa ativar uma licença de verdade antes disso. Windows de teste vencido desliga sozinho de hora em hora.
 - **Noturno:** aberto no servidor com o usuário **TESTE DE API**. A barra diz **"Chave de liberação vence em 21 dia(s)"** (por volta de 06/01/2027).
 
 **O que isso muda no plano**
 - O sistema novo roda tranquilo nesse servidor: a memória e o disco sobram.
 - IA grátis (Ollama): sem placa de vídeo e com processador antigo (sem AVX2), um modelo de 7B fica lento, uns poucos segundos por frase. Usar um modelo pequeno (3B) para perguntas simples, ou a IA paga (opção B) para cotação e orçamento.
 - Pergunta 13 (usuário só de consulta): **não precisa criar.** Usar o usuário do próprio servidor (TESTE DE API), que a loja não usa no dia a dia. Pela tela do Noturno já dá para ler, porque ele está logado. Para puxar tudo pela API (`/SistemaService/Login`), a senha dele é digitada na hora por quem tem (nunca no repositório).
+- Cópia: script  (só GET na API, login digitado na hora, arquivos ficam no servidor em ).
 - **Urgente:** tirar a cópia completa dos dados do Noturno antes da chave vencer (lição da Universo).
