@@ -363,7 +363,8 @@ Mesmo jeito (Relatório → Excel, só leitura, usuário TESTE DE API). Como qua
 
 **Não saiu / observações:**
 - Cheques: **não há nenhum cheque** no Noturno (busca de 01/01/2024 a hoje, situação TODOS, vazia). O erro do relatório vem daí.
-- Itens das notas de compra: o Noturno não tem relatório por item (Compra → Entrada só agrupa por fornecedor/segmento/cidade; Estoque → Produto "Movimento do estoque" mostra só a posição numa data). Os itens estão nos XML das notas (Compra → Download XML) ou no backup do banco.
+- Itens das notas de compra: o Noturno não tem relatório por item (Compra → Entrada só agrupa por fornecedor/segmento/cidade; Estoque → Produto "Movimento do estoque" mostra só a posição numa data). Os itens estão nos XML das notas.
+- **XML das notas de compra (16/12/2026):** salvos pelo Compra → Download XML → botão direito → **Salvar XML** (só grava em disco o XML que já está no Noturno; **não** usar "Download XML" nem "Manifestar", que falam com a SEFAZ). O Noturno grava em `C:\NoturnoSysUtils\DFe\Processed` e esvazia essa pasta logo depois, por isso a cópia tem que ser feita na hora. Copiados **134 XML** para `C:\CopiaNoturno\Processed` (as ~140 notas mais recentes, sobretudo 2026). As notas mais antigas (jul/2024 até ~fim de 2025) **não** ficaram salvas: nas tentativas seguintes a pasta já aparecia vazia. Notas em vermelho na lista não têm XML no Noturno. Para o resto: pedir ao Brenndo o backup do banco, ou à contadora os XML de compra.
 - Grupos: o relatório de grupo está bloqueado ("Recurso desabilitado") e a busca não acha grupos – a CP não usa grupo de produto.
 - Vendedores: não há cadastro separado exportável; o nome do vendedor já vem em cada linha de vendas e orçamentos.
 - Os arquivos têm dados de clientes e fornecedores: ficam só no servidor da CP, **não** vão para o repositório.

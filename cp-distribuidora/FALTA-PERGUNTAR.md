@@ -47,6 +47,17 @@ Tucumã
 
 Ainda sem resposta: 8 a 22.
 
+### Novas perguntas (surgiram das respostas 1 a 7)
+```
+23. O computador do estoque imprime etiqueta de quê, se não colam no produto? (prateleira, caixa, volume de entrega?) Qual o modelo da impressora e o tamanho da etiqueta?
+24. Manda foto (ou o modelo) das impressoras: a de cupom, as duas A4 e a de etiqueta.
+25. Qual dos 2 computadores de vendas é o caixa que emite a nota de cupom (NFC-e)? O outro só faz pedido/orçamento ou também emite nota (NF-e)?
+26. Desconto acima de 5%: quando você não estiver na loja, alguém mais pode liberar? Prefere liberar com sua senha na tela ou por um aviso no seu WhatsApp?
+27. O desconto de 5% vale para todos os produtos e clientes, ou tem produto/cliente com limite diferente?
+28. O financeiro também imprime boleto e DANFE, ou só relatório?
+29. O servidor: qual o modelo e quanta memória tem? (pode mandar foto da etiqueta atrás dele)
+```
+
 ### Contadora (Player Contabilidade)
 ```
 1. No Noturno a alíquota de ICMS está 21%, mas vocês passaram 19%. Qual é a certa?
