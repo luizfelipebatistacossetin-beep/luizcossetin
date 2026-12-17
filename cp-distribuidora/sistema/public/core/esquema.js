@@ -80,7 +80,8 @@ export const ENT = {
     ocultos: ['fantasia|F', 'total_bruto|Total Bruto|dinheiro', 'total_liquido|Total Líquido|dinheiro', 'custo_total|C|dinheiro', 'hora|Hora|hora', 'operador|Operador', 'orcamento_id|O|inteiro', 'origem|Origem', 'pagamentos|P'].map(campo),
     sub: [sub('itens', 'Produto', 'venda_item', [...ITEM], { produto: true, kit: true, ocultos: ['custo|Custo|dinheiro', 'devolvido|Dev|num'].map(campo) })],
     acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'pagamento' }), ac('reabrir', 'Reabrir', 'BAIXADO', { confirma: 'Reabrir a venda? O estoque volta e o financeiro é estornado.' }), ac('entrega', 'Entrega', 'EM ABERTO,BAIXADO', { confirma: 'Programar a entrega desta venda?' }),
-      ac('nfce', 'NFC-e', 'BAIXADO', { confirma: 'Gerar a NFC-e desta venda?' }), ac('nfe', 'NF-e', 'BAIXADO', { confirma: 'Gerar a NF-e desta venda?' }), ac('cancelar', 'Cancelar', 'EM ABERTO,BAIXADO', { perigo: true, tecla: 'Delete', form: ['motivo|Motivo do cancelamento|texto|12|req'] })],
+      ac('nfce', 'NFC-e', 'BAIXADO', { confirma: 'Gerar a NFC-e desta venda?' }), ac('nfe', 'NF-e', 'BAIXADO', { confirma: 'Gerar a NF-e desta venda?' }), ac('cancelar', 'Cancelar', 'EM ABERTO,BAIXADO', { perigo: true, tecla: 'Delete', form: ['motivo|Motivo do cancelamento|texto|12|req'] }),
+      ac('pedir_lib', 'Pedir liberação', 'EM ABERTO', { form: ['pct|Desconto que quer dar %|num|4|req', 'motivo|Motivo|texto|8'] }), ac('codigo_lib', 'Código de liberação', 'EM ABERTO', { form: ['codigo|Código que o Wender mandou|texto|6|req'] })],
     grafico: { valor: 'total_liquido', data: 'data', por: ['forma_id', 'vendedor_id', 'situacao'] },
   },
   entrega: {
@@ -148,6 +149,11 @@ export const ENT = {
     abas: [ab('Dados', 'data|Data|data|2|def=hoje', 'cliente_id|Cliente|ref:cliente|5|req', 'descricao|Descrição|texto|5', 'obs|Observação|area|12')],
     sub: [sub('itens', 'Produto', 'consignacao_item', ['produto_id|Código|ref:produto|2|req', 'descricao|Descrição|texto|3', 'fixo|Preço Fixo?|bool|1', 'valor|Vlr Consig|dinheiro|2|req', 'qtde|QTDE|num|1|req;def=1', 'vendida|Vendida|num|1', 'devolvida|Devolvida|num|1'], { produto: true })],
     acoes: [ac('consignar', 'Entregar ao cliente', 'EM ABERTO', { primario: true, confirma: 'Entregar em consignação? Sai do estoque.' }), ac('acertar', 'Acerto', 'CONSIGNADO', { primario: true, especial: 'acerto_consig' }), ac('cancelar', 'Cancelar', 'EM ABERTO,CONSIGNADO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar? O que foi entregue volta ao estoque.' })],
+  },
+  liberacao: {
+    t: 'Liberação de Desconto', rotulo: 'id', mov: true, loja: true, filtroData: 'data', ordem: 'id desc', busca: ['pedido_por', 'motivo'], lista: ['id', 'data', 'hora', 'venda_id', 'pct', 'valor', 'pedido_por', 'liberado_em', 'situacao'], situacao: sit('PENDENTE', 'PENDENTE', 'LIBERADA', 'RECUSADA'),
+    abas: [ab('Dados', 'data|Data|data|2|ro', 'hora|Hora|hora|1|ro', 'venda_id|Venda|inteiro|2|ro', 'pct|Desconto %|num|2|ro', 'valor|Desconto R$|dinheiro|2|ro', 'pedido_por|Pedido por|texto|3|ro', 'motivo|Motivo|texto|8|ro', 'liberado_em|Liberado em|texto|3|ro', 'liberado_por|Liberado por|texto|3|ro')],
+    acoes: [ac('liberar', 'Liberar', 'PENDENTE', { primario: true, confirma: 'Liberar este desconto?' }), ac('recusar', 'Recusar', 'PENDENTE', { perigo: true, confirma: 'Recusar este pedido de desconto?' })],
   },
   reserva: {
     t: 'Reserva de Produto', rotulo: 'id', mov: true, loja: true, filtroData: 'data', ordem: 'id desc', busca: ['obs'], lista: ['id', 'data', 'produto_id', 'qtde', 'tipo', 'cliente_id', 'entrega', 'situacao'], situacao: sit('ATIVA', 'ATIVA', 'LIBERADA'), livreSit: ['ATIVA'],
@@ -289,7 +295,7 @@ export const MENU = [
     ['Ferramentas', [['Calculadora', 'calculadora', '', 'tela:calculadora'], ['Calendário', 'calendario', '', 'tela:calendario']]]]],
   ['Vendas', [['Movimentos', [['Cliente', 'cliente', 'Ctrl+C', 'ent:cliente'], ['Orçamento', 'orcamento', 'Ctrl+O', 'ent:orcamento'], ['Venda', 'carrinho', 'Ctrl+V', 'ent:venda'], ['Entrega', 'caminhao', 'Ctrl+Alt+E', 'ent:entrega'], ['Frente de Caixa', 'caixa', 'Ctrl+X', 'tela:frente'], ['Devolução', 'devolver', 'Ctrl+D', 'ent:devolucao']]],
     ['DF-e', [['NF-e', 'nota', 'Ctrl+N', 'ent:nfe'], ['NFC-e', 'cupom', 'Ctrl+Alt+C', 'ent:nfce'], ['Certificado', 'certificado', '', 'tela:certificado']]],
-    ['Auxiliar', [['Comissão', 'comissao', '', 'rel:vendas_vendedor'], ['Expedição', 'pacote', '', 'tela:estoquista'], ['Fechamento', 'cadeado', '', 'rel:fechamento']]]]],
+    ['Auxiliar', [['Liberação de desconto', 'porcento', '', 'ent:liberacao'], ['Expedição', 'pacote', '', 'tela:estoquista'], ['Fechamento', 'cadeado', '', 'rel:fechamento']]]]],
   ['Estoque', [['Cadastros', [['Produto', 'produto', 'Ctrl+P', 'ent:produto'], ['Kit', 'kit', 'Ctrl+K', 'ent:kit'], ['Price List', 'etiqueta', 'Ctrl+Alt+P', 'ent:price_list']]],
     ['Complemento', [['Grupo', 'grupo', 'Ctrl+G', 'ent:grupo'], ['Sub-Grupo', 'subgrupo', 'Ctrl+Alt+G', 'ent:subgrupo'], ['Marca', 'marca', 'Ctrl+M', 'ent:marca']]],
     ['Movimento', [['Acerto', 'acerto', 'Ctrl+A', 'ent:acerto'], ['Balanço', 'balanca', 'Ctrl+B', 'ent:balanco'], ['Consignação', 'consignacao', '', 'ent:consignacao'], ['Reserva', 'reserva', 'Ctrl+R', 'ent:reserva'], ['Transferência', 'transferir', 'Ctrl+T', 'ent:transferencia']]],
@@ -372,7 +378,7 @@ export const campoDe = (e, nome) => camposDe(e).find((c) => c.n === nome) || CAM
 export const lerCampos = (l) => l.map(campo);
 
 export const CONFIG_PADRAO = {
-  multa: 3, juros: 5, atraso: 1, desconto_max: 5, alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
+  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 5, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
   icms: 19, simples: 10.75, despesa: 18, comissao: 0, lucro: 5, desconto_venda: 5, forma_custo: 'MEDIO',
   bloquear_negativo: true, bloquear_lucro_min: true, vendedor_cadastra_cliente: true, alterar_preco_venda: true, gerar_separacao: true, exigir_conferencia: false, bloquear_limite: true,
   prox_nfe: 379, serie_nfe: 1, prox_nfce: 0, serie_nfce: 1,
@@ -384,7 +390,7 @@ export const CONFIG_PADRAO = {
   etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 1, papel: '80mm',
 };
 export const CONFIG_ROTULO = {
-  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
+  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda % (confirmar com o Wender)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
   'Preço e tributação': [['icms', 'ICMS interno % (usado na ST)', 'num'], ['simples', 'Simples Nacional %', 'num'], ['despesa', 'Despesas fixas %', 'num'], ['comissao', 'Comissão %', 'num'], ['lucro', 'Lucro líquido padrão %', 'num'], ['desconto_venda', 'Desconto já embutido no preço %', 'num'], ['forma_custo', 'Forma de custo', 'sel:MEDIO,ULTIMA ENTRADA']],
   'Regras da loja': [['bloquear_negativo', 'Não deixar o estoque ficar negativo', 'bool'], ['bloquear_lucro_min', 'Bloquear preço menor que o lucro mínimo', 'bool'], ['alterar_preco_venda', 'Pode alterar o preço na venda', 'bool'], ['vendedor_cadastra_cliente', 'Vendedor pode cadastrar cliente', 'bool'], ['gerar_separacao', 'Mandar a venda para a separação ao baixar', 'bool'], ['exigir_conferencia', 'Exigir conferência antes de dar entrada na nota', 'bool']],
   Fiscal: [['serie_nfe', 'Série NF-e', 'num'], ['prox_nfe', 'Próxima NF-e', 'num'], ['serie_nfce', 'Série NFC-e', 'num'], ['prox_nfce', 'Próxima NFC-e (preencher no dia da virada)', 'num'], ['texto_nota', 'Texto da nota e do cupom', 'texto'],

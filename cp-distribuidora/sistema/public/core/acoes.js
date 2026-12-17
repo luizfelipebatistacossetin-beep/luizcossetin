@@ -1,6 +1,6 @@
 // O que cada botão faz: baixar, reabrir, cancelar, transferir, dar entrada, receber...
 import { n, r2, somaDias, precificar, CALC } from './esquema.js';
-import { Erro, hoje, agora, dataBR, q, um, ins, upd, mover, contaId, lancar, dividir, lerDias, registrar, caixaPadrao } from './base.js';
+import { Erro, hoje, agora, dataBR, q, um, ins, upd, mover, contaId, lancar, dividir, lerDias, registrar, caixaPadrao, codigoLiberacao, segredoLiberacao } from './base.js';
 
 const carimbo = () => `${dataBR(hoje())} ${agora()}`;
 const itensDe = (t, tabela, id) => q(t, `select * from "${tabela}" where pai_id=:id order by ordem,id`, { id });
@@ -190,12 +190,35 @@ export const ACOES = {
       const c = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : {};
       // Regra do Wender: pedido fechado de manhã sai à tarde; fechado à tarde sai no outro dia.
       const manha = agora() < '12:00';
-      const e = await ins(t, 'entrega', { data: hoje(), entregar_em: manha ? hoje() : somaDias(hoje(), 1), periodo: manha ? 'TARDE' : 'DIA TODO', venda_id: r.id, receptor: r.nome || 'CONSUMIDOR', celular: c.celular, telefone: c.telefone, cep: c.cep, endereco: c.endereco, numero: c.numero, complemento: c.complemento, bairro: c.bairro, cidade: c.cidade, uf: c.uf, placa: r.placa, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
+      // Quem entrega é o funcionário do estoque (Wender, 17/12/2026): vem o primeiro funcionário ativo marcado como entregador
+      const ent = await um(t, "select id from funcionario where entregador and coalesce(situacao,'ATIVO')='ATIVO' order by id limit 1", {});
+      const e = await ins(t, 'entrega', { data: hoje(), entregar_em: manha ? hoje() : somaDias(hoje(), 1), periodo: manha ? 'TARDE' : 'DIA TODO', venda_id: r.id, entregador_id: ent ? ent.id : null, receptor: r.nome || 'CONSUMIDOR', celular: c.celular, telefone: c.telefone, cep: c.cep, endereco: c.endereco, numero: c.numero, complemento: c.complemento, bairro: c.bairro, cidade: c.cidade, uf: c.uf, placa: r.placa, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
       for (const i of await itensDe(t, 'venda_item', r.id)) await ins(t, 'entrega_item', { pai_id: e.id, ordem: i.ordem, produto_id: i.produto_id, descricao: i.descricao, vendido: i.qtde, entregue: 0, entregar: i.qtde });
       return { msg: 'Entrega programada.', abrir: ['entrega', e.id] };
     },
     nfce: (t, ctx, r) => gerarNota(t, ctx, r, '65'),
     nfe: (t, ctx, r) => gerarNota(t, ctx, r, '55'),
+    // Desconto acima do limite: o vendedor pede, o Wender manda um código pelo WhatsApp (gerado no celular dele)
+    async pedir_lib(t, ctx, r, d) {
+      const pct = r2(n(d.pct)); if (pct <= 0 || pct > 100) throw new Erro('Desconto inválido.');
+      const cel = String(ctx.cfg.whatsapp_dono || '').replace(/\D/g, ''); if (cel.length < 10) throw new Erro('Falta o WhatsApp do dono em Configurações › Financeiro.');
+      const bruto = (await q(t, 'select coalesce(sum(valor*qtde),0) b from venda_item where pai_id=:id', { id: r.id }))[0].b;
+      const l = await ins(t, 'liberacao', { loja_id: ctx.loja_id, data: hoje(), hora: agora(), venda_id: r.id, pct, valor: r2((n(bruto) * pct) / 100), pedido_por: ctx.usuario.nome, motivo: d.motivo || null, situacao: 'PENDENTE', criado_por: ctx.usuario.login });
+      const texto = `Pedido de desconto nº ${l.id}\nVenda ${r.id} - ${r.nome || 'CONSUMIDOR'}\nTotal ${n(bruto).toFixed(2)} | Desconto ${pct}% (R$ ${l.valor.toFixed(2)})\nPedido por: ${ctx.usuario.nome}${d.motivo ? `\nMotivo: ${d.motivo}` : ''}\n\nPara liberar, gere o código no app Liberar com o nº ${l.id} e ${pct}% e mande de volta.`;
+      return { msg: `Pedido ${l.id} criado. Mande a mensagem para o Wender e espere o código.`, whats: { cel, texto } };
+    },
+    async codigo_lib(t, ctx, r, d) {
+      const l = await um(t, "select * from liberacao where venda_id=:v and situacao='PENDENTE' order by id desc limit 1", { v: r.id });
+      if (!l) throw new Erro('Não tem pedido de liberação aberto para esta venda.');
+      const s = await segredoLiberacao(t); if (!s) throw new Erro('O Wender ainda não configurou o celular para liberar (Configurações › Liberação de desconto).');
+      if (String(d.codigo || '').replace(/\D/g, '') !== (await codigoLiberacao(s, l.id, l.pct))) throw new Erro('Código errado. Confira com o Wender.');
+      await upd(t, 'liberacao', l.id, { situacao: 'LIBERADA', liberado_em: `${dataBR(hoje())} ${agora()}`, liberado_por: 'CÓDIGO (WHATSAPP)' });
+      return { msg: `Desconto de até ${n(l.pct)}% liberado. Agora pode pôr o desconto e gravar.` };
+    },
+  },
+  liberacao: {
+    async liberar(t, ctx, r) { await upd(t, 'liberacao', r.id, { situacao: 'LIBERADA', liberado_em: `${dataBR(hoje())} ${agora()}`, liberado_por: ctx.usuario.nome }); return { msg: 'Desconto liberado.' }; },
+    async recusar(t, ctx, r) { await upd(t, 'liberacao', r.id, { situacao: 'RECUSADA', liberado_em: `${dataBR(hoje())} ${agora()}`, liberado_por: ctx.usuario.nome }); return { msg: 'Pedido recusado.' }; },
   },
   nfe: NOTA, nfce: NOTA,
   entrega: {

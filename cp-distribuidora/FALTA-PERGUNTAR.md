@@ -83,6 +83,8 @@ Ainda sem resposta: 8 a 22. → respondidas em 17/12 (abaixo).
 - Tucumã: sem nota própria → só movimento interno de estoque (como já planejado), 1 usuário, balanço pelo celular.
 - Virada: não precisa migrar orçamento/pedido/entrega/reserva em aberto; Noturno só para consulta por até 1 mês; atualizações depois das 18h.
 
+**Feito no sistema em 17/12/2026:** perfis (cancelar venda virou permissão própria: administrador e operador de caixa), Comissão saiu do menu (entrou Liberação de desconto), entrega já vem com o funcionário marcado como entregador, desconto de revenda é uma configuração (Financeiro › "Desconto máximo para cliente de revenda", começa em 5% até o Wender responder a 31), pedido de liberação pelo WhatsApp do dono com código de 6 dígitos gerado no celular (página /liberar.html; a chave fica em Configurações › Liberação de desconto e o número do WhatsApp em Configurações › Financeiro, preenchido no dia da instalação), NFC-e só no computador marcado como caixa (Configurações › Este computador) e etiqueta com os modelos Prateleira e Produto sem código de barras.
+
 ### Perguntas que ainda faltam (17/12/2026)
 ```
 13. (continua) O Windows do servidor é versão de teste? Quando verificar, me avisa.

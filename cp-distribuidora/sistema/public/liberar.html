@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#23262b">
+<title>Liberar desconto – CP</title>
+<link rel="icon" href="/img/icone.svg" type="image/svg+xml">
+<style>
+  body{margin:0;font:16px/1.4 system-ui,sans-serif;background:#f3f4f6;color:#1f2328}
+  main{max-width:420px;margin:0 auto;padding:24px 18px}
+  h1{font-size:20px;margin:0 0 4px} p{margin:6px 0 16px;color:#57606a}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input{width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:1px solid #c9ced6;border-radius:8px;background:#fff}
+  button{width:100%;margin-top:18px;font-size:18px;padding:14px;border:0;border-radius:8px;background:#23262b;color:#fff}
+  .cod{margin-top:22px;text-align:center;font-size:44px;font-weight:700;letter-spacing:6px;background:#fff;border-radius:10px;padding:18px}
+  .pq{font-size:13px} a{color:#57606a}
+</style>
+</head>
+<body>
+<main>
+  <h1>Liberar desconto</h1>
+  <p>Digite o número do pedido e o desconto que vieram no WhatsApp. Mande o código de volta para quem pediu.</p>
+  <div id="sem" hidden>
+    <label for="chave">Chave deste celular (pegue em Configurações › Liberação de desconto)</label>
+    <input id="chave" autocomplete="off">
+    <button id="guardar" type="button">Guardar a chave</button>
+  </div>
+  <div id="com" hidden>
+    <label for="ped">Pedido nº</label><input id="ped" inputmode="numeric">
+    <label for="pct">Desconto %</label><input id="pct" inputmode="decimal">
+    <button id="gerar" type="button">Gerar código</button>
+    <div id="cod" class="cod" hidden></div>
+    <p class="pq"><a href="#" id="trocar">Trocar a chave deste celular</a></p>
+  </div>
+</main>
+<script type="module">
+  import { codigoLiberacao } from '/core/base.js';
+  const $ = (i) => document.getElementById(i);
+  const ver = () => { const tem = !!localStorage.getItem('cp_chave_lib'); $('sem').hidden = tem; $('com').hidden = !tem; };
+  $('guardar').onclick = () => { const v = $('chave').value.trim(); if (v.length < 20) return alert('Chave incompleta.'); localStorage.setItem('cp_chave_lib', v); $('chave').value = ''; ver(); };
+  $('trocar').onclick = (e) => { e.preventDefault(); localStorage.removeItem('cp_chave_lib'); ver(); };
+  $('gerar').onclick = async () => {
+    const id = parseInt($('ped').value, 10); const pct = Number(String($('pct').value).replace(',', '.'));
+    if (!id || !(pct > 0)) return alert('Preencha o pedido e o desconto.');
+    const c = await codigoLiberacao(localStorage.getItem('cp_chave_lib'), id, Math.round(pct * 100) / 100);
+    $('cod').textContent = c; $('cod').hidden = false;
+  };
+  ver();
+</script>
+</body>
+</html>

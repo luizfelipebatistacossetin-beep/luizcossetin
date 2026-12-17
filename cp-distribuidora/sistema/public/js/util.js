@@ -76,6 +76,8 @@ export async function api(rota, dados) {
   } finally { b.dataset.espera = num(b.dataset.espera) - 1; }
 }
 export const tentar = (f) => async (...a) => { try { return await f(...a); } catch (e) { aviso(e.message, 'erro'); return undefined; } };
+// NFC-e só sai do computador do caixa (Wender, 17/12/2026): cada computador marca isso em Configurações
+export const caixaNfce = (v) => { try { if (v !== undefined) localStorage.setItem('cp_nfce', v ? '1' : '0'); return localStorage.getItem('cp_nfce') === '1'; } catch { return false; } };
 export const pode = (tela, l) => { const p = G.eu.perfil; return !!(p.admin || String(p.permissoes[tela] || '').includes(l)); };
 export const verCusto = () => G.eu.perfil.admin || G.eu.perfil.ver_custo;
 

@@ -1,6 +1,6 @@
 // Todas as chamadas do sistema. Roda igual no servidor (Node) e na prévia (dentro do navegador).
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
-import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha } from './base.js';
+import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
 import { ACOES, baixarVarios, creditoDe } from './acoes.js';
 import { listaRel, rodar, curvaABC, sugestaoCompra, REL } from './relatorios.js';
 import { gerarExemplos, limparExemplos } from './exemplos.js';
@@ -10,7 +10,7 @@ const E = (ent) => { if (!Object.prototype.hasOwnProperty.call(ENT, ent)) throw 
 export function pode(ctx, tela, letra) { return !!(ctx.perfil.admin || String((ctx.perfil.permissoes || {})[tela] || '').includes(letra)); }
 function exige(ctx, tela, letra) { if (!pode(ctx, tela, letra)) throw new Erro('Seu usuário não tem permissão para isso.', 403); }
 const verCusto = (ctx) => ctx.perfil.admin || ctx.perfil.ver_custo;
-const TELA_ACAO = { 'venda.baixar': 'frente', 'venda.reabrir': 'frente', 'venda.nfce': 'nfce', 'venda.nfe': 'nfe', 'venda.entrega': 'entrega' };
+const TELA_ACAO = { 'venda.baixar': 'frente', 'venda.reabrir': 'frente', 'venda.nfce': 'nfce', 'venda.nfe': 'nfe', 'venda.entrega': 'entrega', 'venda.cancelar': 'cancelar_venda', 'venda.pedir_lib': 'liberacao', 'venda.codigo_lib': 'liberacao', 'liberacao.liberar': 'liberar_desconto', 'liberacao.recusar': 'liberar_desconto' };
 const limpo = (v) => String(v ?? '').trim();
 
 function converter(f, v) {
@@ -104,7 +104,7 @@ async function obter(t, ctx, d) {
 
 // ---------------------------------------------------------------- conferências antes de gravar
 const nomeCliente = async (t, r) => { if (r.cliente_id) { const c = await um(t, 'select razao,fantasia from cliente where id=:id', { id: r.cliente_id }); if (!c) throw new Erro('Cliente não encontrado.'); r.nome = r.nome && r.nome !== 'CONSUMIDOR' ? r.nome : c.razao; r.fantasia = c.fantasia; } else { r.nome = r.nome || 'CONSUMIDOR'; r.fantasia = null; } };
-async function itensVenda(t, ctx, r, its, antes) {
+async function itensVenda(t, ctx, r, its, antes, ehVenda = false) {
   let bruto = 0;
   for (const i of its) {
     const p = await um(t, 'select p.*, e.preco preco_loja from produto p left join estoque e on e.produto_id=p.id and e.loja_id=:l where p.id=:id', { id: i.produto_id, l: ctx.loja_id });
@@ -120,9 +120,15 @@ async function itensVenda(t, ctx, r, its, antes) {
     }
     bruto += n(i.valor) * n(i.qtde);
   }
-  const max = ctx.perfil.admin ? 100 : n(ctx.perfil.desconto_max) || n(ctx.cfg.desconto_max);
+  let max = ctx.perfil.admin ? 100 : n(ctx.perfil.desconto_max) || n(ctx.cfg.desconto_max);
+  // Cliente de revenda tem desconto maior (Wender, 17/12/2026)
+  if (!ctx.perfil.admin && r.cliente_id && n(ctx.cfg.desconto_revenda) > max && (await um(t, 'select 1 from cliente where id=:c and revenda', { c: r.cliente_id }))) max = n(ctx.cfg.desconto_revenda);
   if (n(r.desconto) < 0 || n(r.encargos) < 0) throw new Erro('Desconto e encargos não podem ser negativos.');
-  if (bruto && (n(r.desconto) / bruto) * 100 > max + 0.01) throw new Erro(`Desconto acima de ${max}%: só o administrador (Wender) libera.`);
+  const pct = bruto ? (n(r.desconto) / bruto) * 100 : 0;
+  if (pct > max + 0.01) {
+    const lib = ehVenda && r.id ? await um(t, "select max(pct) pct from liberacao where venda_id=:v and situacao='LIBERADA'", { v: r.id }) : null;
+    if (!(lib && n(lib.pct) + 0.01 >= pct)) throw new Erro(ehVenda && r.id ? `Desconto acima de ${max}%: use "Pedir liberação" para o Wender liberar.` : `Desconto acima de ${max}%: grave a venda sem esse desconto e use "Pedir liberação" para o Wender liberar.`);
+  }
 }
 async function listaPreco(t, cliente_id, produto_id) {
   if (!cliente_id) return null;
@@ -132,7 +138,7 @@ async function listaPreco(t, cliente_id, produto_id) {
 async function precoCliente(t, p, r, qtde) { const l = await listaPreco(t, r.cliente_id, p.id); return precoPara(p, { revenda: l && l.revenda, lista: l && l.lista, qtde, hoje: hoje() }); }
 
 const ANTES = {
-  async venda(t, ctx, r, s, a) { await nomeCliente(t, r); await itensVenda(t, ctx, r, s.itens, a ? a.subs.itens : []); if (!r.id) { r.hora = agora(); r.operador = ctx.usuario.nome; r.origem = 'BALCAO'; } },
+  async venda(t, ctx, r, s, a) { await nomeCliente(t, r); await itensVenda(t, ctx, r, s.itens, a ? a.subs.itens : [], true); if (!r.id) { r.hora = agora(); r.operador = ctx.usuario.nome; r.origem = 'BALCAO'; } },
   async orcamento(t, ctx, r, s, a) { await nomeCliente(t, r); delete r.fantasia; await itensVenda(t, ctx, r, s.itens, a ? a.subs.itens : []); s.itens.forEach((i) => { delete i.custo; delete i.devolvido; }); },
   async nfe(t, ctx, r) { if (r.cliente_id) { const c = await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }); r.nome = r.nome || c.razao; for (const k of ['doc', 'ie', 'cep', 'endereco', 'bairro', 'cidade', 'uf']) r[k] = r[k] || c[k]; r.numero_end = r.numero_end || c.numero; } r.nome = r.nome || 'CONSUMIDOR'; },
   async entrada(t, ctx, r, s) {
@@ -320,7 +326,7 @@ const SEP = {
 };
 
 // Telas especiais fora do mapa de cadastros
-export const TELAS = [['frente', 'Frente de Caixa (baixar venda)'], ['estoquista', 'Separação / Expedição (celular)'], ['stock', 'Stock Manager'], ['ajustar', 'Ajustar Preço'], ['etiqueta', 'Etiqueta'], ['reposicao', 'Reposição'], ['xml', 'Importar XML'], ['importar', 'Importar planilha'], ['fiscal', 'Escrituração Fiscal'], ['registro', 'Registro de Ações'], ['certificado', 'Certificado'], ['boleto_banco', 'Boleto Bradesco (remessa e retorno)'], ['config', 'Configurações'], ['rel_vendas', 'Relatórios de Vendas'], ['rel_estoque', 'Relatórios de Estoque'], ['rel_compra', 'Relatórios de Compra'], ['rel_financeiro', 'Relatórios do Financeiro'], ['rel_clientes', 'Relatórios de Clientes'], ['rel_fiscal', 'Relatórios Fiscais']];
+export const TELAS = [['frente', 'Frente de Caixa (baixar venda)'], ['cancelar_venda', 'Cancelar venda'], ['liberar_desconto', 'Liberar desconto (dono)'], ['estoquista', 'Separação / Expedição (celular)'], ['stock', 'Stock Manager'], ['ajustar', 'Ajustar Preço'], ['etiqueta', 'Etiqueta'], ['reposicao', 'Reposição'], ['xml', 'Importar XML'], ['importar', 'Importar planilha'], ['fiscal', 'Escrituração Fiscal'], ['registro', 'Registro de Ações'], ['certificado', 'Certificado'], ['boleto_banco', 'Boleto Bradesco (remessa e retorno)'], ['config', 'Configurações'], ['rel_vendas', 'Relatórios de Vendas'], ['rel_estoque', 'Relatórios de Estoque'], ['rel_compra', 'Relatórios de Compra'], ['rel_financeiro', 'Relatórios do Financeiro'], ['rel_clientes', 'Relatórios de Clientes'], ['rel_fiscal', 'Relatórios Fiscais']];
 const telaRel = (g) => 'rel_' + g.toLowerCase();
 
 const ROTAS = {
@@ -403,6 +409,7 @@ const ROTAS = {
     if (erros.length && !d.parcial) throw new Erro(`Nada foi gravado. ${erros.slice(0, 6).join(' | ')}`); await q(t, `select setval(pg_get_serial_sequence('"${d.ent}"','id'), greatest((select max(id) from "${d.ent}"),1))`, {}); await registrar(t, ctx, 'IMPORTAR', d.ent, null, `${k} novos, ${alt} alterados`); return { msg: `${k} incluído(s) e ${alt} atualizado(s).`, erros };
   },
   config_gravar: async (t, ctx, d) => { exige(ctx, 'config', 'x'); const o = {}; for (const [k, v] of Object.entries(d.valores || {})) if (k in ctx.cfg) o[k] = typeof ctx.cfg[k] === 'number' ? n(v) : typeof ctx.cfg[k] === 'boolean' ? !!v : String(v); await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify(o) }); await registrar(t, ctx, 'CONFIGURAR', 'config', null, Object.keys(o).join(',')); return { msg: 'Configurações gravadas.', config: await lerConfig(t) }; },
+  segredo_liberacao: async (t, ctx, d) => { if (!ctx.perfil.admin) throw new Erro('Só o administrador.', 403); if (d.novo) await t.q("delete from config where chave='liberacao'", []); const s = await segredoLiberacao(t, true); await registrar(t, ctx, d.novo ? 'NOVO SEGREDO LIBERACAO' : 'VER SEGREDO LIBERACAO', 'config', null, ''); return { segredo: s }; },
   perfil_permissoes: async (t, ctx, d) => { exige(ctx, 'perfil', 'g'); if (!ctx.perfil.admin) throw new Erro('Só o administrador muda permissões.', 403); const o = {}; const ok = new Set([...Object.keys(ENT), ...TELAS.map((x) => x[0])]); for (const [k, v] of Object.entries(d.permissoes || {})) if (ok.has(k)) o[k] = String(v).replace(/[^vgx]/g, ''); await upd(t, 'perfil', n(d.id), { permissoes: o }); await registrar(t, ctx, 'PERMISSOES', 'perfil', d.id); return { msg: 'Permissões gravadas.' }; },
   registro: async (t, ctx, d) => { exige(ctx, 'registro', 'v'); return { linhas: await q(t, "select id,to_char(quando at time zone 'America/Belem','DD/MM/YYYY HH24\"h\"MI') quando,usuario,acao,tela,doc,detalhe from registro where (:b='' or semacento(concat_ws(' ',usuario,acao,tela,doc,detalhe)) like semacento('%'||:b||'%')) order by id desc limit 300", { b: limpo(d.busca) }) }; },
   stock: async (t, ctx, d) => { exige(ctx, 'stock', 'v'); const p = { l: ctx.loja_id, de: d.de || hoje(), ate: d.ate || hoje() }; return { linhas: await q(t, `${FILA} where s.loja_id=:l and s.data between :de and :ate order by s.id desc`, p), rank: (await rodar(t, ctx, 'separacoes', { de: p.de, ate: p.ate })).linhas }; },

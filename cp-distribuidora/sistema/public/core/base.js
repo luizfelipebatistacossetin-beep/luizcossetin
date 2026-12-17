@@ -102,6 +102,21 @@ export async function hashSenha(senha, sal) {
   const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode(s), iterations: 120000 }, k, 256);
   return s + ':' + [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
+// Código de liberação de desconto: o Wender gera no celular (liberar.html) com o mesmo segredo; o vendedor não consegue adivinhar.
+export async function codigoLiberacao(segredo, id, pct) {
+  const te = new TextEncoder();
+  const k = await crypto.subtle.importKey('raw', te.encode(String(segredo)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const b = new DataView(await crypto.subtle.sign('HMAC', k, te.encode(`${Number(id)}|${Number(pct).toFixed(2)}`)));
+  return String(b.getUint32(0) % 1000000).padStart(6, '0');
+}
+export async function segredoLiberacao(t, criar = false) {
+  const r = (await t.q("select valor from config where chave='liberacao'", []))[0];
+  if (r && r.valor.segredo) return r.valor.segredo;
+  if (!criar) return null;
+  const s = [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  await t.q("insert into config(chave,valor) values('liberacao',$1::jsonb) on conflict(chave) do update set valor=excluded.valor", [JSON.stringify({ segredo: s })]);
+  return s;
+}
 export async function confereSenha(senha, guardada) {
   if (!guardada) return false;
   const h = await hashSenha(senha, guardada.split(':')[0]);
