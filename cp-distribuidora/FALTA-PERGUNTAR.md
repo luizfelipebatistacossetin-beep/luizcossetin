@@ -45,7 +45,54 @@ Tucumã
 6. **DANFE:** impressa em folha **A4**.
 7. **Desconto:** até **5%** o vendedor dá normal; **acima disso, só o Wender** libera.
 
-Ainda sem resposta: 8 a 22.
+Ainda sem resposta: 8 a 22. → respondidas em 17/12 (abaixo).
+
+### Respostas do Wender (17/12/2026) – perguntas 8 a 28
+(Nomes de funcionários e o número de WhatsApp ficam fora deste arquivo, que é público. Aqui vai só a função.)
+8. **Cancelar venda:** o Wender e o vendedor do caixa. **Mexer no estoque:** o funcionário do estoque. **Baixa de conta:** a funcionária do financeiro.
+9. **Tela de Comissão:** não serve para nada → tirar do menu.
+10. **Entregas:** quem faz é o funcionário do estoque.
+11. **Pix:** sim, querem que o sistema reconheça o Pix pago sozinho (depende da API do Bradesco).
+12. **WhatsApp para pedido e cobrança:** o número do financeiro (guardado fora do repositório).
+13. **Chave do Noturno:** "provavelmente" vão renovar. **Windows de teste no servidor:** não sabe, vai verificar.
+14. **Conta vencida antiga:** não entendeu → perguntar de outro jeito (ver 30).
+15. **Orçamento/pedido/entrega/reserva em aberto para levar:** não tem.
+16. **Noturno liberado para consulta depois da troca:** um mês, no máximo.
+17. **Quem junta os pedidos de mudança:** o Wender ou o vendedor do caixa.
+18. **Loja fecha:** 18h. (Atualizar o sistema depois das 18h.)
+19. **Tucumã – usuários:** 1 pessoa.
+20. **Tucumã – nota pela filial com certificado próprio:** não.
+21. **Tucumã – impressora de cupom e etiqueta:** vai verificar.
+22. **Tucumã – balanço diário pelo celular:** sim.
+23. **Etiqueta:** de prateleira, e do produto quando ele não tem código de barras.
+24. Fotos/modelos das impressoras: ainda não vieram.
+25. **NFC-e:** só o computador de vendas do caixa emite.
+26. **Desconto acima de 5%:** liberar por aviso no WhatsApp do Wender.
+27. **5% vale para todos** os produtos e clientes; **para revenda o desconto é maior.**
+28. **Financeiro:** imprime também (boleto e DANFE).
+29. Modelo e memória do servidor: ainda não veio.
+
+### O que muda no sistema com essas respostas
+- Perfis: cancelar venda só administrador e o vendedor do caixa; acerto/balanço/transferência no perfil do estoque; baixa de conta no perfil do financeiro.
+- Tirar **Comissão** do menu.
+- Entregador padrão = funcionário do estoque.
+- Pedido de liberação de desconto acima de 5% vai por **WhatsApp para o Wender** (aprovar por link/código).
+- Limite de desconto maior para cliente marcado como **revenda** (falta o %: ver 31).
+- NFC-e liberada só no computador do caixa.
+- Etiqueta: modelos de **prateleira** e de **produto sem código de barras**.
+- Tucumã: sem nota própria → só movimento interno de estoque (como já planejado), 1 usuário, balanço pelo celular.
+- Virada: não precisa migrar orçamento/pedido/entrega/reserva em aberto; Noturno só para consulta por até 1 mês; atualizações depois das 18h.
+
+### Perguntas que ainda faltam (17/12/2026)
+```
+13. (continua) O Windows do servidor é versão de teste? Quando verificar, me avisa.
+21. (continua) Em Tucumã vai ter impressora de cupom e de etiqueta?
+24. Manda foto ou o modelo das impressoras: a de cupom, as duas A4 e a de etiqueta.
+29. Qual o modelo do servidor e quanta memória ele tem? (foto da etiqueta atrás dele)
+30. (era a 14) No Noturno tem conta a receber vencida há muitos anos que ninguém vai pagar mais. Quer levar todas para o sistema novo, ou só as vencidas de um certo ano para cá? Se for só de um ano para cá, qual ano?
+31. Para cliente de revenda, o desconto vai até quantos %? E acima disso também é só você que libera?
+32. Em Tucumã, se não emite nota pela filial, quando vender lá a nota sai pelo CNPJ daqui (matriz) ou lá não emite nota?
+```
 
 ### Novas perguntas (surgiram das respostas 1 a 7)
 ```

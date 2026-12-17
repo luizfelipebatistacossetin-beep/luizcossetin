@@ -230,6 +230,7 @@ Rodar em paralelo com o Noturno, conferir números, migrar o histórico e deslig
 ## Status
 - [ ] Respostas do cliente às perguntas (ver PERGUNTAS.md)
   - 16/12: Wender respondeu 1 a 7 (ver `FALTA-PERGUNTAR.md`): 5 PCs na mesma rede (2 vendas: cupom e A4; financeiro A4; estoque etiqueta; servidor só para o sistema), 1 celular Android, DANFE em A4, desconto até 5% livre e acima disso só o Wender, não colam etiqueta no produto.
+  - 17/12: respondeu 8 a 28 (ver `FALTA-PERGUNTAR.md`, com o que muda no sistema). Faltam 13 (Windows), 21, 24, 29 e as novas 30 a 32.
 - [ ] Fase 1 – Levantamento do Noturno – parcial: ver "Telas do Noturno já vistas"
 - [ ] Fase 2 – Mapa de funções
 - [ ] Fase 3 – Banco e migração
