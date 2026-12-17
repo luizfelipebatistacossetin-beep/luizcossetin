@@ -404,8 +404,7 @@ Pedido do Luiz: fazer o que dá sem resposta de ninguém. Tudo com teste automá
 - **Boleto Bradesco (CNAB 400):** tela nova (menu Financeiro): gera a remessa e lê o retorno (quem pagou). Falta o código da empresa, agência e conta (o gerente passa) e o banco validar um arquivo de teste.
 - **Pix:** duplicata sai com QR Code e copia e cola quando a chave Pix está nas Configurações.
 - **DANFE A4** (NF-e) e **cupom NFC-e 80mm**, com "sem valor fiscal" enquanto a emissão for simulada.
-- **Pedidos do site:** o servidor da loja busca no Supabase a cada 2 min e cria um orçamento "PEDIDO DO SITE". Sem repetir pedido.
-  - [ ] Gabriel criar a tabela `pedidos` (id, criado_em, cliente jsonb, itens [{produto_id, qtde}], obs, importado, orcamento) e o site gravar nela
+- **Pedidos do site:** NÃO vai ser usado (Luiz, 16/12/2026): o site e a prévia servem só para o cliente ver as funções do sistema, não recebem pedido. O código ficou desligado (só liga se puser SUPABASE_URL/SUPABASE_KEY no servidor).
 - **Instalação no servidor da loja:** pasta `sistema/instalacao/`: `instalar.ps1` (liga junto com o Windows, porta só na rede da loja; não mexe no Noturno nem nas pontes), `atualizar.ps1` (faz backup antes), `config-exemplo.cmd`.
 - **Backup:** todo dia 22h, 30 dias guardados, cópia opcional para outro disco/Google Drive. Restaurar: `node scripts/backup.js restaurar <arquivo>`.
 - **Documentos:** `instalacao/ROTEIRO-TROCA.md` (passo a passo da troca), `instalacao/MANUAL.md` (o que cada função faz), `instalacao/EMISSOR-NFE.md` (como escolher o emissor de nota e testar).
