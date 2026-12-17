@@ -394,3 +394,20 @@ Obs.: não existe menu "Fiscal" no topo nesta versão; o fiscal fica em Sistema 
 - Recibo avulso, Requisição e o cadastro de locações já existiam.
 - **Dados reais (clientes, vendas, contas) NÃO vão para a prévia**, que é aberta na internet. Eles entram quando o sistema for instalado no servidor da loja, a partir de `C:\CopiaNoturno`.
 - Teste novo: perfis, desconto de 5% e locar produto (15 testes passando).
+
+## Pendências da virada e da contadora (16/12/2026)
+Pedido do Luiz: fazer o que dá sem resposta de ninguém. Tudo com teste automático (23 testes passando).
+- **Importar do Noturno:** botão "Abrir planilha do Noturno (.xlsx)" em Sistema › Importar. Reconhece as colunas do Noturno (RAZAO, APELIDO, CNPJ_CPF, CUSTOBASE…) e limpa o lixo das células. Produto entra **sem** CST/CFOP do Noturno e marcado "tributação a revisar" (pedido da contadora).
+- **Fiscal (contadora):** campos novos no produto (CST IBS/CBS, cClassTrib, monofásico, revisar); regime IBS/CBS e % do crédito do Simples nas Configurações; texto do crédito de ICMS (LC 123, art. 23) sai sozinho na NF-e para CNPJ. Relatórios novos: Revisão da tributação (com MVA por NCM), Compras e vendas por CFOP, ST e monofásicos, Notas de entrada. Todo XML de compra fica guardado.
+- **Pacote do mês para a contadora:** Escrituração Fiscal › "Gerar o pacote (.zip)": planilhas, XMLs, Sintegra e um LEIA-ME. Padrão: mês anterior, dia 10.
+- **Sintegra:** gera o arquivo (registros 10, 11, 50, 54, 75, 90). A contadora confere antes de transmitir.
+- **Boleto Bradesco (CNAB 400):** tela nova (menu Financeiro): gera a remessa e lê o retorno (quem pagou). Falta o código da empresa, agência e conta (o gerente passa) e o banco validar um arquivo de teste.
+- **Pix:** duplicata sai com QR Code e copia e cola quando a chave Pix está nas Configurações.
+- **DANFE A4** (NF-e) e **cupom NFC-e 80mm**, com "sem valor fiscal" enquanto a emissão for simulada.
+- **Pedidos do site:** o servidor da loja busca no Supabase a cada 2 min e cria um orçamento "PEDIDO DO SITE". Sem repetir pedido.
+  - [ ] Gabriel criar a tabela `pedidos` (id, criado_em, cliente jsonb, itens [{produto_id, qtde}], obs, importado, orcamento) e o site gravar nela
+- **Instalação no servidor da loja:** pasta `sistema/instalacao/`: `instalar.ps1` (liga junto com o Windows, porta só na rede da loja; não mexe no Noturno nem nas pontes), `atualizar.ps1` (faz backup antes), `config-exemplo.cmd`.
+- **Backup:** todo dia 22h, 30 dias guardados, cópia opcional para outro disco/Google Drive. Restaurar: `node scripts/backup.js restaurar <arquivo>`.
+- **Documentos:** `instalacao/ROTEIRO-TROCA.md` (passo a passo da troca), `instalacao/MANUAL.md` (o que cada função faz), `instalacao/EMISSOR-NFE.md` (como escolher o emissor de nota e testar).
+- [ ] Escolher o emissor de NF-e/NFC-e e a loja criar a conta de teste (homologação)
+- [ ] Respostas da contadora às 10 perguntas

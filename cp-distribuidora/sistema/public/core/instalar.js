@@ -23,7 +23,7 @@ const PERFIS = [
   ['ADMINISTRADOR', true, true, 100, {}],
   ['ESTOQUISTA', false, false, 0, perm('estoquista:v produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
   ['VENDEDOR', false, false, 5, perm('cliente:vg orcamento:vgx venda:vg entrega:v produto:v kit:v reserva:vgx agenda:vgx telefone:vgx etiqueta:v estoquista:v')],
-  ['AUXILIAR ADMINISTRATIVO', false, true, 5, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
+  ['AUXILIAR ADMINISTRATIVO', false, true, 5, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx boleto_banco:vx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
   ['OPERADOR DE CAIXA', false, false, 5, perm('frente:vx venda:vg cliente:vg orcamento:v entrega:vgx devolucao:vgx nfe:vgx nfce:vgx produto:v caixa:vgx cheque:vg receber:vgx recibo:vgx requisicao:vg agenda:vgx telefone:vgx rel_vendas:v')],
   ['GERENTE DE RH', false, false, 0, perm('funcionario:vgx departamento:vgx conta_corrente:vgx uniforme:vgx feriado:vg recibo:vgx agenda:vgx telefone:vgx')],
 ];

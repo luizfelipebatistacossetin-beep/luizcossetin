@@ -1,5 +1,6 @@
 // Servidor da loja: entrega as telas e responde /api. Banco: PostgreSQL (DATABASE_URL) ou PGlite na pasta dados/.
 import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, dirname, sep } from 'node:path';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { abrirBanco } from './banco.js';
 import { criarApi } from './public/core/api.js';
 import { instalar } from './public/core/instalar.js';
+import { agendarBackup } from './backup.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const porta = +process.env.PORTA || +process.env.PORT || 8090;
@@ -15,6 +17,8 @@ const prod = join(raiz, 'dados', 'produtos.json');
 const senha = process.env.ADMIN_SENHA || [...crypto.getRandomValues(new Uint8Array(5))].map((b) => (b % 36).toString(36)).join('') + '7';
 if (await instalar(db, { produtos: existsSync(prod) ? JSON.parse(readFileSync(prod, 'utf8')) : null, senha, previa: process.env.EXEMPLO === '1', passo: console.log }) && !process.env.ADMIN_SENHA) console.log(`Primeiro acesso: usuário admin, senha ${senha} (troque ao entrar)`);
 const chamar = criarApi(db);
+// Backup diário (pasta backup/ ao lado do sistema; cópia extra em BACKUP_COPIA). BACKUP_HORA=0 desliga.
+if (process.env.BACKUP_HORA !== '0') agendarBackup(db, { pasta: process.env.BACKUP_PASTA || join(raiz, '..', 'backup'), copia: process.env.BACKUP_COPIA || '', hora: +process.env.BACKUP_HORA || 22 });
 
 // IA do assistente: Ollama rodando neste servidor (sem API paga). Só quem entrou no sistema usa.
 // Os comandos que a IA pede rodam na tela de quem perguntou, pelas rotas normais, com a permissão dessa pessoa.
@@ -32,6 +36,20 @@ async function ia(rota, d) {
   const j = await r.json(); return { conteudo: (j.message && j.message.content) || '' };
 }
 
+// Pedidos do site: o site grava o pedido no Supabase (tabela SITE_TABELA, padrão "pedidos") e este servidor busca a cada 2 minutos.
+// Cada pedido vira um orçamento EM ABERTO. A chave do Supabase fica só na variável de ambiente do servidor da loja.
+const SB = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''); const SBK = process.env.SUPABASE_KEY || ''; const SBT = process.env.SITE_TABELA || 'pedidos';
+async function buscarPedidosSite() {
+  if (!SB || !SBK) return; const cab = { apikey: SBK, Authorization: `Bearer ${SBK}`, 'Content-Type': 'application/json' };
+  try {
+    const r = await fetch(`${SB}/rest/v1/${SBT}?importado=is.false&order=criado_em.asc&limit=50`, { headers: cab, signal: AbortSignal.timeout(20000) }); if (!r.ok) return console.error('Pedidos do site:', r.status);
+    for (const p of await r.json()) {
+      try { const x = await chamar('pedido_site', { codigo: String(p.id), cliente: p.cliente || {}, itens: p.itens || [], obs: p.obs }, { site: true }); await fetch(`${SB}/rest/v1/${SBT}?id=eq.${encodeURIComponent(p.id)}`, { method: 'PATCH', headers: cab, body: JSON.stringify({ importado: true, orcamento: x.orcamento }) }); console.log(x.msg); } catch (e) { console.error(`Pedido do site ${p.id}:`, e.message); }
+    }
+  } catch (e) { console.error('Pedidos do site:', e.message); }
+}
+if (SB && SBK) { setInterval(buscarPedidosSite, 120000); setTimeout(buscarPedidosSite, 5000); }
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
 const corpo = (req) => new Promise((ok, erro) => { const p = []; let t = 0; req.on('data', (b) => { t += b.length; if (t > 2e7) { erro(Object.assign(new Error('Arquivo grande demais.'), { status: 413, aviso: true })); req.destroy(); } else p.push(b); }); req.on('end', () => ok(Buffer.concat(p).toString('utf8'))); req.on('error', erro); });
 
@@ -47,6 +65,12 @@ http.createServer(async (req, res) => {
       const cab = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
       if (url.pathname === '/api/login') { cab['Set-Cookie'] = `cp=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=57600${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`; delete r.token; }
       res.writeHead(200, cab); return res.end(JSON.stringify(r));
+    }
+    // Pedido direto (outra integração), com a chave SITE_TOKEN no cabeçalho
+    if (url.pathname === '/site/pedido' && req.method === 'POST') {
+      const tk = process.env.SITE_TOKEN || ''; const veio = String(req.headers['x-site-token'] || '');
+      if (tk.length < 16 || veio.length !== tk.length || !timingSafeEqual(Buffer.from(veio), Buffer.from(tk))) { res.writeHead(401); return res.end(); }
+      const r = await chamar('pedido_site', JSON.parse((await corpo(req)) || '{}'), { site: true }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify(r));
     }
     if (url.pathname === '/modo.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"servidor":true}'); }
     const alvo = normalize(join(raiz, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));

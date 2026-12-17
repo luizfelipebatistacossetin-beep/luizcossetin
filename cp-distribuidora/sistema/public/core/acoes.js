@@ -22,6 +22,14 @@ async function estornarVenda(t, ctx, v) {
   await q(t, "update nota set situacao='CANCELADO' where venda_id=:id and situacao='EM ABERTO'", { id: v.id });
 }
 
+// LC 123/2006, art. 23: venda do Simples para empresa pode dar crédito de ICMS. Fica fora o que tem ST (CSOSN 500/CST 60).
+export function textoCreditoSN(cfg, doc, itens, modelo = '55') {
+  if (modelo !== '55' || !cfg.texto_credito_sn || !(n(cfg.credito_sn) > 0) || String(doc || '').replace(/\D/g, '').length !== 14) return '';
+  const base = itens.filter((i) => !/^(500|060|60)$/.test(String(i.cst || ''))).reduce((s, i) => s + n(i.total || n(i.qtde) * n(i.valor)), 0);
+  const v = r2((base * n(cfg.credito_sn)) / 100); if (!v) return '';
+  return `PERMITE O APROVEITAMENTO DO CREDITO DE ICMS NO VALOR DE R$ ${v.toFixed(2).replace('.', ',')}, CORRESPONDENTE A ALIQUOTA DE ${String(n(cfg.credito_sn)).replace('.', ',')}%, NOS TERMOS DO ART. 23 DA LEI COMPLEMENTAR 123/2006.`;
+}
+
 async function gerarNota(t, ctx, v, modelo) {
   const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','ENVIADO') limit 1", { id: v.id, m: modelo });
   if (ja) return { abrir: [modelo === '55' ? 'nfe' : 'nfce', ja.id], msg: 'Esta venda já tem nota.' };
@@ -30,6 +38,7 @@ async function gerarNota(t, ctx, v, modelo) {
   const reg = { modelo, serie: modelo === '55' ? ctx.cfg.serie_nfe : ctx.cfg.serie_nfce, emissao: hoje(), cfop: '5102', forma_id: v.forma_id, desconto: v.desconto, venda_id: v.id, cliente_id: v.cliente_id, nome: c.razao || v.nome, doc: c.doc, ie: c.ie, cep: c.cep, endereco: c.endereco, numero_end: c.numero, bairro: c.bairro, cidade: c.cidade, uf: c.uf, frete: v.frete, outros: r2(n(v.outros) + n(v.encargos)), seguro: v.seguro, csosn: '102', obs: ctx.cfg.texto_nota, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login };
   const its = (await q(t, 'select i.*, p.ncm, p.cst, p.cfop from venda_item i join produto p on p.id=i.produto_id where pai_id=:id order by i.ordem', { id: v.id })).map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, ncm: i.ncm, cst: i.cst || '102', cfop: i.cfop || '5102', qtde: i.qtde, und: i.und, valor: i.valor, total: i.total }));
   CALC.nfe(reg, { itens: its });
+  reg.obs = [reg.obs, textoCreditoSN(ctx.cfg, c.doc, its, modelo)].filter(Boolean).join('\n');
   const nota = await ins(t, 'nota', reg);
   for (const [k, i] of its.entries()) await ins(t, 'nota_item', { ...i, pai_id: nota.id, ordem: k });
   return { abrir: [modelo === '55' ? 'nfe' : 'nfce', nota.id], msg: 'Nota criada. Confira e clique em Enviar.' };

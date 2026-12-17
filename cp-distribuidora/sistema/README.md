@@ -23,6 +23,11 @@ A tela é a mesma nos dois: ela pergunta `/modo.json` para saber se há servidor
 - `scripts/produtos.js`: recria `public/dados/produtos.json` a partir do catálogo.
 
 - `public/js/ia.js`: assistente com IA (botão Assistente no topo). `server.js` liga a IA no Ollama.
+- `public/core/noturno.js` + `xlsx.js`: leitura das planilhas do Noturno. `zip.js`: .zip e CSV do pacote da contadora. `sintegra.js`, `cnab.js` (boleto Bradesco CNAB 400), `pix.js` (Pix copia e cola).
+- `backup.js`: backup diário do banco (`scripts/backup.js agora | primeiro-acesso | restaurar <arquivo>`).
+- `instalacao/`: instalar e atualizar no servidor da loja, roteiro da troca, manual por função e guia do emissor de nota.
+
+No servidor, variáveis opcionais: `BACKUP_HORA` (22; 0 desliga), `BACKUP_COPIA`, `SUPABASE_URL`/`SUPABASE_KEY`/`SITE_TABELA` (pedidos do site), `SITE_TOKEN` (POST `/site/pedido`).
 
 Testes: `npm test`.
 
@@ -52,4 +57,4 @@ Se o Ollama estiver desligado, o assistente avisa e entende os pedidos mais comu
 
 ## Simulado até ligar de verdade
 
-NF-e e NFC-e (sem valor fiscal), boleto (só o modelo), gaveta do caixa. O WhatsApp só abre a conversa com o texto pronto.
+NF-e e NFC-e (sem valor fiscal; DANFE e cupom já no formato final), gaveta do caixa. O boleto gera a remessa CNAB 400, mas o banco precisa validar antes de usar. O WhatsApp só abre a conversa com o texto pronto.

@@ -1,0 +1,41 @@
+# Manual rápido por função
+
+Os menus, botões e atalhos estão no mesmo lugar do Noturno. A tela inicial é o painel (vendas do dia, contas, estoque baixo).
+Atalhos do Financeiro, iguais ao Noturno: **F2** Caixa, **F3** Recibo, **F7** Pagamento, **F8** Recebimento, **F9** Cheque, **F10** Requisição. Na Frente de Caixa: **F4** gaveta, **F11** localizar, **F12** calculadora. Os botões da barra de baixo mostram a tecla de cada um.
+O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoje?", "clientes com conta vencida".
+
+## Administrador (Wender)
+- Tudo do sistema. Único que dá desconto acima de 5%, apaga registros e muda Configurações e usuários.
+- Sistema › Usuários: criar usuário, escolher o perfil, zerar senha.
+- Sistema › Registro de Ações: quem fez o quê e quando.
+- Relatórios: vendas, lucro, financeiro, estoque, compras e fiscal.
+
+## Operador de caixa
+- **Frente de Caixa**: bipar ou digitar o código, Enter. Fechar a venda, escolher a forma de pagamento, dar troco.
+- Venda a prazo: escolher o cliente; o sistema avisa se passar do limite.
+- Desconto até 5%. Acima disso, chama o administrador.
+- Recebimento (F8): baixar conta de cliente, parcial ou com juros; imprime o recibo.
+- Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta.
+- NFC-e / NF-e: emitir a partir da venda (quando a emissão estiver ligada).
+- Fechar o caixa no fim do dia.
+
+## Vendedor
+- Clientes: cadastrar e consultar (limite, contas em aberto).
+- **Orçamento**: montar, mandar pelo WhatsApp, virar venda. Os pedidos do site também chegam aqui, como orçamento "PEDIDO DO SITE".
+- Venda (sem receber), reserva de produto, agenda e telefones.
+- Consultar produto: preço, estoque, local na prateleira.
+
+## Auxiliar administrativo
+- Contas a pagar e a receber, cobrança, cheques, caixa e bancos.
+- **Boleto Bradesco**: Financeiro › Boleto Bradesco › Gerar remessa (manda pelo Net Empresa). Depois abre o retorno do banco para ver quem pagou.
+- Duplicata impressa sai com o **QR Code do Pix** quando a chave Pix está nas Configurações.
+- Escrituração Fiscal: **Gerar o pacote (.zip)** do mês para a contadora (notas, compras, CFOP, ST, inventário, XMLs e Sintegra).
+- Relatórios de vendas, financeiro, clientes, compras e fiscal.
+
+## Estoquista
+- Entrada de nota: pelo **XML** do fornecedor (Estoque › XML), confere e dá baixa.
+- Acerto, balanço (contagem), transferência entre lojas, endereço na prateleira.
+- Etiquetas, entrega de mercadoria, Stock Manager (o que comprar).
+
+## Gerente de RH
+- Funcionários, departamentos, conta corrente do funcionário, uniformes, feriados e recibos.

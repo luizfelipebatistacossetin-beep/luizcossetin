@@ -320,7 +320,7 @@ const SEP = {
 };
 
 // Telas especiais fora do mapa de cadastros
-export const TELAS = [['frente', 'Frente de Caixa (baixar venda)'], ['estoquista', 'Separação / Expedição (celular)'], ['stock', 'Stock Manager'], ['ajustar', 'Ajustar Preço'], ['etiqueta', 'Etiqueta'], ['reposicao', 'Reposição'], ['xml', 'Importar XML'], ['importar', 'Importar planilha'], ['fiscal', 'Escrituração Fiscal'], ['registro', 'Registro de Ações'], ['certificado', 'Certificado'], ['config', 'Configurações'], ['rel_vendas', 'Relatórios de Vendas'], ['rel_estoque', 'Relatórios de Estoque'], ['rel_compra', 'Relatórios de Compra'], ['rel_financeiro', 'Relatórios do Financeiro'], ['rel_clientes', 'Relatórios de Clientes'], ['rel_fiscal', 'Relatórios Fiscais']];
+export const TELAS = [['frente', 'Frente de Caixa (baixar venda)'], ['estoquista', 'Separação / Expedição (celular)'], ['stock', 'Stock Manager'], ['ajustar', 'Ajustar Preço'], ['etiqueta', 'Etiqueta'], ['reposicao', 'Reposição'], ['xml', 'Importar XML'], ['importar', 'Importar planilha'], ['fiscal', 'Escrituração Fiscal'], ['registro', 'Registro de Ações'], ['certificado', 'Certificado'], ['boleto_banco', 'Boleto Bradesco (remessa e retorno)'], ['config', 'Configurações'], ['rel_vendas', 'Relatórios de Vendas'], ['rel_estoque', 'Relatórios de Estoque'], ['rel_compra', 'Relatórios de Compra'], ['rel_financeiro', 'Relatórios do Financeiro'], ['rel_clientes', 'Relatórios de Clientes'], ['rel_fiscal', 'Relatórios Fiscais']];
 const telaRel = (g) => 'rel_' + g.toLowerCase();
 
 const ROTAS = {
@@ -383,7 +383,9 @@ const ROTAS = {
       let p = await um(t, 'select produto_id id from produto_fornecedor where fornecedor_id=:f and codigo=:c', { f: fo.id, c: limpo(i.codigo) }); if (!p && /^\d{8,14}$/.test(i.barras || '')) p = await um(t, 'select id from produto where barras=:b or fardo_barras=:b limit 1', { b: i.barras }); if (!p) solto += 1; const pr = p && await um(t, 'select lucro from produto where id=:id', { id: p.id }); const qt = n(i.qtde) || 1;
       itens.push({ produto_id: p ? p.id : null, descricao: S(i.descricao, 200), ncm: S(i.ncm, 10), qtde: qt, und: S(i.und, 6), valor: n(i.valor), ipi: r2(n(i.ipi) / qt), icms: r2(n(i.icms) / qt), mva: n(x.valor_st) ? 0 : await mvaDe(t, i.ncm || ''), lucro: (pr && pr.lucro) ?? ctx.cfg.lucro, cod_fornecedor: limpo(i.codigo), barras: /^\d{8,14}$/.test(i.barras || '') ? i.barras : null, lote: S(i.lote, 40), validade: /^\d{4}-\d\d-\d\d$/.test(i.validade || '') ? i.validade : null });
     }
-    CALC.entrada(r, { itens }, ctx.cfg); const e = await ins(t, 'entrada', r); for (const [k, i] of itens.entries()) await ins(t, 'entrada_item', { ...i, pai_id: e.id, ordem: k, conferido: 0 }); await registrar(t, ctx, 'IMPORTAR XML', 'entrada', e.id, x.chave); return { id: e.id, msg: `Nota importada com ${itens.length} item(ns)${solto ? `. ${solto} precisam ser ligados a um produto` : ''}.` };
+    CALC.entrada(r, { itens }, ctx.cfg); const e = await ins(t, 'entrada', r); for (const [k, i] of itens.entries()) await ins(t, 'entrada_item', { ...i, pai_id: e.id, ordem: k, conferido: 0 }); await registrar(t, ctx, 'IMPORTAR XML', 'entrada', e.id, x.chave);
+    // Guarda o XML original: a contadora pede todos (prazo legal de 5 anos)
+    if (typeof d.xml === 'string' && d.xml.includes(x.chave)) await q(t, "insert into xml_doc(loja_id,tipo,modelo,chave,doc_id,data,xml) values(:l,'ENTRADA','55',:c,:id,:d,:x) on conflict(chave,tipo) do update set doc_id=excluded.doc_id, xml=excluded.xml", { l: ctx.loja_id, c: x.chave, id: e.id, d: r.entrada, x: d.xml.slice(0, 5e6) }); return { id: e.id, msg: `Nota importada com ${itens.length} item(ns)${solto ? `. ${solto} precisam ser ligados a um produto` : ''}.` };
   },
   item_novo_produto: async (t, ctx, d) => { exige(ctx, 'produto', 'g'); const i = await um(t, "select i.* from entrada_item i join entrada e on e.id=i.pai_id where i.id=:id and e.loja_id=:l and e.situacao='EM ABERTO'", { id: n(d.item), l: ctx.loja_id }); if (!i || i.produto_id) throw new Erro('Item já ligado.'); const p = await ins(t, 'produto', { descricao: i.descricao, ncm: i.ncm, barras: i.barras, und: i.und || 'UN', preco: i.preco, ref_original: i.cod_fornecedor, cst: '102', cfop: '5102', ctrl: true, faturar: true, repor: true, desconto: true, situacao: 'ATIVO', criado_por: ctx.usuario.login }); await upd(t, 'entrada_item', i.id, { produto_id: p.id }); await registrar(t, ctx, 'INCLUIR', 'produto', p.id, i.descricao); return { msg: `Produto ${p.id} cadastrado.` }; },
   importar: async (t, ctx, d) => {
@@ -391,6 +393,9 @@ const ROTAS = {
     for (const [ln, l] of (d.linhas || []).slice(0, 5000).entries()) try {
       const o = {}; for (const c of cs) if (l[c.n] !== undefined && l[c.n] !== '' && !(e.virtual || []).includes(c.n) && c.t !== 'ref') o[c.n] = converter(c, l[c.n]);
       for (const c of cs.filter((x) => x.t === 'ref' && l[x.n])) { const re = E(c.ref); const v = limpo(l[c.n]); let x = await um(t, `select id from "${c.ref}" where ${/^\d+$/.test(v) ? 'id::text=:v or ' : ''}semacento("${re.rotulo}")=semacento(:v)${re.busca.includes('doc') ? " or (doc is not null and regexp_replace(doc,'[^0-9]','','g')=nullif(regexp_replace(:v,'[^0-9]','','g'),''))" : ''} limit 1`, { v }); if (!x && ['marca', 'grupo', 'subgrupo'].includes(c.ref)) x = await ins(t, c.ref, { descricao: v.toUpperCase() }); if (!x) throw new Erro(`${c.l} "${v}" não encontrado`); o[c.n] = x.id; }
+      // Contadora (16/12): CFOP, CST/CSOSN e alíquotas do Noturno não vêm; o produto entra para ela revisar
+      if (d.ent === 'produto') { for (const k of ['cst', 'cfop', 'icms', 'pis', 'cofins', 'st']) delete o[k]; o.revisar_fiscal = true; }
+      if (['cliente', 'fornecedor'].includes(d.ent) && o.doc && !o.tipo && d.ent === 'cliente') o.tipo = String(o.doc).replace(/\D/g, '').length > 11 ? 'JURIDICA' : 'FISICA';
       const falta = cs.find((c) => c.req && !l.id && (o[c.n] === undefined || o[c.n] === null) && !c.def); if (falta) throw new Erro(`falta ${falta.l}`); const id = n(l.id); const tem = id && await um(t, `select id from "${d.ent}" where id=:id`, { id });
       if (tem) { await upd(t, d.ent, id, o); alt += 1; } else { const x = await ins(t, d.ent, { situacao: e.situacao.def, criado_por: ctx.usuario.login, ...(e.loja ? { loja_id: ctx.loja_id, haver: 0, emissao: o.emissao || hoje() } : {}), ...(d.ent === 'produto' ? { ctrl: true, faturar: true, und: 'UN' } : {}), ...o, ...(id ? { id } : {}) }); l.id = x.id; k += 1; }
       if (d.ent === 'produto' && (l.estoque !== undefined || l.locacao)) { const at = await um(t, 'select qtde from estoque where produto_id=:p and loja_id=:l', { p: l.id, l: ctx.loja_id }); if (l.estoque !== undefined && l.estoque !== '') await mover(t, ctx, { produto_id: n(l.id), qtde: n(l.estoque) - n(at && at.qtde), tipo: 'IMPORTACAO', doc: '', forcar: true }); if (l.locacao) await SEP.locar(t, ctx, { codigo: String(l.id), locacao: l.locacao }); }
@@ -404,7 +409,57 @@ const ROTAS = {
   trocar_senha: async (t, ctx, d) => { const u = await um(t, 'select senha from usuario where id=:id', { id: ctx.usuario.id }); if (!(await confereSenha(String(d.atual || ''), u.senha))) throw new Erro('Senha atual errada.'); if (String(d.nova || '').length < 4) throw new Erro('A senha nova precisa de pelo menos 4 letras ou números.'); await upd(t, 'usuario', ctx.usuario.id, { senha: await hashSenha(String(d.nova)) }); return { msg: 'Senha trocada.' }; },
   exemplos_gerar: async (t, ctx) => { if (!ctx.perfil.admin) throw new Erro('Só o administrador.', 403); await limparExemplos(t); await gerarExemplos(t, ctx); return { msg: 'Exemplos criados.' }; },
   exemplos_limpar: async (t, ctx) => { if (!ctx.perfil.admin) throw new Erro('Só o administrador.', 403); await limparExemplos(t); return { msg: 'Exemplos apagados. Ficaram só os produtos.' }; },
+
+  // Pacote do mês para a contadora e Sintegra: notas de saída, de entrada, XMLs guardados e produtos usados
+  contabil: async (t, ctx, d) => {
+    exige(ctx, 'fiscal', 'v'); const p = { l: ctx.loja_id, de: d.de || hoje().slice(0, 8) + '01', ate: d.ate || hoje() };
+    const saidas = await q(t, "select * from nota where loja_id=:l and emissao between :de and :ate and situacao in ('ENVIADO','CANCELADO') order by modelo, numero", p);
+    for (const x of saidas) x.itens = await q(t, 'select * from nota_item where pai_id=:id order by ordem', { id: x.id });
+    const entradas = await q(t, "select e.*, f.doc, f.ie, f.uf from entrada e left join fornecedor f on f.id=e.fornecedor_id where e.loja_id=:l and e.situacao='BAIXADO' and e.entrada between :de and :ate order by e.entrada, e.id", p);
+    for (const x of entradas) x.itens = await q(t, 'select * from entrada_item where pai_id=:id order by ordem', { id: x.id });
+    const xmls = await q(t, 'select tipo, modelo, chave, data, xml from xml_doc where loja_id=:l and data between :de and :ate order by data, id', p);
+    const ids = [...new Set([...saidas, ...entradas].flatMap((x) => x.itens.map((i) => n(i.produto_id))).filter(Boolean))];
+    const produtos = ids.length ? await q(t, `select id, descricao, ncm, und from produto where id in (${ids.join(',')})`, {}) : [];
+    const loja = await um(t, 'select * from loja where id=:l', p); await registrar(t, ctx, 'PACOTE CONTADORA', 'fiscal', null, `${p.de} a ${p.ate}`);
+    return { ...p, loja, saidas, entradas, xmls, produtos };
+  },
+  // Boleto Bradesco: dá o nosso número aos boletos em aberto e devolve os títulos para o arquivo de remessa
+  remessa: async (t, ctx, d) => {
+    exige(ctx, 'receber', 'x'); const cfg = ctx.cfg;
+    if (!limpo(cfg.boleto_codigo_empresa) || !limpo(cfg.boleto_agencia) || !limpo(cfg.boleto_conta)) throw new Erro('Preencha em Configurações › Boleto: código da empresa, agência e conta do Bradesco.');
+    const l = await q(t, `select r.*, c.razao, c.doc, c.endereco, c.numero, c.bairro, c.cidade, c.uf, c.cep from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and r.situacao='EM ABERTO' and r.tipo_doc='BOLETO' and coalesce(r.nosso_numero,'')='' ${Array.isArray(d.ids) && d.ids.length ? `and r.id in (${d.ids.map(n).filter(Boolean).join(',') || 0})` : ''} order by r.vencimento, r.id limit 500`, { l: ctx.loja_id });
+    if (!l.length) throw new Erro('Nenhum boleto novo para mandar ao banco.');
+    let nn = n(cfg.prox_nosso_numero) || 1; const titulos = [];
+    for (const r of l) { if (!r.doc) throw new Erro(`Cliente do título ${r.docto} sem CPF/CNPJ.`); await upd(t, 'receber', r.id, { nosso_numero: String(nn) }); titulos.push({ docto: r.docto, nosso_numero: nn, emissao: r.emissao, vencimento: r.vencimento, valor: r2(n(r.valor) - n(r.haver)), doc: r.doc, nome: r.razao, endereco: [r.endereco, r.numero, r.bairro, r.cidade, r.uf].filter(Boolean).join(' '), cep: r.cep, controle: String(r.id) }); nn += 1; }
+    const seq = n(cfg.prox_remessa) || 1; const loja = await um(t, 'select razao from loja where id=:l', { l: ctx.loja_id });
+    await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify({ prox_nosso_numero: nn, prox_remessa: seq + 1 }) });
+    await registrar(t, ctx, 'REMESSA BOLETO', 'receber', null, `remessa ${seq}, ${titulos.length} boleto(s)`);
+    return { titulos, cfg: { codigo_empresa: cfg.boleto_codigo_empresa, nome: loja.razao, agencia: cfg.boleto_agencia, conta: cfg.boleto_conta, conta_dv: cfg.boleto_conta_dv, carteira: cfg.boleto_carteira, multa: cfg.multa, juros: cfg.juros, protesto_dias: cfg.boleto_protesto, remessa: seq }, hoje: hoje(), msg: `${titulos.length} boleto(s) na remessa ${seq}.` };
+  },
+  // Retorno do banco: acha os títulos pelo nosso número para dar baixa
+  retorno: async (t, ctx, d) => {
+    exige(ctx, 'receber', 'v'); const o = [];
+    for (const x of d.linhas || []) { const r = await um(t, "select r.id, r.docto, r.situacao, r.valor-coalesce(r.haver,0) saldo, c.razao from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and ltrim(coalesce(r.nosso_numero,''),'0')=:nn limit 1", { l: ctx.loja_id, nn: String(x.nosso_numero || '').replace(/^0+/, '') }); o.push({ ...x, titulo_id: r && r.id, cliente: r ? r.razao : 'NÃO ACHADO', situacao: r ? r.situacao : '', saldo: r ? n(r.saldo) : 0 }); }
+    return { linhas: o };
+  },
+  pedido_site: async (t, ctx, d) => { exige(ctx, 'orcamento', 'g'); return receberPedidoSite(t, ctx, d); },
 };
+
+// Pedido feito no site vira orçamento EM ABERTO (a loja confere e fatura). O mesmo código do site não entra duas vezes.
+async function receberPedidoSite(t, ctx, d) {
+  const cod = limpo(d.codigo); if (!cod) throw new Erro('Pedido sem código.');
+  const ja = await um(t, 'select orcamento_id from pedido_site where codigo=:c', { c: cod }); if (ja) return { orcamento: ja.orcamento_id, repetido: true, msg: 'Pedido já recebido.' };
+  const cl = d.cliente || {}; const doc = limpo(cl.doc).replace(/\D/g, ''); const cel = limpo(cl.celular).replace(/\D/g, '');
+  const c = (doc && await um(t, "select id, razao from cliente where regexp_replace(coalesce(doc,''),'[^0-9]','','g')=:d limit 1", { d: doc })) || (cel.length >= 10 && await um(t, "select id, razao from cliente where right(regexp_replace(coalesce(celular,''),'[^0-9]','','g'),9)=right(:c,9) limit 1", { c: cel })) || null;
+  const itens = [];
+  for (const i of (d.itens || []).slice(0, 200)) { const p = await um(t, "select id, descricao, und, preco from produto where id=:id and situacao='ATIVO'", { id: n(i.produto_id) }); if (!p) throw new Erro(`Produto ${i.produto_id} não existe no sistema.`); if (!(n(i.qtde) > 0)) throw new Erro(`Quantidade inválida no produto ${p.id}.`); itens.push({ produto_id: p.id, descricao: p.descricao, qtde: n(i.qtde), und: p.und || 'UN', valor: n(p.preco) }); }
+  if (!itens.length) throw new Erro('Pedido sem produtos.');
+  const reg = { data: hoje(), cliente_id: c ? c.id : null, nome: (c ? c.razao : limpo(cl.nome).toUpperCase().slice(0, 120)) || 'CLIENTE DO SITE', telefone: cel || null, obs: [`PEDIDO DO SITE Nº ${cod}`, limpo(cl.cidade) && `CIDADE: ${limpo(cl.cidade).toUpperCase()}`, limpo(d.obs).slice(0, 500)].filter(Boolean).join(' · '), situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login };
+  CALC.orcamento(reg, { itens }); const o = await ins(t, 'orcamento', reg);
+  for (const [k, i] of itens.entries()) await ins(t, 'orcamento_item', { ...i, pai_id: o.id, ordem: k });
+  await q(t, 'insert into pedido_site(codigo, orcamento_id, dados) values(:c,:o,:d::jsonb)', { c: cod, o: o.id, d: JSON.stringify(d).slice(0, 2e5) });
+  await registrar(t, ctx, 'PEDIDO DO SITE', 'orcamento', o.id, cod); return { orcamento: o.id, total: reg.total_liquido, msg: `Pedido ${cod} virou o orçamento ${o.id}.` };
+}
 for (const [k, f] of Object.entries(SEP)) ROTAS['sep_' + k] = async (t, ctx, d) => { exige(ctx, 'estoquista', 'v'); return f(t, ctx, d); };
 
 export function criarApi(db, { previa = false } = {}) {
@@ -428,6 +483,8 @@ export function criarApi(db, { previa = false } = {}) {
   return async function chamar(rota, dados = {}, sessao = {}) {
     if (rota === 'login') return login(dados);
     if (rota === 'sair') { await db.q('delete from sessao where token=$1', [sessao.token || '']); return {}; }
+    // Site da loja (servidor confere a chave SITE_TOKEN antes de chegar aqui): só cria orçamento
+    if (rota === 'pedido_site' && sessao.site === true) return db.tx(async (t) => receberPedidoSite(t, { usuario: { id: 0, login: 'site', nome: 'SITE' }, perfil: { admin: false, permissoes: {} }, loja_id: 1, cfg: await lerConfig(t) }, dados || {}));
     if (!Object.prototype.hasOwnProperty.call(ROTAS, rota)) throw new Erro('Rota não existe.', 404);
     return db.tx(async (t) => ROTAS[rota](t, await contexto(t, sessao.token, sessao.loja), dados || {}));
   };
