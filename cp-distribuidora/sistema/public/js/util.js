@@ -78,6 +78,8 @@ export async function api(rota, dados) {
 export const tentar = (f) => async (...a) => { try { return await f(...a); } catch (e) { aviso(e.message, 'erro'); return undefined; } };
 // NFC-e só sai do computador do caixa (Wender, 17/12/2026): cada computador marca isso em Configurações
 export const caixaNfce = (v) => { try { if (v !== undefined) localStorage.setItem('cp_nfce', v ? '1' : '0'); return localStorage.getItem('cp_nfce') === '1'; } catch { return false; } };
+// Cada computador tem a sua impressora (frente: cupom Epson; caixa: HP A4): vazio = usa o papel da loja
+export const papelAqui = (v) => { try { if (v !== undefined) localStorage.setItem('cp_papel', v || ''); return localStorage.getItem('cp_papel') || ''; } catch { return ''; } };
 export const pode = (tela, l) => { const p = G.eu.perfil; return !!(p.admin || String(p.permissoes[tela] || '').includes(l)); };
 export const verCusto = () => G.eu.perfil.admin || G.eu.perfil.ver_custo;
 

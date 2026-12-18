@@ -110,7 +110,7 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 1. **Chave do Noturno:** sim, ainda vão renovar.
 2. **Windows do servidor:** se vencer, a loja compra a licença.
 3. **MDF-e:** não usam → **não fazer.**
-4. Fotos/modelos das impressoras e tamanho da etiqueta: **não respondeu.**
+4. **Impressoras** (fotos de 18/12): **Financeiro** HP LaserJet M1132 MFP (folha A4); **Caixa** HP LaserJet M1132 MFP (folha A4); **Frente** Epson de cupom (a foto não mostra o modelo, fica na etiqueta embaixo). **Não veio** a de etiqueta (estoque) nem o tamanho da etiqueta.
 5. **Tucumã, impressoras:** cupom sim; etiqueta não sabe ainda.
 6. **Tucumã, nota:** não vai emitir nota.
 7. **Contas vencidas antigas:** levar **todas.**
@@ -120,7 +120,9 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 
 **Feito no sistema em 18/12/2026:** crédito vence em 2 meses (Configurações › Financeiro, dá para mudar), a venda mostra até quando usar e o relatório de crédito separa o que venceu; botão "Avisar cliente" saiu da entrega que já está em rota; loja sem nota não cria nem envia NF-e/NFC-e (Empresa › Emite nota fiscal, Tucumã desligada). A importação de contas a receber já leva todas, sem corte por data.
 
-**Ainda falta do Wender:** fotos/modelos das impressoras e tamanho da etiqueta (4), % de revenda (8), etiqueta em Tucumã (5).
+**Feito em 18/12/2026:** o papel do cupom pode ser escolhido em cada computador (Configurações › Este computador): 80mm na frente, A4 no caixa.
+
+**Ainda falta do Wender:** impressora de etiqueta e tamanho da etiqueta, modelo e largura do papel da Epson (4), se a NFC-e do caixa sai na HP em folha A4 ou na Epson da frente, % de revenda (8), etiqueta em Tucumã (5).
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 
