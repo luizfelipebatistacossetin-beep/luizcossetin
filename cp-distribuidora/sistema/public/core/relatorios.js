@@ -114,7 +114,7 @@ export const REL = {
       let a = 0; for (const x of l) { x.saldo = r2(n(x.receber) - n(x.pagar)); a = r2(a + x.saldo); x.acum = a; } return { linhas: l };
     } },
   saldo_contas: { g: 'Financeiro', t: 'Saldo das contas', f: [], cols: ['descricao|Conta', 'tipo|Tipo', 'entrada|Entradas|dinheiro', 'saida|Saídas|dinheiro', 'saldo|Saldo atual|dinheiro'], tot: ['saldo'],
-    sql: `select p.descricao, p.tipo, coalesce(sum(case when c.operacao='ENTRADA' then c.valor end),0) entrada, coalesce(sum(case when c.operacao='SAIDA' then c.valor end),0) saida, coalesce(max(p.inicial),0)+coalesce(sum(case when c.operacao='SAIDA' then -c.valor else c.valor end),0) saldo from patrimonio p left join caixa c on c.patrimonio_id=p.id and c.situacao='ATIVO' and (:loja::int is null or c.loja_id=:loja) group by p.id order by p.id` },
+    sql: `select p.descricao, p.tipo, coalesce(sum(case when c.operacao='ENTRADA' then c.valor end),0) entrada, coalesce(sum(case when c.operacao='SAIDA' then c.valor end),0) saida, coalesce(max(p.inicial),0)+coalesce(sum(case when c.operacao='SAIDA' then -c.valor else c.valor end),0) saldo from patrimonio p left join caixa c on c.patrimonio_id=p.id and c.situacao='ATIVO' and coalesce(c.criado_por,'')<>'HISTORICO NOTURNO' and (:loja::int is null or c.loja_id=:loja) group by p.id order by p.id` },
   creditos: { g: 'Financeiro', t: 'Crédito de clientes', f: [], cols: ['nome|Cliente', 'celular|Celular', 'saldo|Crédito|dinheiro'], tot: ['saldo'],
     sql: `select c.razao nome, c.celular, sum(x.valor) saldo from credito x join cliente c on c.id=x.cliente_id where (:loja::int is null or true) group by 1,2 having sum(x.valor)<>0 order by 3 desc` },
 

@@ -40,3 +40,12 @@ export function ligarColunas(ent, titulos, campos) {
 
 // Célula da planilha → texto limpo (o Noturno exporta quebras como _x000D_)
 export const limparCelula = (v) => (typeof v === 'string' ? v.replace(/_x000D_/g, ' ').replace(/\s+/g, ' ').trim() : v);
+
+// As planilhas do Noturno começam com nome, endereço e telefone da loja: acha a linha que tem os títulos e corta o que vem antes.
+// "acha" diz quantas colunas daquela linha o sistema reconhece.
+export function cortarCabecalho(linhas, acha) {
+  let k = 0; let mais = 0; for (const [i, l] of linhas.slice(0, 15).entries()) { const x = acha(l.map((c) => String(c ?? ''))); if (x > mais) { mais = x; k = i; } }
+  // nenhum título conhecido: a primeira linha com três ou mais colunas preenchidas
+  if (!mais) k = Math.max(0, linhas.slice(0, 15).findIndex((l) => l.filter((c) => String(c ?? '').trim()).length >= 3));
+  return linhas.slice(k);
+}

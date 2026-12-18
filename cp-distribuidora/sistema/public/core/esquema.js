@@ -277,6 +277,7 @@ create table if not exists separacao_item(id serial primary key, separacao_id in
 create table if not exists contagem(id serial primary key, loja_id int, data date, produto_id int, sistema numeric(14,4), contado numeric(14,4), usuario text, quando timestamptz default now(), prejuizo numeric(14,2) default 0, exemplo boolean default false);
 create table if not exists xml_doc(id serial primary key, loja_id int, tipo text, modelo text, chave text, doc_id int, data date, xml text, quando timestamptz default now());
 create unique index if not exists ix_xml_chave on xml_doc(chave, tipo);
+create table if not exists historico_parte(chave text primary key, tipo text, arquivo text, linhas int, quando timestamptz default now());
 create table if not exists pedido_site(id serial primary key, recebido timestamptz default now(), codigo text unique, orcamento_id int, dados jsonb);
 create index if not exists ix_mov_prod on mov_estoque(produto_id,loja_id,data);
 create index if not exists ix_vi_venda on venda_item(pai_id);

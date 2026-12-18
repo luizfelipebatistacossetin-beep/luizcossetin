@@ -1,14 +1,16 @@
 // Servidor da loja: entrega as telas e responde /api. Banco: PostgreSQL (DATABASE_URL) ou PGlite na pasta dados/.
 import http from 'node:http';
+import https from 'node:https';
 import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrirBanco } from './banco.js';
 import { criarApi } from './public/core/api.js';
 import { instalar } from './public/core/instalar.js';
 import { agendarBackup } from './backup.js';
+import { criarCatalogo } from './catalogo.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const porta = +process.env.PORTA || +process.env.PORT || 8090;
@@ -50,10 +52,26 @@ async function buscarPedidosSite() {
 }
 if (SB && SBK) { setInterval(buscarPedidosSite, 120000); setTimeout(buscarPedidosSite, 5000); }
 
+// Catálogo do site (catalogo.js). Só o administrador confere, liga e desliga, em Configurações.
+const catalogo = criarCatalogo(db, { url: process.env.CATALOGO_URL, chave: process.env.CATALOGO_CHAVE });
+if (catalogo.pronto) catalogo.agendar(+process.env.CATALOGO_MINUTOS || 5);
+async function rotaCatalogo(rota, d, sessao) {
+  const eu = await chamar('eu', {}, sessao); if (!eu.perfil.admin) throw Object.assign(new Error('Só o administrador.'), { status: 403, aviso: true });
+  try {
+    if (rota === 'catalogo_conferir') return { r: await catalogo.conferir() };
+    if (rota === 'catalogo_enviar') return { r: await catalogo.enviar({ forcar: d.forcar === true }) };
+    if (rota === 'catalogo_ligar') await catalogo.ligar(d.ligar === true);
+    return await catalogo.estado();
+  } catch (e) { console.error('Catálogo do site:', e.message); throw Object.assign(new Error(e.message), { status: 502, aviso: true }); }
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
+// Https na rede da loja (a câmera do celular só abre com ele). O instalacao/https.ps1 cria os arquivos da pasta certs/.
+const certs = process.env.CERTS_PASTA || join(raiz, '..', 'certs'); const portaS = +process.env.PORTA_HTTPS || 8443; let seguro = null;
+if (existsSync(join(certs, 'servidor.pfx'))) { try { seguro = { pfx: readFileSync(join(certs, 'servidor.pfx')), passphrase: readFileSync(join(certs, 'senha.txt'), 'utf8').trim() }; https.createServer(seguro).close(); } catch (e) { seguro = null; console.error('Https não ligou:', e.message); } }
 const corpo = (req) => new Promise((ok, erro) => { const p = []; let t = 0; req.on('data', (b) => { t += b.length; if (t > 2e7) { erro(Object.assign(new Error('Arquivo grande demais.'), { status: 413, aviso: true })); req.destroy(); } else p.push(b); }); req.on('end', () => ok(Buffer.concat(p).toString('utf8'))); req.on('error', erro); });
 
-http.createServer(async (req, res) => {
+const atender = async (req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'SAMEORIGIN'); res.setHeader('Referrer-Policy', 'same-origin');
   try {
@@ -61,9 +79,9 @@ http.createServer(async (req, res) => {
       if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) { res.writeHead(405); return res.end(); }
       const token = (/(?:^|;\s*)cp=([0-9a-f]{64})/.exec(req.headers.cookie || '') || [])[1];
       const rota = url.pathname.slice(5); const dados = JSON.parse((await corpo(req)) || '{}'); let r;
-      if (rota === 'ia_chat' || rota === 'ia_estado') { await chamar('eu', {}, { token, loja: req.headers['x-loja'] }); r = await ia(rota, dados); } else r = await chamar(rota, dados, { token, loja: req.headers['x-loja'] });
+      if (rota.startsWith('catalogo_')) r = await rotaCatalogo(rota, dados, { token, loja: req.headers['x-loja'] }); else if (rota === 'ia_chat' || rota === 'ia_estado') { await chamar('eu', {}, { token, loja: req.headers['x-loja'] }); r = await ia(rota, dados); } else r = await chamar(rota, dados, { token, loja: req.headers['x-loja'] });
       const cab = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
-      if (url.pathname === '/api/login') { cab['Set-Cookie'] = `cp=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=57600${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`; delete r.token; }
+      if (url.pathname === '/api/login') { cab['Set-Cookie'] = `cp=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=57600${req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`; delete r.token; }
       res.writeHead(200, cab); return res.end(JSON.stringify(r));
     }
     // Pedido direto (outra integração), com a chave SITE_TOKEN no cabeçalho
@@ -72,7 +90,11 @@ http.createServer(async (req, res) => {
       if (tk.length < 16 || veio.length !== tk.length || !timingSafeEqual(Buffer.from(veio), Buffer.from(tk))) { res.writeHead(401); return res.end(); }
       const r = await chamar('pedido_site', JSON.parse((await corpo(req)) || '{}'), { site: true }); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify(r));
     }
-    if (url.pathname === '/modo.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"servidor":true}'); }
+    if (url.pathname === '/modo.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ servidor: true, https: seguro ? portaS : 0 })); }
+    // Usado pelo atualizar.ps1: só responde ok se o banco abrir e tiver usuário
+    if (url.pathname === '/saude') { const u = (await db.q('select count(*)::int n from usuario', []))[0]; res.writeHead(u.n ? 200 : 500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: !!u.n })); }
+    // Certificado da loja (só a parte pública), para instalar uma vez no celular
+    if (url.pathname === '/certificado.crt' && existsSync(join(certs, 'loja.crt'))) { res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="certificado-cp.crt"' }); return res.end(await readFile(join(certs, 'loja.crt'))); }
     const alvo = normalize(join(raiz, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
     if (!alvo.startsWith(raiz + sep)) { res.writeHead(403); return res.end(); }
     const b = await readFile(alvo); res.writeHead(200, { 'Content-Type': MIME[extname(alvo)] || 'application/octet-stream', 'Cache-Control': /vendor/.test(alvo) ? 'max-age=86400' : 'no-cache' }); res.end(b);
@@ -81,4 +103,10 @@ http.createServer(async (req, res) => {
     if (!e.aviso) console.error(url.pathname, e);
     res.writeHead(e.status || 500, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ erro: e.aviso ? e.message : 'Erro no servidor. Tente de novo.' }));
   }
-}).listen(porta, () => console.log(`Sistema da CP em http://localhost:${porta}`));
+};
+http.createServer(atender).listen(porta, () => {
+  // o atualizar.ps1 usa este número para parar só este programa
+  if (process.env.ARQ_PID) { try { mkdirSync(dirname(process.env.ARQ_PID), { recursive: true }); writeFileSync(process.env.ARQ_PID, String(process.pid)); } catch (e) { console.error('PID:', e.message); } }
+  console.log(`Sistema da CP em http://localhost:${porta}`);
+});
+if (seguro) https.createServer(seguro, atender).on('error', (e) => console.error('Https não ligou:', e.message)).listen(portaS, () => console.log(`Com cadeado (celular) na porta ${portaS}`));

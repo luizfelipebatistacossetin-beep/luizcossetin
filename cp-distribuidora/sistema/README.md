@@ -27,7 +27,7 @@ A tela é a mesma nos dois: ela pergunta `/modo.json` para saber se há servidor
 - `backup.js`: backup diário do banco (`scripts/backup.js agora | primeiro-acesso | restaurar <arquivo>`).
 - `instalacao/`: instalar e atualizar no servidor da loja, roteiro da troca, manual por função e guia do emissor de nota.
 
-No servidor, variáveis opcionais: `BACKUP_HORA` (22; 0 desliga), `BACKUP_COPIA`, `SUPABASE_URL`/`SUPABASE_KEY`/`SITE_TABELA` (pedidos do site), `SITE_TOKEN` (POST `/site/pedido`).
+No servidor, variáveis opcionais: `BACKUP_HORA` (22; 0 desliga), `BACKUP_COPIA`, `CATALOGO_URL`/`CATALOGO_CHAVE`/`CATALOGO_MINUTOS` (catálogo do site, `catalogo.js`), `PORTA_HTTPS` (8443, com a pasta `certs/`), `SUPABASE_URL`/`SUPABASE_KEY`/`SITE_TABELA` (pedidos do site, **não usar**), `SITE_TOKEN` (POST `/site/pedido`).
 
 Testes: `npm test`.
 

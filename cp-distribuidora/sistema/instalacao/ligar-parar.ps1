@@ -1,0 +1,22 @@
+﻿# Usado pelo atualizar.ps1 e pelo https.ps1: liga, para e confere só o sistema da CP (pelo número do processo).
+# Não mexe no Noturno nem na PonteCP, que também usam o node.
+function Stop-SistemaCP([string]$Pasta, [switch]$SemTarefa) {
+  if (-not $SemTarefa) { Stop-ScheduledTask -TaskName 'SistemaCP' -ErrorAction SilentlyContinue }
+  $arq = "$Pasta\logs\servidor.pid"; if (-not (Test-Path $arq)) { return }
+  $num = [int](Get-Content $arq -Raw).Trim(); $p = Get-Process -Id $num -ErrorAction SilentlyContinue
+  if ($p -and $p.ProcessName -eq 'node') { Stop-Process -Id $num -Force; $p.WaitForExit(10000) | Out-Null }
+  Remove-Item $arq -Force
+}
+function Start-SistemaCP([string]$Pasta, [switch]$SemTarefa) {
+  if ($SemTarefa) { Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$Pasta\instalacao\iniciar.cmd`"" -WorkingDirectory $Pasta -WindowStyle Hidden } else { Start-ScheduledTask -TaskName 'SistemaCP' }
+}
+# Espera o sistema responder com o banco aberto
+function Test-SistemaCP([string]$Pasta, [int]$Segundos = 90) {
+  $porta = 8090; if (Test-Path "$Pasta\config.cmd") { $m = Select-String -Path "$Pasta\config.cmd" -Pattern '^\s*set PORTA=(\d+)' | Select-Object -First 1; if ($m) { $porta = $m.Matches[0].Groups[1].Value } }
+  $fim = (Get-Date).AddSeconds($Segundos)
+  while ((Get-Date) -lt $fim) {
+    try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri "http://127.0.0.1:$porta/saude").StatusCode -eq 200) { return $true } } catch { }
+    Start-Sleep -Seconds 2
+  }
+  return $false
+}

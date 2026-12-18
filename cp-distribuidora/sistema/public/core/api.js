@@ -1,4 +1,5 @@
 // Todas as chamadas do sistema. Roda igual no servidor (Node) e na prévia (dentro do navegador).
+import { HIST, importarHistorico } from './historico.js';
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
 import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
 import { ACOES, baixarVarios, creditoDe } from './acoes.js';
@@ -174,10 +175,12 @@ const DEPOIS = {
 };
 async function mvaDe(t, ncm) { const m = await um(t, "select mva,tem_st from mva where :n like ncm||'%' order by length(ncm) desc limit 1", { n: String(ncm).replace(/\D/g, '') }); return m && m.tem_st !== false ? n(m.mva) : 0; }
 
+const SO_CONSULTA = 'Este registro veio do Noturno e serve só para consulta.';
 async function gravar(t, ctx, d) {
   const e = E(d.ent); const novo = !d.reg.id;
   if (!(d.ent === 'cliente' && novo && ctx.cfg.vendedor_cadastra_cliente && pode(ctx, 'venda', 'g'))) exige(ctx, d.ent, 'g');
   const tb = tab(d.ent); const antes = novo ? null : await lerReg(t, ctx, d.ent, d.reg.id, true);
+  if (antes && antes.reg.criado_por === HIST && e.mov) throw new Erro(SO_CONSULTA);
   if (antes && e.situacao && !e.livre && !(e.livreSit || [e.situacao.def]).includes(antes.reg.situacao)) throw new Erro(`Está ${antes.reg.situacao}. Não dá para alterar.`);
   const r = novo ? { ...(e.fixo || {}), situacao: e.situacao ? e.situacao.def : undefined, loja_id: e.loja ? ctx.loja_id : undefined, criado_por: ctx.usuario.login } : { ...antes.reg };
   const campos = e.abas.flatMap((a) => a.campos).filter((c) => !(e.virtual || []).includes(c.n));
@@ -233,6 +236,7 @@ async function acao(t, ctx, d) {
   const e = E(d.ent); const a = (e.acoes || []).find((x) => x.id === d.acao); const fn = ACOES[d.ent] && ACOES[d.ent][d.acao];
   if (!a || !fn) throw new Erro('Ação não existe.'); exige(ctx, TELA_ACAO[`${d.ent}.${d.acao}`] || d.ent, 'x');
   const { reg } = await lerReg(t, ctx, d.ent, d.id, true); for (const k of Object.keys(reg)) if (k.endsWith('_r')) delete reg[k]; for (const k of e.virtual || []) delete reg[k];
+  if (reg.criado_por === HIST && e.mov) throw new Erro(SO_CONSULTA);
   if (a.quando && !a.quando.includes(reg.situacao)) throw new Erro(`Está ${reg.situacao}. Não dá para fazer isso agora.`);
   const s = await fn(t, ctx, reg, d.dados || {}); await registrar(t, ctx, a.l.toUpperCase(), d.ent, reg.id, s.msg); return s;
 }
@@ -408,6 +412,8 @@ const ROTAS = {
     } catch (x) { if (!x.aviso) throw x; erros.push(`Linha ${ln + 2}: ${x.message}`); if (erros.length > 30) break; }
     if (erros.length && !d.parcial) throw new Erro(`Nada foi gravado. ${erros.slice(0, 6).join(' | ')}`); await q(t, `select setval(pg_get_serial_sequence('"${d.ent}"','id'), greatest((select max(id) from "${d.ent}"),1))`, {}); await registrar(t, ctx, 'IMPORTAR', d.ent, null, `${k} novos, ${alt} alterados`); return { msg: `${k} incluído(s) e ${alt} atualizado(s).`, erros };
   },
+  // Histórico do Noturno: cada parte é gravada inteira ou nada
+  historico: async (t, ctx, d) => { exige(ctx, 'importar', 'x'); if (!ctx.perfil.admin) throw new Erro('Só o administrador importa o histórico.', 403); const r = await importarHistorico(t, ctx, d); if (d.fim) await registrar(t, ctx, 'IMPORTAR HISTORICO', 'importar', null, limpo(d.arquivo)); return r; },
   config_gravar: async (t, ctx, d) => { exige(ctx, 'config', 'x'); const o = {}; for (const [k, v] of Object.entries(d.valores || {})) if (k in ctx.cfg) o[k] = typeof ctx.cfg[k] === 'number' ? n(v) : typeof ctx.cfg[k] === 'boolean' ? !!v : String(v); await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify(o) }); await registrar(t, ctx, 'CONFIGURAR', 'config', null, Object.keys(o).join(',')); return { msg: 'Configurações gravadas.', config: await lerConfig(t) }; },
   segredo_liberacao: async (t, ctx, d) => { if (!ctx.perfil.admin) throw new Erro('Só o administrador.', 403); if (d.novo) await t.q("delete from config where chave='liberacao'", []); const s = await segredoLiberacao(t, true); await registrar(t, ctx, d.novo ? 'NOVO SEGREDO LIBERACAO' : 'VER SEGREDO LIBERACAO', 'config', null, ''); return { segredo: s }; },
   perfil_permissoes: async (t, ctx, d) => { exige(ctx, 'perfil', 'g'); if (!ctx.perfil.admin) throw new Erro('Só o administrador muda permissões.', 403); const o = {}; const ok = new Set([...Object.keys(ENT), ...TELAS.map((x) => x[0])]); for (const [k, v] of Object.entries(d.permissoes || {})) if (ok.has(k)) o[k] = String(v).replace(/[^vgx]/g, ''); await upd(t, 'perfil', n(d.id), { permissoes: o }); await registrar(t, ctx, 'PERMISSOES', 'perfil', d.id); return { msg: 'Permissões gravadas.' }; },

@@ -411,3 +411,14 @@ Pedido do Luiz: fazer o que dá sem resposta de ninguém. Tudo com teste automá
 - **Documentos:** `instalacao/ROTEIRO-TROCA.md` (passo a passo da troca), `instalacao/MANUAL.md` (o que cada função faz), `instalacao/EMISSOR-NFE.md` (como escolher o emissor de nota e testar).
 - [ ] Escolher o emissor de NF-e/NFC-e e a loja criar a conta de teste (homologação)
 - [ ] Respostas da contadora às 10 perguntas
+
+## Catálogo, histórico, https e atualização (18/12/2026)
+Pedido do Luiz. 30 testes automáticos passando.
+- **Catálogo do site** (`sistema/catalogo.js`): o sistema novo alimenta a mesma tabela e as mesmas fotos que a ponte alimenta hoje; o site não muda. Preço, estoque da matriz (menos o reservado; Tucumã não conta) e fotos, a cada 5 min. Começa **desligado**: liga em Configurações no dia da troca, com a PonteCP desligada. Para se mais de 20% dos produtos fosse sumir do site.
+- **Histórico do Noturno** (`public/core/historico.js`): importa todas as planilhas de uma vez, só para consulta. As de **compras** foram testadas com os arquivos reais (69 notas); as outras só com planilhas inventadas, porque os arquivos estão no servidor. Se a coluna tiver outro nome, a tela pede para escolher.
+- As planilhas do Noturno começam com 3 linhas de nome e endereço da loja: a importação de cadastros também passou a pular essas linhas (antes daria erro).
+- **Https na rede da loja** (`instalacao/https.ps1`): para a câmera do celular. Precisa de IP fixo no servidor. Testado no PC, ainda não num celular.
+- **Atualização que volta sozinha** (`instalacao/atualizar.ps1`): testada com uma versão quebrada de propósito; voltou com os dados. Falta testar com a tarefa do Windows no servidor.
+- **Ponte atual parada?** Em 18/12 a última atualização do catálogo no Supabase era de 15/12, 17h58. Causa não verificada.
+- **MDF-e:** o Noturno tem e o nosso não. Só fazer se a CP usar (pergunta 3 em `FALTA-PERGUNTAR.md`).
+- **XML de saídas para a contadora:** no Noturno, Vendas › NFC-e › 3.Relatório › "Enviar XML: SIM". O botão de e-mail não foi testado. Aguardando o suporte do Noturno.

@@ -18,7 +18,7 @@ if ($ver -lt 20) { Write-Host "O Node.js é a versão $ver. Precisa da 20 ou mai
 $origem = Split-Path -Parent $PSScriptRoot
 Write-Host "Copiando o sistema para $Pasta..."
 New-Item -ItemType Directory -Force -Path $Pasta | Out-Null
-robocopy $origem $Pasta /E /XD node_modules dados backup logs testes .vercel /XF config.cmd /NFL /NDL /NJH /NJS /NP | Out-Null
+robocopy $origem $Pasta /E /XD node_modules dados backup logs certs testes .vercel /XF config.cmd /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host 'Erro ao copiar os arquivos.' -ForegroundColor Red; exit 1 }
 
 Push-Location $Pasta
@@ -31,7 +31,7 @@ try {
   if (-not (Test-Path "$Pasta\config.cmd")) { Copy-Item "$Pasta\instalacao\config-exemplo.cmd" "$Pasta\config.cmd"; (Get-Content "$Pasta\config.cmd") -replace 'PORTA=8090', "PORTA=$Porta" | Set-Content -Encoding ascii "$Pasta\config.cmd" }
 
   # 4) Banco e senha do primeiro acesso
-  cmd /c "call config.cmd && node scripts/backup.js primeiro-acesso"
+  cmd /c "call .\config.cmd && node scripts/backup.js primeiro-acesso"
 } finally { Pop-Location }
 
 # 5) Liga sozinho quando o servidor liga (e volta se cair)

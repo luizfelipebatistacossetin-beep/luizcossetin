@@ -85,7 +85,28 @@ Ainda sem resposta: 8 a 22. → respondidas em 17/12 (abaixo).
 
 **Feito no sistema em 17/12/2026:** perfis (cancelar venda virou permissão própria: administrador e operador de caixa), Comissão saiu do menu (entrou Liberação de desconto), entrega já vem com o funcionário marcado como entregador, desconto de revenda é uma configuração (Financeiro › "Desconto máximo para cliente de revenda", começa em 5% até o Wender responder a 31), pedido de liberação pelo WhatsApp do dono com código de 6 dígitos gerado no celular (página /liberar.html; a chave fica em Configurações › Liberação de desconto e o número do WhatsApp em Configurações › Financeiro, preenchido no dia da instalação), NFC-e só no computador marcado como caixa (Configurações › Este computador) e etiqueta com os modelos Prateleira e Produto sem código de barras.
 
-### Perguntas que ainda faltam (17/12/2026)
+### Perguntas para o Wender e para o Bradesco (18/12/2026) – é esta lista que vale
+```
+1. A chave do Noturno vence por volta de 06/01/2027. Vocês vão renovar?
+2. O Windows do servidor é versão de teste e vence por volta de 10/02/2027. Quem vai comprar a licença?
+3. Vocês usam MDF-e (manifesto de carga) hoje? É o documento que acompanha a mercadoria quando sai em carro próprio para outra cidade.
+4. Manda foto ou modelo das impressoras: a de cupom, as duas A4 e a de etiqueta. E o tamanho da etiqueta.
+5. Em Tucumã vai ter impressora de cupom e de etiqueta?
+6. Quando vender em Tucumã, a nota sai pelo CNPJ daqui ou lá não emite nota?
+7. Conta a receber vencida há muitos anos: levar todas para o sistema novo ou só de um ano para cá? Qual ano?
+8. Para revenda, o desconto vai até quantos %? Acima disso também é só você que libera?
+9. Crédito de devolução do cliente: tem prazo para usar? Outra pessoa pode usar?
+10. O cliente recebe aviso no WhatsApp também quando o pedido sai para entrega?
+
+Para perguntar ao gerente do Bradesco:
+11. Qual o código da empresa (convênio), a carteira, a agência e a conta da cobrança?
+12. O arquivo de boleto continua no formato CNAB 400? Como mandamos um arquivo de teste para o banco validar?
+13. O banco tem API de boleto e de Pix, para o sistema dar baixa sozinho quando o cliente paga?
+```
+MDF-e: o Noturno tem, o sistema novo não. Só fazer se a resposta da 3 for sim. Os dados da 11 não entram neste repositório.
+Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
+
+### Perguntas que ainda faltam (17/12/2026, substituída pela de cima)
 ```
 13. (continua) O Windows do servidor é versão de teste? Quando verificar, me avisa.
 21. (continua) Em Tucumã vai ter impressora de cupom e de etiqueta?

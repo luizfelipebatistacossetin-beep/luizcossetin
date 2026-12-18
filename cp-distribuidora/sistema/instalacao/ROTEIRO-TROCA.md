@@ -17,7 +17,9 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
    - Fiscal: regime, crédito do Simples (% da contadora), dia do pacote da contadora.
    - Boleto: código da empresa, agência e conta do Bradesco (o gerente passa). Pix: chave da loja.
 5. **Usuários**: criar os 6 com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
-6. **Testar com dados de mentira** num dia calmo: uma venda à vista, uma a prazo, uma entrada de nota (XML), um recebimento.
+6. **IP fixo e https** (a câmera do celular do estoque só abre com https): deixar o IP do servidor fixo e rodar `https.ps1 -Ip <IP>` como Administrador.
+   No celular, uma vez: abrir `http://<IP>:8090/certificado.crt`, instalar como certificado de autoridade (CA) e usar sempre `https://<IP>:8443`. Os computadores continuam no endereço de antes.
+7. **Testar com dados de mentira** num dia calmo: uma venda à vista, uma a prazo, uma entrada de nota (XML), um recebimento.
    Depois: Sistema › Configurações › **Apagar os exemplos** (só o admin).
 
 ## Dia da troca (melhor fazer à noite ou num sábado à tarde)
@@ -25,9 +27,18 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 2. **Exportar do Noturno** (só leitura, sem salvar nada): clientes, fornecedores, produtos com estoque e custo, contas a receber e a pagar em aberto. O Noturno exporta em `.xlsx`.
 3. **Importar no sistema novo**: Sistema › Importar › "Abrir planilha do Noturno (.xlsx)". Ordem: fornecedores → clientes → produtos → a receber → a pagar.
    - Os produtos entram marcados **"tributação a revisar"**: a contadora confere em Relatórios › Fiscal › Revisão da tributação.
-4. **Conferir**: total do estoque, total a receber e total a pagar batem com o Noturno? Saldo do caixa e do banco do dia.
-5. **Numeração das notas**: conferir no Noturno o último número de NF-e e NFC-e e colocar o próximo no sistema novo (Configurações: próximo número da NF-e e da NFC-e).
-6. **Certificado A1 e CSC**: a loja instala na tela Fiscal › Certificado (a senha não passa por nós).
+4. **Importar o histórico** (vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa): mesma tela, "Escolher as planilhas do histórico", todas de uma vez. Tem que ser **antes da primeira venda no sistema novo**, para a numeração não bater.
+   - Entra só para consulta: não muda estoque nem saldo do caixa. Importar o mesmo arquivo de novo não repete.
+   - Conferir a coluna Resultado e, depois, o total de vendas de um mês com o Noturno. Se a planilha de vendas não tiver a situação, venda cancelada entra como vendida.
+   - Planilha sem custo: o lucro das vendas antigas usa o custo de hoje do produto (é estimado).
+5. **Conferir**: total do estoque, total a receber e total a pagar batem com o Noturno? Saldo do caixa e do banco do dia.
+6. **Numeração das notas**: conferir no Noturno o último número de NF-e e NFC-e e colocar o próximo no sistema novo (Configurações: próximo número da NF-e e da NFC-e).
+7. **Certificado A1 e CSC**: a loja instala na tela Fiscal › Certificado (a senha não passa por nós).
+8. **Catálogo do site**, só depois dos produtos importados e conferidos:
+   - Preencher `CATALOGO_URL` e `CATALOGO_CHAVE` no `C:\SistemaCP\config.cmd` (direto no servidor) e reiniciar a tarefa SistemaCP.
+   - Configurações › Catálogo do site › **Conferir**: mostra o que entra, sai e muda, sem enviar nada.
+   - **Desligar a tarefa PonteCP (e a PonteCPFotos)** e só então clicar em **Ligar**. As duas ligadas juntas apagam uma o que a outra mandou.
+   - Para voltar atrás: Desligar aqui e ligar a PonteCP de novo.
 
 ## Depois (primeiras 2 semanas)
 - O Noturno fica **só para consulta** (não vende mais nele).
@@ -38,5 +49,5 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 ## Se algo der errado
 - **Sistema não abre**: no servidor, Agendador de Tarefas › SistemaCP › Executar. O erro aparece em `C:\SistemaCP\logs\servidor.log`.
 - **Voltar um backup** (com o sistema parado): `node scripts\backup.js restaurar backup\backup-cp-AAAA-MM-DD.json.gz`.
-- **Atualizar o sistema**: `powershell -ExecutionPolicy Bypass -File .\atualizar.ps1` (faz backup antes, sozinho).
+- **Atualizar o sistema**: `powershell -ExecutionPolicy Bypass -File .\atualizar.ps1` na pasta da versão nova. Faz backup, guarda a versão atual em `C:\SistemaCP-anterior` e, se a nova não abrir, volta a anterior com os dados, sozinho. Com PostgreSQL a volta é só do programa; os dados voltam pelo backup.
 - **Voltar para o Noturno** em caso extremo: ele continua instalado e com os dados até o dia da troca.

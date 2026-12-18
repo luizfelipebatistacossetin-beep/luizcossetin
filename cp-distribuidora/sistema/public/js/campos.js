@@ -62,6 +62,8 @@ export const precoVenda = (p, cli, q) => precoPara(p, { revenda: cli && cli.reve
 
 // ---------------------------------------------------------------- leitor pela câmera
 export async function lerCamera() {
+  // Fora do https o navegador do celular não entrega a câmera
+  if (!window.isSecureContext || !navigator.mediaDevices) { const m = await fetch('/modo.json').then((r) => r.json()).catch(() => ({})); aviso(m.https ? `Para usar a câmera, abra o sistema por https://${location.hostname}:${m.https}` : 'Para usar a câmera, o sistema precisa ser aberto com https. Peça para a Next Level ligar.', 'erro'); return null; }
   const v = h('video', { playsInline: true, muted: true, style: 'width:100%;border-radius:10px;background:#000;max-height:60vh' });
   return new Promise((ok) => {
     let r = null; let parar = () => {}; const j = janela('Aponte para o código de barras', v, { larga: 'm', icone: 'camera', aoFechar: () => { parar(); ok(r); } });

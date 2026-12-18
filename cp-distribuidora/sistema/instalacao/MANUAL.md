@@ -8,6 +8,8 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Tudo do sistema. Único que dá desconto acima de 5%, apaga registros e muda Configurações e usuários.
 - Sistema › Usuários: criar usuário, escolher o perfil, zerar senha.
 - Sistema › Registro de Ações: quem fez o quê e quando.
+- Configurações › Catálogo do site: mostra quando foi o último envio para o site e se deu erro.
+- Vendas e contas que vieram do Noturno aparecem nas telas, mas só para consulta.
 - Relatórios: vendas, lucro, financeiro, estoque, compras e fiscal.
 
 ## Operador de caixa
@@ -35,6 +37,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 ## Estoquista
 - Entrada de nota: pelo **XML** do fornecedor (Estoque › XML), confere e dá baixa.
 - Acerto, balanço (contagem), transferência entre lojas, endereço na prateleira.
+- Câmera do celular: abrir pelo endereço que começa com **https**.
 - Etiquetas, entrega de mercadoria, Stock Manager (o que comprar).
 
 ## Gerente de RH
