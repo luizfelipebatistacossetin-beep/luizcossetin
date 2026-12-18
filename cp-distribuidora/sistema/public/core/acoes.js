@@ -1,12 +1,16 @@
 // O que cada botão faz: baixar, reabrir, cancelar, transferir, dar entrada, receber...
-import { n, r2, somaDias, precificar, CALC } from './esquema.js';
+import { n, r2, somaDias, precificar, creditoValido, somaMeses, CALC } from './esquema.js';
 import { Erro, hoje, agora, dataBR, q, um, ins, upd, mover, contaId, lancar, dividir, lerDias, registrar, caixaPadrao, codigoLiberacao, segredoLiberacao } from './base.js';
 
 const carimbo = () => `${dataBR(hoje())} ${agora()}`;
 const itensDe = (t, tabela, id) => q(t, `select * from "${tabela}" where pai_id=:id order by ordem,id`, { id });
 
-export async function creditoDe(t, cliente_id) {
-  return n((await um(t, 'select coalesce(sum(valor),0) v from credito where cliente_id=:c', { c: cliente_id })).v);
+export const creditoDe = async (t, ctx, cliente_id) => creditoValido(await q(t, 'select * from credito where cliente_id=:c order by data,id', { c: cliente_id }), ctx.cfg.credito_meses, hoje());
+
+// Loja que não emite nota (Tucumã, resposta do Wender em 18/12). Liga em Empresa › Emite nota fiscal.
+export async function exigeNota(t, ctx) {
+  const l = await um(t, 'select fantasia,emite_nota from loja where id=:id', { id: ctx.loja_id });
+  if (l && l.emite_nota === false) throw new Erro(`${l.fantasia} não emite nota fiscal. Para emitir, use a loja de Xinguara.`);
 }
 
 async function estornarVenda(t, ctx, v) {
@@ -31,6 +35,7 @@ export function textoCreditoSN(cfg, doc, itens, modelo = '55') {
 }
 
 async function gerarNota(t, ctx, v, modelo) {
+  await exigeNota(t, ctx);
   const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','ENVIADO') limit 1", { id: v.id, m: modelo });
   if (ja) return { abrir: [modelo === '55' ? 'nfe' : 'nfce', ja.id], msg: 'Esta venda já tem nota.' };
   const c = v.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: v.cliente_id }) : {};
@@ -46,6 +51,7 @@ async function gerarNota(t, ctx, v, modelo) {
 
 const NOTA = {
   async enviar(t, ctx, r) {
+    await exigeNota(t, ctx);
     // Emissão real (SEFAZ) entra quando houver certificado e CSC. Até lá, só simula.
     const chave = r.modelo === '55' ? 'prox_nfe' : 'prox_nfce';
     const numero = n(ctx.cfg[chave]) || 1;
@@ -161,7 +167,8 @@ export const ACOES = {
         } else if (f.tipo === 'CHEQUE') {
           await ins(t, 'cheque', { ...base, nome: r.nome, numero: p.numero || 'A PREENCHER', banco: p.banco, emissao: hoje(), vencimento: p.vencimento || somaDias(hoje(), lerDias(f.dias)[0]), valor, cliente_id: r.cliente_id, venda_id: r.id, situacao: 'EM CARTEIRA' });
         } else if (f.tipo === 'CREDITO CLIENTE') {
-          if ((await creditoDe(t, cliente.id)) < valor - 0.004) throw new Erro('O cliente não tem crédito suficiente.');
+          const cr = await creditoDe(t, ctx, cliente.id);
+          if (cr.saldo < valor - 0.004) throw new Erro(`O cliente não tem crédito suficiente.${cr.vencido > 0 ? ` R$ ${cr.vencido.toFixed(2).replace('.', ',')} passou do prazo de uso.` : ''}`);
           await ins(t, 'credito', { cliente_id: cliente.id, data: hoje(), valor: -valor, origem: 'VENDA ' + r.id });
         } else {
           await lancar(t, ctx, { operacao: 'ENTRADA', valor, patrimonio_id: f.patrimonio_id, conta_id: f.conta_id || (await contaId(t, 'VENDAS')), forma_id: f.id, origem: 'VENDA', doc: r.id, historico: `VENDA ${r.id} - ${r.nome || 'CONSUMIDOR'} - ${f.descricao}` });
@@ -268,7 +275,7 @@ export const ACOES = {
       await upd(t, 'devolucao', r.id, { situacao: 'BAIXADO' });
       // Crédito vai direto para o nome do cliente, sem passar pelo caixa (pedido do Wender, 16/12).
       const cred = n((await um(t, "select coalesce(sum(valor),0) v from credito where origem=:o", { o: 'DEVOLUCAO ' + r.id })).v);
-      if (cred > 0) return { msg: `Devolução baixada. O estoque voltou e ${cred.toFixed(2).replace('.', ',')} ficou de crédito para ${v.nome || 'o cliente'}. Aparece na próxima venda dele.` };
+      if (cred > 0) return { msg: `Devolução baixada. O estoque voltou e ${cred.toFixed(2).replace('.', ',')} ficou de crédito para ${v.nome || 'o cliente'}. Aparece na próxima venda dele.${n(ctx.cfg.credito_meses) ? ` Só esse cliente pode usar, até ${dataBR(somaMeses(hoje(), n(ctx.cfg.credito_meses)))}.` : ''}` };
       return { msg: 'Devolução baixada. O estoque voltou.' };
     },
     cancelar: simplesCancelar('devolucao'),

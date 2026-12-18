@@ -89,7 +89,7 @@ export const ENT = {
     situacao: sit('EM ABERTO', 'EM ABERTO', 'EM ROTA', 'PARCIAL', 'ENTREGUE', 'CANCELADO'), livreSit: ['EM ABERTO', 'PARCIAL'],
     abas: [ab('Dados', 'data|Emissão|data|2|def=hoje', 'entregar_em|Dt. Entregar|data|2|def=hoje', 'periodo|Período|sel:DIA TODO,MANHÃ,TARDE|2|def=DIA TODO', 'venda_id|Nº Pedido|inteiro|2|ro', 'avisado|Cliente avisado em|texto|3|ro', 'receptor|Nome do receptor|texto|6|req', 'celular|Celular|texto|3', 'telefone|Telefone|texto|3', ...ENDERECO, 'entregador_id|Entregador|ref:funcionario|4', 'placa|Placa|texto|2', 'localizador|Localizador|texto|3', 'saida|Saída|texto|2|ro', 'entregue_em|Entrega|texto|2|ro', 'obs|Observação|area|12')],
     sub: [sub('itens', 'Produto', 'entrega_item', ['produto_id|Código|ref:produto|2|req', 'descricao|Descrição|texto|5', 'vendido|Vendido|num|1|ro', 'entregue|Entregue|num|1|ro', 'entregar|Entregar|num|2'], { semInserir: true })],
-    acoes: [ac('avisar', 'Avisar cliente', 'EM ABERTO,EM ROTA,PARCIAL,ENTREGUE', { especial: 'avisar' }), ac('sair', 'Saiu p/ entrega', 'EM ABERTO,PARCIAL'), ac('baixar', 'Baixar', 'EM ABERTO,EM ROTA,PARCIAL', { primario: true, confirma: 'Confirmar a entrega das quantidades da coluna Entregar?' }), ac('cancelar', 'Cancelar', 'EM ABERTO,EM ROTA,PARCIAL', { perigo: true, tecla: 'Delete', confirma: 'Cancelar esta entrega?' })],
+    acoes: [ac('avisar', 'Avisar cliente', 'EM ABERTO,ENTREGUE', { especial: 'avisar' }), ac('sair', 'Saiu p/ entrega', 'EM ABERTO,PARCIAL'), ac('baixar', 'Baixar', 'EM ABERTO,EM ROTA,PARCIAL', { primario: true, confirma: 'Confirmar a entrega das quantidades da coluna Entregar?' }), ac('cancelar', 'Cancelar', 'EM ABERTO,EM ROTA,PARCIAL', { perigo: true, tecla: 'Delete', confirma: 'Cancelar esta entrega?' })],
     grafico: { valor: null, data: 'data', por: ['situacao', 'entregador_id', 'bairro'] },
   },
   devolucao: {
@@ -257,7 +257,7 @@ export const ENT = {
   segmento: DESCR('Seguimento'),
   feriado: { ...DESCR('Feriados', ['data|Data|data|3|req']), ordem: 'data' },
   contador: { t: 'Contador', rotulo: 'nome', busca: ['nome'], lista: ['nome', 'escritorio', 'telefone', 'email'], abas: [ab('Dados', 'nome|Nome|texto|6|req', 'escritorio|Escritório|texto|6', 'crc|CRC|texto|3', 'doc|CPF/CNPJ|texto|3', 'telefone|Telefone|texto|3', 'email|E-mail|texto|3|min')] },
-  loja: { t: 'Empresa', rotulo: 'fantasia', busca: ['razao', 'fantasia'], lista: ['id', 'fantasia', 'razao', 'doc', 'cidade', 'matriz'], admin: true, abas: [ab('Dados', 'fantasia|Nome da loja|texto|4|req', 'razao|Razão Social|texto|5|req', 'doc|CNPJ|texto|3', 'ie|Insc. Estadual|texto|2', 'cnae|CNAE|texto|2', 'crt|CRT|sel:1 - SIMPLES NACIONAL,2 - SIMPLES EXCESSO,3 - NORMAL|3|def=1 - SIMPLES NACIONAL', 'matriz|Matriz|bool|1', ...ENDERECO, 'telefone|Telefone|texto|3', 'email|E-mail|texto|4|min')] },
+  loja: { t: 'Empresa', rotulo: 'fantasia', busca: ['razao', 'fantasia'], lista: ['id', 'fantasia', 'razao', 'doc', 'cidade', 'matriz'], admin: true, abas: [ab('Dados', 'fantasia|Nome da loja|texto|4|req', 'razao|Razão Social|texto|5|req', 'doc|CNPJ|texto|3', 'ie|Insc. Estadual|texto|2', 'cnae|CNAE|texto|2', 'crt|CRT|sel:1 - SIMPLES NACIONAL,2 - SIMPLES EXCESSO,3 - NORMAL|3|def=1 - SIMPLES NACIONAL', 'matriz|Matriz|bool|1', 'emite_nota|Emite nota fiscal|bool|2|def=true', ...ENDERECO, 'telefone|Telefone|texto|3', 'email|E-mail|texto|4|min')] },
   perfil: { t: 'Perfil de Usuário', rotulo: 'descricao', busca: ['descricao'], lista: ['id', 'descricao', 'admin', 'ver_custo', 'desconto_max'], admin: true, abas: [ab('Dados', 'descricao|Perfil|texto|4|req', 'admin|Administrador (pode tudo)|bool|3', 'ver_custo|Vê custo e lucro|bool|2', 'desconto_max|Desconto máx. %|num|3')], ocultos: ['permissoes|P|json'].map(campo), extras: [['permissoes', 'Permissões por tela']] },
   usuario: { t: 'Cadastro de Usuário', rotulo: 'nome', busca: ['login', 'nome'], lista: ['id', 'login', 'nome', 'perfil_id', 'loja_id', 'ativo'], admin: true, abas: [ab('Dados', 'login|Login|texto|3|req', 'nome|Nome|texto|5|req', 'perfil_id|Perfil|ref:perfil|4|req', 'funcionario_id|Funcionário|ref:funcionario|4', 'loja_id|Empresa|ref:loja|4|req', 'todas_lojas|Vê todas as lojas|bool|2', 'ativo|Ativo|bool|2|def=true', 'hora_ini|Entra a partir de|hora|2', 'hora_fim|Até|hora|2', 'email|E-mail|texto|4|min', 'nova_senha|Nova senha|senha|4')], ocultos: ['senha|S'].map(campo), virtual: ['nova_senha'] },
 };
@@ -333,6 +333,19 @@ export function encargos(valor, dias, cfg) {
 }
 export const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 export const somaDias = (d, k) => new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10);
+export const somaMeses = (d, k) => { const [a, m, dia] = String(d).slice(0, 10).split('-').map(Number); const fim = new Date(Date.UTC(a, m + k, 0)).getUTCDate(); return new Date(Date.UTC(a, m - 1 + k, Math.min(dia, fim))).toISOString().slice(0, 10); };
+// Crédito de devolução vale só por um prazo (2 meses, resposta do Wender em 18/12; 0 = sem prazo).
+// Recebe as linhas em ordem de data. Cada uso gasta primeiro o crédito mais antigo que ainda valia no dia.
+export function creditoValido(linhas, meses, dia) {
+  const lotes = []; const ate = (x) => (n(meses) > 0 ? somaMeses(x.data, n(meses)) : '9999-12-31');
+  for (const x of linhas) {
+    if (n(x.valor) >= 0) { lotes.push({ resta: n(x.valor), vence: ate(x) }); continue; }
+    let usa = -n(x.valor);
+    for (const l of [...lotes.filter((y) => y.vence >= x.data), ...lotes.filter((y) => y.vence < x.data)]) { const k = Math.min(usa, l.resta); l.resta = r2(l.resta - k); usa = r2(usa - k); }
+  }
+  const bons = lotes.filter((l) => l.resta > 0 && l.vence >= dia); const soma = (a) => r2(a.reduce((s, l) => s + l.resta, 0));
+  return { saldo: soma(bons), vencido: soma(lotes.filter((l) => l.vence < dia)), vence: bons.length && n(meses) > 0 ? bons[0].vence : null };
+}
 
 const totalItens = (its) => { let t = 0; for (const i of its || []) { i.total = r2(n(i.qtde) * n(i.valor)); t += i.total; } return r2(t); };
 export const CALC = {
@@ -379,7 +392,7 @@ export const campoDe = (e, nome) => camposDe(e).find((c) => c.n === nome) || CAM
 export const lerCampos = (l) => l.map(campo);
 
 export const CONFIG_PADRAO = {
-  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 5, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
+  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 5, credito_meses: 2, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
   icms: 19, simples: 10.75, despesa: 18, comissao: 0, lucro: 5, desconto_venda: 5, forma_custo: 'MEDIO',
   bloquear_negativo: true, bloquear_lucro_min: true, vendedor_cadastra_cliente: true, alterar_preco_venda: true, gerar_separacao: true, exigir_conferencia: false, bloquear_limite: true,
   prox_nfe: 379, serie_nfe: 1, prox_nfce: 0, serie_nfce: 1,
@@ -391,7 +404,7 @@ export const CONFIG_PADRAO = {
   etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 1, papel: '80mm',
 };
 export const CONFIG_ROTULO = {
-  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda % (confirmar com o Wender)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
+  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda % (confirmar com o Wender)', 'num'], ['credito_meses', 'Crédito de devolução vale por quantos meses (0 = sem prazo)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
   'Preço e tributação': [['icms', 'ICMS interno % (usado na ST)', 'num'], ['simples', 'Simples Nacional %', 'num'], ['despesa', 'Despesas fixas %', 'num'], ['comissao', 'Comissão %', 'num'], ['lucro', 'Lucro líquido padrão %', 'num'], ['desconto_venda', 'Desconto já embutido no preço %', 'num'], ['forma_custo', 'Forma de custo', 'sel:MEDIO,ULTIMA ENTRADA']],
   'Regras da loja': [['bloquear_negativo', 'Não deixar o estoque ficar negativo', 'bool'], ['bloquear_lucro_min', 'Bloquear preço menor que o lucro mínimo', 'bool'], ['alterar_preco_venda', 'Pode alterar o preço na venda', 'bool'], ['vendedor_cadastra_cliente', 'Vendedor pode cadastrar cliente', 'bool'], ['gerar_separacao', 'Mandar a venda para a separação ao baixar', 'bool'], ['exigir_conferencia', 'Exigir conferência antes de dar entrada na nota', 'bool']],
   Fiscal: [['serie_nfe', 'Série NF-e', 'num'], ['prox_nfe', 'Próxima NF-e', 'num'], ['serie_nfce', 'Série NFC-e', 'num'], ['prox_nfce', 'Próxima NFC-e (preencher no dia da virada)', 'num'], ['texto_nota', 'Texto da nota e do cupom', 'texto'],

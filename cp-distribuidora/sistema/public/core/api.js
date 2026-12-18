@@ -2,7 +2,7 @@
 import { HIST, importarHistorico } from './historico.js';
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
 import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
-import { ACOES, baixarVarios, creditoDe } from './acoes.js';
+import { ACOES, baixarVarios, creditoDe, exigeNota } from './acoes.js';
 import { listaRel, rodar, curvaABC, sugestaoCompra, REL } from './relatorios.js';
 import { gerarExemplos, limparExemplos } from './exemplos.js';
 
@@ -141,7 +141,7 @@ async function precoCliente(t, p, r, qtde) { const l = await listaPreco(t, r.cli
 const ANTES = {
   async venda(t, ctx, r, s, a) { await nomeCliente(t, r); await itensVenda(t, ctx, r, s.itens, a ? a.subs.itens : [], true); if (!r.id) { r.hora = agora(); r.operador = ctx.usuario.nome; r.origem = 'BALCAO'; } },
   async orcamento(t, ctx, r, s, a) { await nomeCliente(t, r); delete r.fantasia; await itensVenda(t, ctx, r, s.itens, a ? a.subs.itens : []); s.itens.forEach((i) => { delete i.custo; delete i.devolvido; }); },
-  async nfe(t, ctx, r) { if (r.cliente_id) { const c = await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }); r.nome = r.nome || c.razao; for (const k of ['doc', 'ie', 'cep', 'endereco', 'bairro', 'cidade', 'uf']) r[k] = r[k] || c[k]; r.numero_end = r.numero_end || c.numero; } r.nome = r.nome || 'CONSUMIDOR'; },
+  async nfe(t, ctx, r) { await exigeNota(t, ctx); if (r.cliente_id) { const c = await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }); r.nome = r.nome || c.razao; for (const k of ['doc', 'ie', 'cep', 'endereco', 'bairro', 'cidade', 'uf']) r[k] = r[k] || c[k]; r.numero_end = r.numero_end || c.numero; } r.nome = r.nome || 'CONSUMIDOR'; },
   async entrada(t, ctx, r, s) {
     const f = await um(t, 'select razao from fornecedor where id=:id', { id: r.fornecedor_id }); if (!f) throw new Erro('Escolha o fornecedor.'); r.nome = f.razao; r.origem = r.origem || 'MANUAL';
     for (const i of s.itens) { if (i.produto_id) { const p = await um(t, 'select descricao,ncm from produto where id=:id', { id: i.produto_id }); if (!p) throw new Erro('Produto não encontrado.'); i.descricao = i.descricao || p.descricao; i.ncm = i.ncm || p.ncm; } if ((i.mva === null || i.mva === undefined) && i.ncm) i.mva = await mvaDe(t, i.ncm); }
@@ -356,13 +356,14 @@ const ROTAS = {
   relatorio: async (t, ctx, d) => { const r = Object.prototype.hasOwnProperty.call(REL, d.id) && REL[d.id]; if (!r) throw new Erro('Relatório não existe.'); exige(ctx, telaRel(r.g), 'v'); if (r.custo && !verCusto(ctx)) throw new Erro('Sem permissão.', 403); return rodar(t, ctx, d.id, d.f || {}); },
   baixa: async (t, ctx, d) => { if (!['receber', 'pagar'].includes(d.ent)) throw new Erro('Tela não existe.'); exige(ctx, d.ent, 'x'); if (!d.ids || !d.ids.length) throw new Erro('Escolha os títulos.'); return baixarVarios(t, ctx, d.ent, d.ids, d); },
   resumo: async (t, ctx, d) => { if (!['receber', 'pagar'].includes(d.ent)) throw new Erro('Tela não existe.'); exige(ctx, d.ent, 'v'); const pes = d.ent === 'receber' ? 'cliente' : 'fornecedor'; return { linhas: await q(t, `select x.razao nome, count(*) titulos, sum(case when r.vencimento<:h then r.valor-coalesce(r.haver,0) else 0 end) vencido, sum(case when r.vencimento>=:h then r.valor-coalesce(r.haver,0) else 0 end) vencer, sum(r.valor-coalesce(r.haver,0)) total from ${d.ent} r left join ${pes} x on x.id=r.${pes}_id where r.situacao='EM ABERTO' and r.loja_id=:l group by 1 order by total desc`, { h: hoje(), l: ctx.loja_id }) }; },
-  historico_cliente: async (t, ctx, d) => { exige(ctx, 'cliente', 'v'); const id = n(d.id); return { vendas: await q(t, 'select id,data,total_liquido,situacao from venda where cliente_id=:id order by id desc limit 100', { id }), titulos: await q(t, 'select id,docto,vencimento,valor,coalesce(haver,0) haver,situacao from receber where cliente_id=:id order by vencimento desc limit 100', { id }), credito: await creditoDe(t, id), produtos: await q(t, "select i.produto_id cod, max(i.descricao) descricao, sum(i.qtde) qtde, max(v.data) ultima from venda_item i join venda v on v.id=i.pai_id where v.cliente_id=:id and v.situacao='BAIXADO' group by 1 order by 3 desc limit 30", { id }) }; },
-  credito: async (t, ctx, d) => ({ saldo: await creditoDe(t, n(d.id)) }),
+  historico_cliente: async (t, ctx, d) => { exige(ctx, 'cliente', 'v'); const id = n(d.id); return { vendas: await q(t, 'select id,data,total_liquido,situacao from venda where cliente_id=:id order by id desc limit 100', { id }), titulos: await q(t, 'select id,docto,vencimento,valor,coalesce(haver,0) haver,situacao from receber where cliente_id=:id order by vencimento desc limit 100', { id }), credito: (await creditoDe(t, ctx, id)).saldo, produtos: await q(t, "select i.produto_id cod, max(i.descricao) descricao, sum(i.qtde) qtde, max(v.data) ultima from venda_item i join venda v on v.id=i.pai_id where v.cliente_id=:id and v.situacao='BAIXADO' group by 1 order by 3 desc limit 30", { id }) }; },
+  credito: async (t, ctx, d) => creditoDe(t, ctx, n(d.id)),
   // Faixa grande na venda: quanto deve, vencido, limite e crédito (pedido do Wender, 16/12)
   situacao_cliente: async (t, ctx, d) => {
     const id = n(d.id); const c = await um(t, 'select razao,limite from cliente where id=:id', { id }); if (!c) return { nada: true };
     const s = await um(t, "select coalesce(sum(valor-coalesce(haver,0)),0) deve, coalesce(sum(case when vencimento<:h then valor-coalesce(haver,0) else 0 end),0) vencido from receber where cliente_id=:id and situacao='EM ABERTO'", { id, h: hoje() });
-    return { nome: c.razao, limite: n(c.limite), deve: r2(n(s.deve)), vencido: r2(n(s.vencido)), credito: await creditoDe(t, id) };
+    const cr = await creditoDe(t, ctx, id);
+    return { nome: c.razao, limite: n(c.limite), deve: r2(n(s.deve)), vencido: r2(n(s.vencido)), credito: cr.saldo, credito_vence: cr.vence, credito_vencido: cr.vencido };
   },
   historico_produto: async (t, ctx, d) => {
     exige(ctx, 'produto', 'v'); const p = { id: n(d.id) }; const h = hoje(); const ind = await um(t, "select coalesce(sum(case when v.data>=:d30 then i.qtde-coalesce(i.devolvido,0) end),0) v30, coalesce(sum(case when v.data>=:d90 then i.qtde-coalesce(i.devolvido,0) end),0) v90, coalesce(sum(case when v.data>=:d365 then i.qtde-coalesce(i.devolvido,0) end),0) v365, max(v.data) ultima from venda_item i join venda v on v.id=i.pai_id where i.produto_id=:id and v.situacao='BAIXADO'", { ...p, d30: somaDias(h, -30), d90: somaDias(h, -90), d365: somaDias(h, -365) });
@@ -399,8 +400,8 @@ const ROTAS = {
   },
   item_novo_produto: async (t, ctx, d) => { exige(ctx, 'produto', 'g'); const i = await um(t, "select i.* from entrada_item i join entrada e on e.id=i.pai_id where i.id=:id and e.loja_id=:l and e.situacao='EM ABERTO'", { id: n(d.item), l: ctx.loja_id }); if (!i || i.produto_id) throw new Erro('Item já ligado.'); const p = await ins(t, 'produto', { descricao: i.descricao, ncm: i.ncm, barras: i.barras, und: i.und || 'UN', preco: i.preco, ref_original: i.cod_fornecedor, cst: '102', cfop: '5102', ctrl: true, faturar: true, repor: true, desconto: true, situacao: 'ATIVO', criado_por: ctx.usuario.login }); await upd(t, 'entrada_item', i.id, { produto_id: p.id }); await registrar(t, ctx, 'INCLUIR', 'produto', p.id, i.descricao); return { msg: `Produto ${p.id} cadastrado.` }; },
   importar: async (t, ctx, d) => {
-    exige(ctx, 'importar', 'x'); if (!['cliente', 'fornecedor', 'produto', 'receber', 'pagar'].includes(d.ent)) throw new Erro('Não dá para importar nesta tela.'); const e = E(d.ent); const cs = camposDe(e); let k = 0; let alt = 0; const erros = [];
-    for (const [ln, l] of (d.linhas || []).slice(0, 5000).entries()) try {
+    exige(ctx, 'importar', 'x'); if (!['cliente', 'fornecedor', 'produto', 'receber', 'pagar'].includes(d.ent)) throw new Erro('Não dá para importar nesta tela.'); if ((d.linhas || []).length > 50000) throw new Erro('Planilha com mais de 50.000 linhas: divida em partes.'); const e = E(d.ent); const cs = camposDe(e); let k = 0; let alt = 0; const erros = [];
+    for (const [ln, l] of (d.linhas || []).entries()) try {
       const o = {}; for (const c of cs) if (l[c.n] !== undefined && l[c.n] !== '' && !(e.virtual || []).includes(c.n) && c.t !== 'ref') o[c.n] = converter(c, l[c.n]);
       for (const c of cs.filter((x) => x.t === 'ref' && l[x.n])) { const re = E(c.ref); const v = limpo(l[c.n]); let x = await um(t, `select id from "${c.ref}" where ${/^\d+$/.test(v) ? 'id::text=:v or ' : ''}semacento("${re.rotulo}")=semacento(:v)${re.busca.includes('doc') ? " or (doc is not null and regexp_replace(doc,'[^0-9]','','g')=nullif(regexp_replace(:v,'[^0-9]','','g'),''))" : ''} limit 1`, { v }); if (!x && ['marca', 'grupo', 'subgrupo'].includes(c.ref)) x = await ins(t, c.ref, { descricao: v.toUpperCase() }); if (!x) throw new Erro(`${c.l} "${v}" não encontrado`); o[c.n] = x.id; }
       // Contadora (16/12): CFOP, CST/CSOSN e alíquotas do Noturno não vêm; o produto entra para ela revisar

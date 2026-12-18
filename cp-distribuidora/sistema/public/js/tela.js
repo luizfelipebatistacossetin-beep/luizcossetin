@@ -163,6 +163,6 @@ export function textoEntrega(r, subs) {
   const quando = r.entregar_em === hoje() ? 'hoje' + per : r.entregar_em === amanha ? 'amanhã' + per : r.entregar_em ? 'no dia ' + dt(r.entregar_em) + per : 'em breve';
   const its = (subs.itens || []).slice(0, 12).map((i) => `- ${qtd(i.vendido || i.entregar)}x ${i.descricao}`).join('\n');
   const ped = r.venda_id ? `seu pedido nº ${r.venda_id}` : 'seu pedido';
-  const corpo = r.situacao === 'ENTREGUE' ? `${ped} foi entregue. Obrigado pela preferência!` : ['EM ROTA', 'PARCIAL'].includes(r.situacao) ? `${ped} acabou de sair para entrega.` : `${ped} vai ser entregue ${quando}.`;
+  const corpo = r.situacao === 'ENTREGUE' ? `${ped} foi entregue. Obrigado pela preferência!` : `${ped} vai ser entregue ${quando}.`;
   return `Olá, ${r.receptor || 'cliente'}! Aqui é da ${loja}. ${corpo[0].toUpperCase() + corpo.slice(1)}${its && r.situacao !== 'ENTREGUE' ? `\n\n${its}` : ''}${r.endereco ? `\n\nEndereço: ${r.endereco}${r.numero ? ', ' + r.numero : ''}${r.bairro ? ' - ' + r.bairro : ''}` : ''}`;
 }

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { abrirBanco } from '../banco.js';
 import { criarApi } from '../public/core/api.js';
 import { instalar } from '../public/core/instalar.js';
-import { ENT, calcST, precificar } from '../public/core/esquema.js';
+import { ENT, calcST, precificar, creditoValido, somaMeses } from '../public/core/esquema.js';
 import { REL } from '../public/core/relatorios.js';
 import { codigoLiberacao } from '../public/core/base.js';
 
@@ -78,6 +78,29 @@ test('devolução vira crédito e paga outra venda', async () => {
   const sc = await vend('situacao_cliente', { id: cli }); assert.equal(sc.credito, 100); assert.equal(sc.limite, 500); assert.ok(sc.deve >= 0 && sc.vencido >= 0);
   const d2 = await dv(2); await assert.rejects(adm('acao', { ent: 'devolucao', id: d2.id, acao: 'baixar' }), /maior que a vendida/);
   const v2 = await novaVenda(adm, [{ produto_id: P[3], qtde: 1, valor: 80 }], { cliente_id: cli, forma_id: 45 }); await cx('acao', { ent: 'venda', id: v2.id, acao: 'baixar', dados: {} }); assert.equal((await adm('credito', { id: cli })).saldo, 20);
+});
+test('crédito de devolução vence em 2 meses e só o dono usa', async () => {
+  assert.equal(somaMeses('2026-12-31', 2), '2027-02-28');
+  const L = [{ data: '2026-10-01', valor: 100 }, { data: '2026-11-20', valor: 50 }, { data: '2026-11-25', valor: -30 }];
+  assert.deepEqual(creditoValido(L, 2, '2026-12-01'), { saldo: 120, vencido: 0, vence: '2026-12-01' });
+  assert.deepEqual(creditoValido(L, 2, '2026-12-02'), { saldo: 50, vencido: 70, vence: '2027-01-20' });
+  assert.deepEqual(creditoValido(L, 0, '2030-01-01'), { saldo: 120, vencido: 0, vence: null });
+  const sc = await vend('situacao_cliente', { id: cli }); assert.equal(sc.credito_vence, somaMeses(hoje, 2));
+  await db.q("update credito set data='2026-01-10' where cliente_id=$1 and valor>0", [cli]);
+  assert.equal((await adm('credito', { id: cli })).saldo, 0); assert.ok((await adm('relatorio', { id: 'creditos', f: {} })).linhas.some((x) => x.vencido === 20));
+  const paga = async (c) => { const v = await novaVenda(adm, [{ produto_id: P[3], qtde: 1, valor: 80 }], { cliente_id: c, forma_id: 45 }); return cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: { pagamentos: [{ forma_id: 45, valor: 20 }, { forma_id: 1, valor: 60 }] } }); };
+  await assert.rejects(paga(cli), /passou do prazo/);
+  await db.q('update credito set data=$2 where cliente_id=$1', [cli, hoje]);
+  const outro = (await adm('gravar', { ent: 'cliente', reg: { razao: 'Outro cliente', tipo: 'FISICA', situacao: 'ATIVO' } })).id; await assert.rejects(paga(outro), /crédito suficiente/);
+  await paga(cli); assert.equal((await adm('credito', { id: cli })).saldo, 0);
+});
+test('importa todas as contas antigas, mesmo acima de 5 mil linhas', async () => {
+  const id = (await adm('gravar', { ent: 'cliente', reg: { razao: 'Cliente das contas antigas', tipo: 'FISICA', situacao: 'ATIVO' } })).id;
+  const linhas = Array.from({ length: 5200 }, (_, i) => ({ docto: `ANT-${i}`, cliente_id: String(id), emissao: '2015-01-05', vencimento: '2015-02-05', valor: 10 }));
+  assert.match((await adm('importar', { ent: 'receber', linhas })).msg, /^5200 inclu/);
+});
+test('Tucumã não emite nota', async () => {
+  await assert.rejects(tuc('gravar', { ent: 'nfce', reg: { emissao: hoje, nome: 'X' }, subs: { itens: [{ produto_id: P[4], descricao: 'X', qtde: 1, valor: 10 }] } }), /não emite nota/);
 });
 test('orçamento, entrega e nota simulada', async () => {
   const o = await vend('gravar', { ent: 'orcamento', reg: { data: hoje, cliente_id: cli, vendedor_id: vendedor, forma_id: 1, desconto: 0 }, subs: { itens: [{ produto_id: P[4], qtde: 2, valor: 20 }] } });

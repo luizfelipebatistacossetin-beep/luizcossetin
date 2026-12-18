@@ -85,7 +85,7 @@ Ainda sem resposta: 8 a 22. → respondidas em 17/12 (abaixo).
 
 **Feito no sistema em 17/12/2026:** perfis (cancelar venda virou permissão própria: administrador e operador de caixa), Comissão saiu do menu (entrou Liberação de desconto), entrega já vem com o funcionário marcado como entregador, desconto de revenda é uma configuração (Financeiro › "Desconto máximo para cliente de revenda", começa em 5% até o Wender responder a 31), pedido de liberação pelo WhatsApp do dono com código de 6 dígitos gerado no celular (página /liberar.html; a chave fica em Configurações › Liberação de desconto e o número do WhatsApp em Configurações › Financeiro, preenchido no dia da instalação), NFC-e só no computador marcado como caixa (Configurações › Este computador) e etiqueta com os modelos Prateleira e Produto sem código de barras.
 
-### Perguntas para o Wender e para o Bradesco (18/12/2026) – é esta lista que vale
+### Perguntas para o Wender e para o Bradesco (18/12/2026) – 1 a 10 respondidas, menos a 4
 ```
 1. A chave do Noturno vence por volta de 06/01/2027. Vocês vão renovar?
 2. O Windows do servidor é versão de teste e vence por volta de 10/02/2027. Quem vai comprar a licença?
@@ -105,6 +105,24 @@ Para perguntar ao gerente do Bradesco:
 ```
 MDF-e: o Noturno tem, o sistema novo não. Só fazer se a resposta da 3 for sim. Os dados da 11 não entram neste repositório.
 Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
+
+### Respostas do Wender (18/12/2026) – perguntas 1 a 10 da lista acima
+1. **Chave do Noturno:** sim, ainda vão renovar.
+2. **Windows do servidor:** se vencer, a loja compra a licença.
+3. **MDF-e:** não usam → **não fazer.**
+4. Fotos/modelos das impressoras e tamanho da etiqueta: **não respondeu.**
+5. **Tucumã, impressoras:** cupom sim; etiqueta não sabe ainda.
+6. **Tucumã, nota:** não vai emitir nota.
+7. **Contas vencidas antigas:** levar **todas.**
+8. **Desconto de revenda:** só o Wender libera, mas está reavaliando. O **%** não veio → continua 5% até ele decidir.
+9. **Crédito de devolução:** só o cliente dono do crédito usa, prazo máximo de **2 meses.**
+10. **Aviso no WhatsApp quando sai para entrega:** não precisa.
+
+**Feito no sistema em 18/12/2026:** crédito vence em 2 meses (Configurações › Financeiro, dá para mudar), a venda mostra até quando usar e o relatório de crédito separa o que venceu; botão "Avisar cliente" saiu da entrega que já está em rota; loja sem nota não cria nem envia NF-e/NFC-e (Empresa › Emite nota fiscal, Tucumã desligada). A importação de contas a receber já leva todas, sem corte por data.
+
+**Ainda falta do Wender:** fotos/modelos das impressoras e tamanho da etiqueta (4), % de revenda (8), etiqueta em Tucumã (5).
+**Conferir com a contadora:** venda feita em Tucumã sem nota (6).
+**Falta do Bradesco:** 11, 12 e 13.
 
 ### Perguntas que ainda faltam (17/12/2026, substituída pela de cima)
 ```

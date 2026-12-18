@@ -38,8 +38,8 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
   await db.tx(async (t) => {
     passo('Gravando a configuração da loja…');
     const lj = { cep: '68555-545', cidade: 'XINGUARA', uf: 'PA' };
-    await ins(t, 'loja', { fantasia: 'CP XINGUARA', razao: 'CP DISTRIBUIDORA AUTOMOTIVA LTDA', doc: '65.446.458/0001-14', ie: '750933852', cnae: '4530-7/01', crt: '1 - SIMPLES NACIONAL', matriz: true, endereco: 'RUA DOS PIONEIROS', numero: '791', bairro: 'CENTRO', ...lj });
-    await ins(t, 'loja', { fantasia: 'CP TUCUMA', razao: 'CP DISTRIBUIDORA - LOJA TUCUMA (CADASTRO A COMPLETAR)', crt: '1 - SIMPLES NACIONAL', matriz: false, cidade: 'TUCUMA', uf: 'PA' });
+    await ins(t, 'loja', { fantasia: 'CP XINGUARA', razao: 'CP DISTRIBUIDORA AUTOMOTIVA LTDA', doc: '65.446.458/0001-14', ie: '750933852', cnae: '4530-7/01', crt: '1 - SIMPLES NACIONAL', matriz: true, emite_nota: true, endereco: 'RUA DOS PIONEIROS', numero: '791', bairro: 'CENTRO', ...lj });
+    await ins(t, 'loja', { fantasia: 'CP TUCUMA', razao: 'CP DISTRIBUIDORA - LOJA TUCUMA (CADASTRO A COMPLETAR)', crt: '1 - SIMPLES NACIONAL', matriz: false, emite_nota: false, cidade: 'TUCUMA', uf: 'PA' });
     for (const [descricao, admin, ver_custo, desconto_max, permissoes] of PERFIS) await ins(t, 'perfil', { descricao, admin, ver_custo, desconto_max, permissoes });
     await t.q("insert into config(chave,valor) values('perfis',$1::jsonb) on conflict(chave) do update set valor=excluded.valor", [JSON.stringify({ v: VERSAO_PERFIS })]);
     for (const d of ['RECEITA DE VENDAS', 'CUSTO DA MERCADORIA', 'DESPESA ADMINISTRATIVA', 'DESPESA COM PESSOAL', 'IMPOSTOS E TAXAS']) await ins(t, 'classificacao', { descricao: d });

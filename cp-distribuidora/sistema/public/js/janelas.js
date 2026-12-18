@@ -11,7 +11,8 @@ export function faixaCliente(id, aoCarregar) {
   tentar(async () => {
     const d = await api('situacao_cliente', { id }); if (d.nada) return;
     const passou = d.limite > 0 && d.deve > d.limite + 0.004; const livre = d.limite > 0 ? Math.max(0, d.limite - d.deve) : null; const p = [];
-    if (d.credito > 0) p.push(h('div.fc.cred', h('small', 'Crédito do cliente'), h('b', rs(d.credito)), h('span', 'Use a forma CREDITO CF')));
+    if (d.credito > 0) p.push(h('div.fc.cred', h('small', 'Crédito do cliente'), h('b', rs(d.credito)), h('span', d.credito_vence ? `Usar até ${dt(d.credito_vence)}` : 'Use a forma CREDITO CF')));
+    else if (d.credito_vencido > 0) p.push(h('div.fc.ruim', h('small', 'Crédito passou do prazo'), h('b', rs(d.credito_vencido)), h('span', 'Não pode mais ser usado')));
     if (d.vencido > 0) p.push(h('div.fc.ruim', h('small', 'Vencido'), h('b', rs(d.vencido)), h('span', 'Conta atrasada')));
     if (d.deve > 0) p.push(h('div.fc.ruim', h('small', 'Cliente está devendo'), h('b', rs(d.deve)), h('span', 'Em aberto no contas a receber')));
     if (d.limite > 0) p.push(h('div', { class: `fc ${passou ? 'ruim' : 'ok'}` }, h('small', passou ? 'Passou do limite' : 'Limite de crédito'), h('b', passou ? rs(d.deve - d.limite) : rs(d.limite)), h('span', passou ? `Limite ${rs(d.limite)}` : `Livre: ${rs(livre)}`)));

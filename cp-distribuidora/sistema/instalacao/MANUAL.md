@@ -17,7 +17,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Venda a prazo: escolher o cliente; o sistema avisa se passar do limite.
 - Desconto até 5%. Acima disso, chama o administrador.
 - Recebimento (F8): baixar conta de cliente, parcial ou com juros; imprime o recibo.
-- Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta.
+- Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar.
 - NFC-e / NF-e: emitir a partir da venda (quando a emissão estiver ligada).
 - Fechar o caixa no fim do dia.
 
