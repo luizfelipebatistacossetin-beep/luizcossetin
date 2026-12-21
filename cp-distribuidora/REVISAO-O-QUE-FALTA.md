@@ -56,7 +56,7 @@ Pergunta do Luiz: com o que já temos, o sistema funcionaria com **tudo** igual 
   verificar a empresa no Facebook/Meta). Sem isso, dá para fazer só com link/QR, sem envio automático.
 
 ### Equipamentos (para a instalação)
-- [ ] Modelo da **impressora de cupom** (térmica 80 mm?) e da **impressora de etiqueta** (marca/modelo, tamanho da etiqueta).
+- [ ] **Impressora de cupom:** Epson TM-T20X, papel 80 mm (confirmado em 21/12). Falta a **impressora de etiqueta** (marca/modelo, tamanho da etiqueta).
 - [ ] **Balança**: vendem algo por peso? Se não, a balança não entra.
 - [ ] Gaveta de dinheiro ligada na impressora? (F4-Gaveta no Noturno.)
 - [ ] Celulares do estoque: Android? quantos? (o app novo roda no navegador, mas a câmera precisa ser boa para ler código).

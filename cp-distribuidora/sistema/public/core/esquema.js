@@ -396,7 +396,7 @@ export const campoDe = (e, nome) => camposDe(e).find((c) => c.n === nome) || CAM
 export const lerCampos = (l) => l.map(campo);
 
 export const CONFIG_PADRAO = {
-  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 5, credito_meses: 2, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
+  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 10, credito_meses: 2, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
   icms: 19, simples: 10.75, despesa: 18, comissao: 0, lucro: 5, desconto_venda: 5, forma_custo: 'MEDIO',
   bloquear_negativo: true, bloquear_lucro_min: true, vendedor_cadastra_cliente: true, alterar_preco_venda: true, gerar_separacao: true, exigir_conferencia: false, bloquear_limite: true,
   prox_nfe: 379, serie_nfe: 1, prox_nfce: 0, serie_nfce: 1, prox_nfe_teste: 1, prox_nfce_teste: 1,
@@ -410,7 +410,7 @@ export const CONFIG_PADRAO = {
   etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 1, papel: '80mm',
 };
 export const CONFIG_ROTULO = {
-  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda % (confirmar com o Wender)', 'num'], ['credito_meses', 'Crédito de devolução vale por quantos meses (0 = sem prazo)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
+  Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda %', 'num'], ['credito_meses', 'Crédito de devolução vale por quantos meses (0 = sem prazo)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
   'Preço e tributação': [['icms', 'ICMS interno % (usado na ST)', 'num'], ['simples', 'Simples Nacional %', 'num'], ['despesa', 'Despesas fixas %', 'num'], ['comissao', 'Comissão %', 'num'], ['lucro', 'Lucro líquido padrão %', 'num'], ['desconto_venda', 'Desconto já embutido no preço %', 'num'], ['forma_custo', 'Forma de custo', 'sel:MEDIO,ULTIMA ENTRADA']],
   'Regras da loja': [['bloquear_negativo', 'Não deixar o estoque ficar negativo', 'bool'], ['bloquear_lucro_min', 'Bloquear preço menor que o lucro mínimo', 'bool'], ['alterar_preco_venda', 'Pode alterar o preço na venda', 'bool'], ['vendedor_cadastra_cliente', 'Vendedor pode cadastrar cliente', 'bool'], ['gerar_separacao', 'Mandar a venda para a separação ao baixar', 'bool'], ['exigir_conferencia', 'Exigir conferência antes de dar entrada na nota', 'bool']],
   Fiscal: [['serie_nfe', 'Série NF-e', 'num'], ['prox_nfe', 'Próxima NF-e', 'num'], ['serie_nfce', 'Série NFC-e', 'num'], ['prox_nfce', 'Próxima NFC-e (preencher no dia da virada)', 'num'], ['texto_nota', 'Texto da nota e do cupom', 'texto'], ['enviar_ibscbs', 'Mandar IBS/CBS na nota', 'bool'], ['ibs_uf', 'IBS do estado %', 'num'], ['ibs_mun', 'IBS do município %', 'num'], ['cbs', 'CBS %', 'num'],

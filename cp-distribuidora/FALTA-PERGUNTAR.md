@@ -122,7 +122,15 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 
 **Feito em 18/12/2026:** o papel do cupom pode ser escolhido em cada computador (Configurações › Este computador): 80mm na frente, A4 no caixa.
 
-**Ainda falta do Wender:** impressora de etiqueta e tamanho da etiqueta, modelo e largura do papel da Epson (4), se a NFC-e do caixa sai na HP em folha A4 ou na Epson da frente, % de revenda (8), etiqueta em Tucumã (5).
+### Respostas do Wender (21/12/2026)
+- **Impressora de cupom da frente:** Epson TM-T20X (modelo M352A), papel de 80 mm (ele acha que é 80, não mediu; pela foto parece ser).
+- **NFC-e do caixa:** sai na HP, em folha A4.
+- **Desconto de revenda:** 10% por enquanto; acima disso só o Wender libera.
+- **Tucumã:** provavelmente não vai ter impressora de etiqueta.
+
+**Feito no sistema em 21/12/2026:** desconto de revenda começa em 10% (Configurações › Financeiro) e o cupom foi ajustado para caber na área que a Epson imprime (72 mm).
+
+**Ainda falta do Wender:** só a impressora de etiqueta do estoque (foto com o modelo) e o tamanho da etiqueta.
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 

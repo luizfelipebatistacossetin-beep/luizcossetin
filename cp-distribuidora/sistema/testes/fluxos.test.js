@@ -183,7 +183,6 @@ test('respostas do Wender: cancelar, liberação por código, revenda e entregad
   await assert.rejects(vend('gravar', { ent: 'venda', reg: { id: w.id, desconto: +(tot * 0.12).toFixed(2) } }), /Pedir liberação/);
   await vend('gravar', { ent: 'venda', reg: { id: w.id, desconto: +(tot * 0.1).toFixed(2) } });
   await assert.rejects(vend('acao', { ent: 'liberacao', id: lib.id, acao: 'recusar' }), /permissão/);
-  await adm('config_gravar', { valores: { desconto_revenda: 10 } });
   const rev = (await adm('gravar', { ent: 'cliente', reg: { razao: 'Lava jato revenda', tipo: 'JURIDICA', revenda: true, situacao: 'ATIVO' } })).id;
   assert.ok((await novaVenda(vend, it, { cliente_id: rev, desconto: +(tot * 0.08).toFixed(2) })).id);
   await assert.rejects(novaVenda(vend, it, { cliente_id: cli, desconto: +(tot * 0.08).toFixed(2) }), /Pedir liberação/);
