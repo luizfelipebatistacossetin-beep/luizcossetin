@@ -3,7 +3,8 @@
 Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digitado direto no servidor, na hora.
 
 ## Antes (semana da troca)
-1. **Servidor**: Windows ligado 24h. Instalar o Node.js LTS (`winget install OpenJS.NodeJS.LTS`).
+1. **Servidor**: Windows ligado 24h. O Node.js já está instalado no servidor da loja (visto em 21/12/2026).
+   - O Windows do servidor é a versão de **avaliação** (Server 2022 Evaluation) e vencia em cerca de 47 dias, contados de 21/12/2026. Precisa de licença antes disso: vencido, ele desliga sozinho.
 2. **Instalar o sistema** (PowerShell como Administrador, dentro da pasta `instalacao`):
    `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
    - Copia para `C:\SistemaCP`, cria a tarefa **SistemaCP** (liga junto com o Windows), libera a porta 8090 só na rede da loja.
@@ -17,7 +18,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
    - Loja: razão social, CNPJ, IE, endereço, telefone.
    - Fiscal: regime, crédito do Simples (% da contadora), dia do pacote da contadora.
    - Boleto: código da empresa, agência e conta do Bradesco (o gerente passa). Pix: chave da loja.
-5. **Usuários**: criar os 6 com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
+5. **Funcionários e usuários**: cadastrar os funcionários em Pessoal › Funcionário com o **nome igual ao do Noturno** (é por ele que as vendas e contas antigas acham o vendedor). Criar os 6 usuários com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
 6. **IP fixo e https** (a câmera do celular do estoque só abre com https): deixar o IP do servidor fixo e rodar `https.ps1 -Ip <IP>` como Administrador.
    No celular, uma vez: abrir `http://<IP>:8090/certificado.crt`, instalar como certificado de autoridade (CA) e usar sempre `https://<IP>:8443`. Os computadores continuam no endereço de antes.
 7. **Testar com dados de mentira** num dia calmo: uma venda à vista, uma a prazo, uma entrada de nota (XML), um recebimento.
@@ -25,11 +26,13 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 
 ## Dia da troca (melhor fazer à noite ou num sábado à tarde)
 1. **Parar de vender no Noturno** (fechar o caixa normalmente).
-2. **Exportar do Noturno** (só leitura, sem salvar nada): clientes, fornecedores, produtos com estoque e custo, contas a receber e a pagar em aberto. O Noturno exporta em `.xlsx`.
+2. **Exportar do Noturno** (só leitura, sem salvar nada): clientes, fornecedores, produtos com estoque e custo, contas a receber e a pagar em aberto. O Noturno exporta em `.xlsx`. Exportar de novo no dia, também o último bloco do histórico: o que está em `C:\CopiaNoturno` vai só até 16/12/2026.
 3. **Importar no sistema novo**: Sistema › Importar › "Abrir planilha do Noturno (.xlsx)". Ordem: fornecedores → clientes → produtos → a receber → a pagar.
+   - Ler os avisos no fim: quem não está no cadastro entra só com o nome, e nome repetido precisa ser conferido (são poucos). Importar de novo não duplica.
    - Os produtos entram marcados **"tributação a revisar"**: a contadora confere em Relatórios › Fiscal › Revisão da tributação.
-4. **Importar o histórico** (vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa): mesma tela, "Escolher as planilhas do histórico", todas de uma vez. Tem que ser **antes da primeira venda no sistema novo**, para a numeração não bater.
+4. **Importar o histórico** (vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa): mesma tela, "Escolher as planilhas do histórico", todas de uma vez, **junto com a `contas-financeiras.xlsx`** (é ela que dá nome às contas do caixa). Tem que ser **antes da primeira venda no sistema novo**, para a numeração não bater.
    - Entra só para consulta: não muda estoque nem saldo do caixa. Importar o mesmo arquivo de novo não repete.
+   - Contas do caixa: 1, 16, 17 e 18 entram como Caixa, Banco do Brasil, Bradesco e Stone (deduzido dos lançamentos, confirmar com o Wender). As poucas outras entram como "CONTA nn (NOTURNO)": renomear em Financeiro › Conta Patrimônio.
    - Conferir a coluna Resultado e, depois, o total de vendas de um mês com o Noturno. Se a planilha de vendas não tiver a situação, venda cancelada entra como vendida.
    - Planilha sem custo: o lucro das vendas antigas usa o custo de hoje do produto (é estimado).
 5. **Conferir**: total do estoque, total a receber e total a pagar batem com o Noturno? Saldo do caixa e do banco do dia.

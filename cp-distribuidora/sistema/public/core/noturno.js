@@ -19,8 +19,8 @@ export const COLUNAS_NOTURNO = {
     estoque: 'estoque', qtde: 'estoque', saldo: 'estoque', custobase: 'custo_base', custo: 'custo_base', customedio: 'custo_base', precovenda: 'preco', preco: 'preco', vlrvenda: 'preco', precorevenda: 'preco_revenda',
     locacao: 'locacao', unidade: 'und', und: 'und', ncm: 'ncm', cest: 'cest', minimo: 'minimo', estoqueminimo: 'minimo', maximo: 'maximo', peso: 'peso', aplicacao: 'aplicacao', fabricante: 'fabricante',
   },
-  receber: { docto: 'docto', documento: 'docto', ndocto: 'docto', razao: 'cliente_id', cliente: 'cliente_id', idcliente: 'cliente_id', cnpjcpf: 'cliente_id', emissao: 'emissao', vencimento: 'vencimento', valor: 'valor', vlroriginal: 'valor', valororiginal: 'valor', nota: 'nota', notafiscal: 'nota', nossonumero: 'nosso_numero', tipodocto: 'tipo_doc', obs: 'obs' },
-  pagar: { docto: 'docto', documento: 'docto', ndocto: 'docto', razao: 'fornecedor_id', fornecedor: 'fornecedor_id', idfornecedor: 'fornecedor_id', cnpjcpf: 'fornecedor_id', emissao: 'emissao', vencimento: 'vencimento', valor: 'valor', vlroriginal: 'valor', valororiginal: 'valor', nota: 'nota', notafiscal: 'nota', tipodocto: 'tipo_doc', obs: 'obs' },
+  receber: { docto: 'docto', documento: 'docto', ndocto: 'docto', razao: 'cliente_id', cliente: 'cliente_id', idcliente: 'cliente_id', cnpjcpf: 'cliente_id', emissao: 'emissao', vencimento: 'vencimento', valor: 'valor', vlroriginal: 'valor', valororiginal: 'valor', haver: 'haver', vendedor: 'vendedor_id', custoprotesto: 'custo_protesto', nota: 'nota', notafiscal: 'nota', nossonumero: 'nosso_numero', tipodocto: 'tipo_doc', obs: 'obs' },
+  pagar: { docto: 'docto', documento: 'docto', ndocto: 'docto', razao: 'fornecedor_id', fornecedor: 'fornecedor_id', idfornecedor: 'fornecedor_id', cnpjcpf: 'fornecedor_id', emissao: 'emissao', vencimento: 'vencimento', valor: 'valor', vlroriginal: 'valor', valororiginal: 'valor', haver: 'haver', nota: 'nota', notafiscal: 'nota', tipodocto: 'tipo_doc', obs: 'obs' },
 };
 
 // Colunas que o Noturno tem e que NÃO devem vir: a contadora vai revisar a tributação produto por produto

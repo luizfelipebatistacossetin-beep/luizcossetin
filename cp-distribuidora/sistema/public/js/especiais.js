@@ -76,7 +76,7 @@ function xml() {
 // ------------------------------------------------------------ Importar planilha
 function importar() {
   const el = tela('Importar dados'); const ents = ['produto', 'cliente', 'fornecedor', 'receber', 'pagar']; const s = h('select', { onchange: () => limpar() }, ents.map((x) => h('option', { value: x }, ENT[x].t))); const ar = h('textarea.colar', { rows: 6, placeholder: 'Copie no Excel (com a linha de títulos) e cole aqui' }); const r = h('div'); let cab = []; let dados = []; const limpar = () => { r.replaceChildren(); };
-  const campos = () => [{ n: 'id', l: 'Código' }, ...camposDe(ENT[s.value]).filter((c) => c.l.length > 1 && !['foto', 'senha', 'json'].includes(c.t) && !c.ro), ...(s.value === 'produto' ? [{ n: 'estoque', l: 'Estoque', t: 'num' }] : [])].filter((c, i, l) => l.findIndex((x) => x.n === c.n) === i); const nor = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const campos = () => [{ n: 'id', l: 'Código' }, ...camposDe(ENT[s.value]).filter((c) => c.l.length > 1 && !['foto', 'senha', 'json'].includes(c.t) && !c.ro), ...(s.value === 'produto' ? [{ n: 'estoque', l: 'Estoque', t: 'num' }] : ['receber', 'pagar'].includes(s.value) ? [{ n: 'haver', l: 'Haver (já pago)', t: 'dinheiro' }] : [])].filter((c, i, l) => l.findIndex((x) => x.n === c.n) === i); const nor = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const partir = (t) => { const sep = t.includes('\t') ? '\t' : (t.split('\n')[0].match(/;/g) || []).length ? ';' : ','; const l = []; let c = ''; let ln = []; let asp = false; for (let i = 0; i < t.length; i++) { const k = t[i]; if (asp) { if (k === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else asp = false; } else c += k; } else if (k === '"' && !c) asp = true; else if (k === sep) { ln.push(c); c = ''; } else if (k === '\n') { ln.push(c.replace(/\r$/, '')); l.push(ln); ln = []; c = ''; } else c += k; } if (c || ln.length) { ln.push(c); l.push(ln); } return l.filter((x) => x.some((y) => y.trim())); };
   void nor;
   const ler = (pronto) => { const l = pronto || partir(ar.value.replace(/^﻿/, '')); if (l.length < 2) return aviso('Cole a planilha com a linha de títulos.', 'erro'); const cs = campos(); cab = ligarColunas(s.value, l[0], cs); dados = l.slice(1); r.replaceChildren(h('h3.sub', `${dados.length} linha(s). Confira qual coluna é o quê:`), h('div.rolagem', h('table.grade.ed', h('thead', h('tr', l[0].map((t, i) => h('th', h('div', t), (() => { const k = h('select', { 'aria-label': t, onchange: () => { cab[i] = k.value; } }, h('option', { value: '' }, '(ignorar)'), cs.map((c) => h('option', { value: c.n }, c.l))); k.value = cab[i]; return k; })())))), h('tbody', dados.slice(0, 8).map((x) => h('tr', l[0].map((_, i) => h('td', x[i] || ''))))))), bt(`Importar ${dados.length} linha(s)`, 'subir', gravar, 'pri')); return undefined; };
@@ -87,7 +87,7 @@ function importar() {
 // Histórico do Noturno: escolhe todas as planilhas de uma vez e confere antes de gravar
 function historico() {
   const r = h('div'); let arqs = [];
-  const ordem = ['vendas_itens', 'vendas', 'orcamentos', 'devolucoes', 'entregas', 'recebidas', 'pagas', 'compras', 'caixa'];
+  const ordem = ['contas', 'vendas_itens', 'vendas', 'orcamentos', 'devolucoes', 'entregas', 'recebidas', 'pagas', 'compras', 'caixa'];
   const ligar = (a) => { const x = linhasHistorico(a.tipo, a.cols, a.dados); a.linhas = x.linhas; a.fora = x.fora; a.faltam = faltamHistorico(a.tipo, a.cols); };
   const mostrar = () => {
     const ok = arqs.filter((a) => a.tipo && !a.faltam.length && a.linhas.length); 
@@ -101,15 +101,15 @@ function historico() {
     const fila = arqs.filter((a) => a.tipo && !a.faltam.length && a.linhas && a.linhas.length && !a.res);
     if (!(await perguntar(`Importar o histórico de ${fila.length} arquivo(s)? Ele entra só para consulta: não muda o estoque nem o saldo do caixa.`, { sim: 'Importar' }))) return;
     for (const a of fila) {
-      const s = { novos: 0, repetidos: 0, conflitos: 0, sem_lado: 0 }; const ps = partesHistorico(a.linhas);
+      const s = { novos: 0, repetidos: 0, conflitos: 0, sem_lado: 0, sem_vendedor: 0 }; const ps = partesHistorico(a.linhas);
       try { for (const [k, p] of ps.entries()) { a.res = `Gravando ${k + 1} de ${ps.length}…`; mostrar(); const x = await api('historico', { tipo: a.tipo, linhas: p, arquivo: a.nome, fim: k === ps.length - 1 }); for (const c of Object.keys(s)) s[c] += x[c] || 0; }
-        a.res = [`${s.novos} novas`, s.repetidos && `${s.repetidos} já estavam`, s.conflitos && `${s.conflitos} com número já usado no sistema novo`, s.sem_lado && `${s.sem_lado} sem saber se é entrada ou saída`].filter(Boolean).join(', ');
+        a.res = [`${s.novos} novas`, s.repetidos && `${s.repetidos} já estavam`, s.conflitos && `${s.conflitos} com número já usado no sistema novo`, s.sem_lado && `${s.sem_lado} sem saber se é entrada ou saída`, s.sem_vendedor && `${s.sem_vendedor} sem vendedor (cadastre os funcionários e importe este arquivo de novo)`].filter(Boolean).join(', ');
       } catch (e) { a.res = `Parou: ${e.message} Pode importar de novo: o que já entrou não repete.`; }
       mostrar();
     }
     aviso('Importação do histórico terminada. Confira o resultado de cada arquivo.');
   };
-  return h('div', h('h3.sub', 'Histórico do Noturno'), h('p', 'Vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa antigos. Importe antes os clientes, os fornecedores e os produtos, e faça isso antes da primeira venda no sistema novo. Pode escolher todas as planilhas de uma vez.'), h('div.linha', bt('Escolher as planilhas do histórico', 'excel', abrir, 'pri')), r);
+  return h('div', h('h3.sub', 'Histórico do Noturno'), h('p', 'Vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa antigos. Cadastre antes os funcionários e importe os clientes, os fornecedores e os produtos, e faça isso antes da primeira venda no sistema novo. Pode escolher todas as planilhas de uma vez.'), h('div.linha', bt('Escolher as planilhas do histórico', 'excel', abrir, 'pri')), r);
 }
 
 // ------------------------------------------------------------ Fiscal, certificado, registro, configurações

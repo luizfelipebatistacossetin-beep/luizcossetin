@@ -86,3 +86,28 @@ test('histórico: falta de coluna aparece e só o administrador importa', async 
   assert.equal(historicoDoArquivo('clientes.xlsx'), null); assert.equal(historicoDoArquivo('contas-a-pagar.xlsx'), null); assert.deepEqual(faltamHistorico('vendas', colunasHistorico('vendas', ['ID_PEDIDO', 'XX'])), ['Data', 'Total líquido']);
   await assert.rejects(adm('historico', { tipo: 'nada', linhas: [{}] }), /desconhecido/);
 });
+test('planilhas do Noturno como elas vêm de verdade: contas por número, transferência, haver e apelido do vendedor', async () => {
+  const conta = (r, k) => db.q(`select * from "${r}" where docto=$1`, [k]);
+  await adm('gravar', { ent: 'funcionario', reg: { nome: 'Fulano da Silva', vendedor: true, situacao: 'ATIVO' } });
+  // caixa: conta, banco e centro só com número; transferência são duas linhas com o mesmo número
+  const TC = ['ID_CAIXA', 'DATA', 'OCORRENCIA', 'ID_CONTAMOV', 'ID_PATRIMONIOENT', 'ID_PATRIMONIOSAI', 'ID_CENTROCUSTO', 'ID_OPERADOR', 'HISTORICO', 'TIPO', 'SALDO', 'SITUACAO'];
+  const DC = [[7001, '18/09/2024', '17/09/2024', 7, 17, 0, 1, 1, 'pix', 'ENTRADA', 260.6, 'ATIVO'], [7002, '24/09/2024', '20/09/2024', 11, 1, 0, 1, 1, 'transf', 'TRANSFERENCIA', 50, 'ATIVO'], [7002, '24/09/2024', '20/09/2024', 11, 0, 37, 1, 1, 'transf', 'TRANSFERENCIA', 50, 'ATIVO']];
+  await assert.rejects(levar('caixa-2024-06-30_2024-09-27.xlsx', TC, DC), /contas-financeiras/);
+  await levar('contas-financeiras.xlsx', ['ID_CLASSCONTA', 'ID_CONTAMOV', 'DESCRICAO', 'ID_PATRIMONIOENT', 'ID_PATRIMONIOSAI', 'TIPO'], [[1, 7, 'RECEBIMENTO TRANF/PIX', 17, 0, 'ENTRADA'], [6, 11, 'TRANSFERENCIA ENTRE CONTAS', 0, 0, 'TRANSFERENCIA']]);
+  assert.deepEqual([(await levar('caixa-2024-06-30_2024-09-27.xlsx', TC, DC)).novos, (await levar('caixa-2024-06-30_2024-10-27.xlsx', TC, [...DC].reverse())).repetidos], [3, 3]);
+  const cx = await db.q('select c.id, c.operacao, c.valor, p.descricao banco, k.descricao conta from caixa c join patrimonio p on p.id=c.patrimonio_id join conta k on k.id=c.conta_id where abs(c.id) in (7001,7002) order by c.id', []);
+  assert.deepEqual(cx.map((x) => [x.id, x.operacao, Number(x.valor), x.banco]), [[-7002, 'ENTRADA', 50, 'CAIXA'], [7001, 'ENTRADA', 260.6, 'BANCO BRADESCO'], [7002, 'SAIDA', 50, 'CONTA 37 (NOTURNO)']]); assert.equal(cx[1].conta, 'RECEBIMENTO TRANF/PIX');
+  // baixa: pago = saldo + haver; a data é a do pagamento
+  const TR = ['RAZAO', 'DOCTO', 'EMISSAO', 'VENCIMENTO', 'PAGAMENTO', 'DATABAIXA', 'VLRORIGINAL', 'HAVER', 'JUROS', 'VLRSALDO'];
+  await levar('recebidas-2024.xlsx', TR, [['CLIENTE DE TESTE', 'H1', '01/11/2024', '13/12/2024', '18/12/2024', '20/12/2024', 1176.67, 300, 49.02, 876.67], ['CLIENTE DE TESTE', 'H2', '01/11/2024', '15/12/2024', '17/12/2024', '18/12/2024', 100, 0, 5, 105]]);
+  const [a] = await conta('receber', 'H1'); const [b] = await conta('receber', 'H2'); assert.deepEqual([a.valor_pago, a.juros_pago, a.baixado_em], [1176.67, 0, '2024-12-18']); assert.deepEqual([b.valor_pago, b.juros_pago], [105, 5]);
+  // apelido é o vendedor; sem cadastro avisa e deixa importar de novo depois
+  const TO = ['ID_ORCAMENTO', 'DATA', 'APELIDO', 'RAZAO', 'TOTALGERAL', 'TOTALIQUIDO']; const DO = [[8001, '13/09/2024', 'FULANO', 'CLIENTE DE TESTE', 10, 10], [8002, '13/09/2024', 'BELTRANO', 'CLIENTE DE TESTE', 10, 10]];
+  assert.equal((await levar('orcamentos-2024.xlsx', TO, DO)).novos, 2); const semV = async () => (await db.q('select id from orcamento where id in (8001,8002) and vendedor_id is null', [])).map((x) => x.id); assert.deepEqual(await semV(), [8002]);
+  await adm('gravar', { ent: 'funcionario', reg: { nome: 'Beltrano Souza', vendedor: true, situacao: 'ATIVO' } }); await levar('orcamentos-2024.xlsx', TO, DO); assert.deepEqual(await semV(), []);
+  // conta em aberto: o já pago vem junto, quem não tem cadastro entra só com o nome e importar de novo não duplica
+  const L = [{ cliente_id: 'CLIENTE DE TESTE', docto: 'A1', emissao: '2026-12-01', vencimento: '2026-12-30', valor: 100, haver: 30, vendedor_id: 'FULANO DA SILVA' }, { cliente_id: 'NAO CADASTRADO', docto: 'A2', emissao: '2026-12-01', vencimento: '2026-12-30', valor: 40, haver: 0, vendedor_id: 'QUEM' }];
+  const r = await adm('importar', { ent: 'receber', linhas: structuredClone(L) }); assert.equal(r.avisos.length, 2); await adm('importar', { ent: 'receber', linhas: structuredClone(L) }); assert.equal((await conta('receber', 'A2')).length, 1);
+  const [c] = await conta('receber', 'A1'); assert.deepEqual([c.haver, c.situacao, !!c.vendedor_id], [30, 'EM ABERTO', true]); await assert.rejects(adm('importar', { ent: 'receber', linhas: [{ ...L[0], docto: 'A3', haver: 100 }] }), /já foi pago/);
+  const F = () => adm('importar', { ent: 'fornecedor', linhas: [{ razao: 'FORNECEDOR SEM CODIGO', doc: '12.345.678/0001-90' }] }); await F(); await F(); assert.equal((await db.q("select 1 from fornecedor where razao='FORNECEDOR SEM CODIGO'", [])).length, 1);
+});

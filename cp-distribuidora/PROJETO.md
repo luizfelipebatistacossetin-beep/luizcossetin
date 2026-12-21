@@ -443,4 +443,9 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - **Corrigido:** o sistema não voltava depois de cair (o Agendador do Windows não religa nesse caso). Agora o `iniciar.cmd` liga de novo em cerca de 10 s.
 - **Corrigido:** o instalador confere se o sistema abriu mesmo e avisa se a rede do Windows está como Pública.
 - Tela do estoquista em tamanho de celular: separação de um pedido completa. Leitor de código de barras testado com câmera simulada.
-- [ ] Falta: celular de verdade na rede (certificado e câmera), planilhas reais do servidor, reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.
+- **Planilhas reais (21/12):** as 77 planilhas foram importadas em um banco temporário e apagadas do PC no fim. Todas as quantidades e valores bateram com o Noturno (contas, caixa, compras, vendas, orçamentos, entregas, estoque e custo); nas vendas só houve centavos de arredondamento. Tempo total: 51 s.
+- **Corrigido com as planilhas reais:** o caixa não entrava (valor na coluna SALDO, conta, banco e centro só com número, transferência em duas linhas com o mesmo número); o já pago das contas em aberto se perdia; APELIDO nas vendas e orçamentos é o vendedor; o pago das baixas é saldo + haver, na data do pagamento; importar cadastro ou conta de novo duplicava. Virou teste em `testes/virada.test.js`.
+- Cerca de um quarto dos itens vendidos é de produto que não está mais ativo: entra com a descrição, sem ligar ao cadastro.
+- **Servidor da loja:** sobra memória, processador e disco; rede Privada e IP fixo; Node.js instalado; porta 8090 livre. **Atenção:** o Windows é de avaliação e vence por volta de 06/02/2027.
+- Folhas de treinamento por função: `sistema/instalacao/treinamento.html`.
+- [ ] Falta: celular de verdade na rede (certificado e câmera), reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.

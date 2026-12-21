@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Folhas de treinamento – CP Distribuidora</title>
+<style>
+@page{size:A4;margin:13mm 14mm}
+*{box-sizing:border-box}body{margin:0;font:11.5pt/1.42 "Segoe UI",Arial,sans-serif;color:#16181d;background:#fff}
+section{break-after:page;max-width:182mm;margin:0 auto}section:last-child{break-after:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #c8201e;padding-bottom:7px;margin-bottom:10px}
+h1{font-size:23pt;line-height:1.1;margin:0}header span{font-size:9.5pt;color:#555}
+h2{font-size:13pt;margin:13px 0 3px;break-after:avoid}ol,ul{margin:0;padding-left:21px}li{margin:2px 0}
+b{font-weight:650}kbd{font:600 10pt "Segoe UI",Arial;border:1px solid #888;border-radius:4px;padding:0 5px;white-space:nowrap}
+.at{background:#fdf0ef;border:1px solid #efc4c2;border-radius:6px;padding:8px 12px;margin-top:13px;break-inside:avoid}.at h2{margin:0 0 3px}
+.tr{border:1px solid #bbb;border-radius:6px;padding:8px 12px;margin-top:11px;break-inside:avoid}.tr h2{margin:0 0 3px}.tr ul{list-style:"☐  "}
+</style></head><body>
+
+<section><header><h1>Vendedor</h1><span>CP Distribuidora · sistema novo</span></header>
+<h2>Fazer uma venda</h2>
+<ol><li>Aba <b>Vendas</b> › <b>Venda</b> (<kbd>Ctrl+V</kbd>) e clique em <b>Novo</b> (<kbd>Insert</kbd>).</li><li>Escolha o cliente. Sem cadastro, deixe CONSUMIDOR.</li><li>Confira o vendedor e escolha a forma de pagamento.</li><li>Inclua os produtos: código, nome ou código de barras.</li><li><b>Gravar</b> (<kbd>Ctrl+S</kbd>). A venda fica EM ABERTO e aparece para o caixa receber.</li></ol>
+<h2>Fazer um orçamento</h2>
+<ol><li><b>Vendas</b> › <b>Orçamento</b> (<kbd>Ctrl+O</kbd>) › <b>Novo</b>.</li><li>Cliente, produtos e <b>Gravar</b>.</li><li>Cliente aprovou? Clique em <b>Faturar</b>: vira venda, sem digitar de novo.</li></ol>
+<h2>Dar desconto</h2>
+<ul><li>Até <b>5%</b> você mesmo dá.</li><li>Acima de 5%, peça a liberação ao Wender pela própria venda.</li></ul>
+<h2>Cadastrar um cliente</h2>
+<ol><li><b>Vendas</b> › <b>Cliente</b> (<kbd>Ctrl+C</kbd>) › <b>Novo</b>.</li><li>Nome, CPF ou CNPJ, celular e endereço. <b>Gravar</b>.</li></ol>
+<h2>Ver preço e estoque</h2>
+<ul><li><b>Estoque</b> › <b>Produto</b> (<kbd>Ctrl+P</kbd>) e digite o nome ou o código.</li><li>Cliente quer guardar uma peça: <b>Estoque</b> › <b>Reserva</b> (<kbd>Ctrl+R</kbd>).</li></ul>
+<div class="at"><h2>Atenção</h2><ul><li>O vendedor não recebe dinheiro no sistema: quem recebe é o caixa.</li><li>Vendas antigas, do Noturno, aparecem só para consulta.</li></ul></div>
+<div class="tr"><h2>Treino: faça uma vez cada</h2><ul><li>Venda de 2 produtos para CONSUMIDOR</li><li>Orçamento que vira venda</li><li>Cliente novo</li><li>Venda com 3% de desconto</li></ul></div>
+</section>
+
+<section><header><h1>Caixa</h1><span>CP Distribuidora · sistema novo</span></header>
+<h2>Receber uma venda</h2>
+<ol><li><b>Vendas</b> › <b>Frente de Caixa</b> (<kbd>Ctrl+X</kbd>). As vendas em aberto ficam na lista da esquerda.</li><li>Ache a venda pelo número ou pelo nome do cliente (<kbd>F11</kbd>).</li><li>Clique em <b>Baixar</b> (<kbd>End</kbd>).</li><li>Confira a forma e o valor. Pode dividir em mais de uma forma. O troco aparece na tela.</li><li>Confirme e entregue o <b>Cupom</b> ou a <b>NFC-e</b>.</li></ol>
+<h2>Nota fiscal</h2>
+<ul><li>Depois de receber, clique em <b>NFC-e</b>, confira e clique em <b>Enviar</b>.</li><li>Recusou? O motivo aparece na tela. Corrija e envie de novo.</li><li>Sem internet, a NFC-e sai em <b>contingência</b>: imprima e entregue. O sistema envia sozinho depois.</li><li>Cancelar: até <b>30 minutos</b> na NFC-e e <b>24 horas</b> na NF-e.</li></ul>
+<h2>Devolução</h2>
+<ol><li><b>Vendas</b> › <b>Devolução</b> (<kbd>Ctrl+D</kbd>) › <b>Novo</b> e digite o número da venda.</li><li>Marque o que voltou e o motivo. <b>Gravar</b> e depois <b>Baixar</b>.</li><li>O estoque volta sozinho. O crédito do cliente vale <b>2 meses</b>.</li></ol>
+<h2>Tirar ou pôr dinheiro no caixa</h2>
+<ul><li><b>Financeiro</b> › <b>Caixa</b> (<kbd>F2</kbd>) › <b>Novo</b>: escolha ENTRADA ou SAIDA, valor e motivo. <b>Gravar</b>.</li></ul>
+<h2>Fechar o caixa</h2>
+<ol><li><b>Vendas</b> › <b>Fechamento</b>, com a data de hoje.</li><li>Conte a gaveta e compare com o valor da tela. <b>Imprimir</b>.</li></ol>
+<div class="at"><h2>Atenção</h2><ul><li>Conta antiga de cliente (a prazo) quem baixa é o financeiro.</li><li>Não feche o dia com venda EM ABERTO que já foi paga.</li></ul></div>
+<div class="tr"><h2>Treino: faça uma vez cada</h2><ul><li>Venda em dinheiro com troco</li><li>Venda metade Pix, metade cartão</li><li>Uma devolução</li><li>Uma retirada e o fechamento</li></ul></div>
+</section>
+
+<section><header><h1>Estoque</h1><span>CP Distribuidora · sistema novo</span></header>
+<p style="margin:0">No celular, abra o sistema pelo endereço que começa com <b>https</b>. Só assim a câmera lê o código de barras.</p>
+<h2>Separar um pedido</h2>
+<ol><li>Toque em <b>Separar e expedir</b> e escolha o pedido.</li><li>Bipe ou digite a gôndola onde vai deixar.</li><li>Bipe cada produto. A lista mostra o lugar na prateleira e quantos faltam.</li><li>Produto sem código de barras: toque em <b>+1</b>.</li><li>Com tudo separado, <b>Concluir separação</b>.</li></ol>
+<h2>Expedir (entregar o pedido separado)</h2>
+<ol><li>Abra o mesmo pedido e bipe a gôndola.</li><li>Bipe os produtos de novo e toque em <b>Concluir expedição</b>.</li></ol>
+<h2>Conferir mercadoria que chegou</h2>
+<ol><li>Toque em <b>Conferir entrada</b> e escolha a nota.</li><li>Conte e bipe o que chegou. A quantidade da nota não aparece, de propósito.</li><li>Conclua. Quem dá a entrada da nota no estoque é o administrador.</li></ol>
+<h2>Contagem do dia</h2>
+<ul><li>Toque em <b>Contagem do dia</b>: são 10 produtos. Conte na prateleira, digite e toque em <b>OK</b>.</li><li>A diferença corrige o estoque na hora, então conte com calma.</li></ul>
+<h2>Guardar produto na prateleira</h2>
+<ul><li><b>Locar produto</b>: bipe o endereço e depois os produtos daquele lugar.</li></ul>
+<h2>No computador</h2>
+<ul><li>Corrigir quantidade: <b>Estoque</b> › <b>Acerto</b> (<kbd>Ctrl+A</kbd>) › <b>Novo</b> › <b>Gravar</b> › <b>Baixar</b>.</li><li>Etiqueta: <b>Estoque</b> › <b>Etiqueta</b> (<kbd>Ctrl+Alt+T</kbd>).</li><li>Mandar para outra loja: <b>Estoque</b> › <b>Transferência</b> (<kbd>Ctrl+T</kbd>).</li></ul>
+<div class="at"><h2>Atenção</h2><ul><li>Apitou erro: o produto não é daquele pedido. Não force, confira.</li><li>Acerto só vale depois de <b>Baixar</b>.</li></ul></div>
+<div class="tr"><h2>Treino: faça uma vez cada</h2><ul><li>Separar e expedir um pedido</li><li>Conferir uma entrada</li><li>Contar 2 produtos</li><li>Locar 1 produto</li></ul></div>
+</section>
+
+<section><header><h1>Financeiro</h1><span>CP Distribuidora · sistema novo</span></header>
+<h2>Receber conta de cliente</h2>
+<ol><li><b>Financeiro</b> › <b>Recebimento</b> (<kbd>F8</kbd>) e procure o cliente.</li><li>Escolha a conta e clique em <b>Baixar</b>.</li><li>Confira juros e desconto. Se pagou só uma parte, digite o valor pago: o resto continua em aberto.</li><li>Escolha onde o dinheiro entrou (caixa ou banco) e confirme.</li></ol>
+<h2>Pagar uma conta</h2>
+<ol><li><b>Financeiro</b> › <b>Pagamento</b> (<kbd>F7</kbd>).</li><li>Conta nova: <b>Novo</b>, fornecedor, vencimento e valor. <b>Gravar</b>.</li><li>Pagou? <b>Baixar</b> e escolha de onde saiu o dinheiro.</li></ol>
+<h2>Errou a baixa?</h2>
+<ul><li>Abra a conta e clique em <b>Estornar</b>. Ela volta para EM ABERTO.</li></ul>
+<h2>Cobrar quem está atrasado</h2>
+<ul><li><b>Financeiro</b> › <b>Cobrança</b> › <b>Carregar Cobrança</b>: mostra quem deve, quanto e desde quando.</li><li>Anote o que o cliente respondeu e a data combinada.</li></ul>
+<h2>Trocar por parcelas</h2>
+<ul><li>Na conta, <b>Parcelar</b> e digite os dias. Exemplo: 30/60/90.</li></ul>
+<h2>Uma vez por mês</h2>
+<ul><li><b>Sistema</b> › <b>Escrituração Fiscal</b>: gere o pacote (.zip) do mês e mande para a contadora.</li><li><b>Financeiro</b> › <b>Diversos</b> › <b>Receitas x Despesas</b>: confira o mês.</li></ul>
+<div class="at"><h2>Atenção</h2><ul><li>Contas pagas que vieram do Noturno são só para consulta: não dá para estornar.</li><li>O boleto do Bradesco só depois que o banco validar o primeiro arquivo.</li></ul></div>
+<div class="tr"><h2>Treino: faça uma vez cada</h2><ul><li>Receber uma conta inteira</li><li>Receber só uma parte</li><li>Lançar e pagar uma conta</li><li>Estornar uma baixa</li></ul></div>
+</section>
+</body></html>

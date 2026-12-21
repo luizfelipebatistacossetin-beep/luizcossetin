@@ -1,5 +1,7 @@
 # Manual rápido por função
 
+Folhas de uma página para imprimir e treinar: `treinamento.html` (vendedor, caixa, estoque e financeiro).
+
 Os menus, botões e atalhos estão no mesmo lugar do Noturno. A tela inicial é o painel (vendas do dia, contas, estoque baixo).
 Atalhos do Financeiro, iguais ao Noturno: **F2** Caixa, **F3** Recibo, **F7** Pagamento, **F8** Recebimento, **F9** Cheque, **F10** Requisição. Na Frente de Caixa: **F4** gaveta, **F11** localizar, **F12** calculadora. Os botões da barra de baixo mostram a tecla de cada um.
 O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoje?", "clientes com conta vencida".
@@ -13,10 +15,10 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Relatórios: vendas, lucro, financeiro, estoque, compras e fiscal.
 
 ## Operador de caixa
-- **Frente de Caixa**: bipar ou digitar o código, Enter. Fechar a venda, escolher a forma de pagamento, dar troco.
+- **Frente de Caixa**: escolher na lista a venda em aberto (feita pelo vendedor), Baixar, escolher a forma de pagamento, dar troco.
 - Venda a prazo: escolher o cliente; o sistema avisa se passar do limite.
 - Desconto até 5%. Acima disso, chama o administrador.
-- Recebimento (F8): baixar conta de cliente, parcial ou com juros; imprime o recibo.
+- Recebimento (F8): consultar e lançar conta de cliente. Quem dá baixa é o financeiro (auxiliar administrativo).
 - Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar.
 - NFC-e / NF-e: abrir a partir da venda e clicar em **Enviar**. Recusou: o motivo aparece na tela; corrigir e enviar de novo.
 - Sem internet, a NFC-e sai em **contingência**: imprimir e entregar; o sistema envia sozinho depois. A NF-e espera a internet voltar.
@@ -25,7 +27,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 
 ## Vendedor
 - Clientes: cadastrar e consultar (limite, contas em aberto).
-- **Orçamento**: montar, mandar pelo WhatsApp, virar venda. Os pedidos do site também chegam aqui, como orçamento "PEDIDO DO SITE".
+- **Orçamento**: montar, mandar pelo WhatsApp, virar venda.
 - Venda (sem receber), reserva de produto, agenda e telefones.
 - Consultar produto: preço, estoque, local na prateleira.
 
@@ -37,7 +39,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Relatórios de vendas, financeiro, clientes, compras e fiscal.
 
 ## Estoquista
-- Entrada de nota: pelo **XML** do fornecedor (Estoque › XML), confere e dá baixa.
+- Mercadoria que chegou: conferir pelo celular (Conferir entrada). A nota é lançada em Compra › Importar XML e baixada pelo administrador.
 - Acerto, balanço (contagem), transferência entre lojas, endereço na prateleira.
 - Câmera do celular: abrir pelo endereço que começa com **https**.
 - Etiquetas, entrega de mercadoria, Stock Manager (o que comprar).
