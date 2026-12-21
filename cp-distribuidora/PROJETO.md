@@ -438,8 +438,9 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 
 ## Ensaio da instalação (21/12/2026, em um PC da Next Level)
 - Instalação do zero: 19 s. Atualização: 13 s. Volta do backup: 18 s. Versão estragada de propósito: a anterior voltou sozinha em 31 s, com os dados.
-- Importados 1.488 produtos (estoque conferido). Clientes, fornecedores e contas foram inventados: as planilhas reais estão só no servidor da loja. O histórico não foi ensaiado.
+- Importados 1.488 produtos (estoque conferido). Clientes, fornecedores e contas foram inventados: as planilhas reais estão só no servidor da loja. Histórico ensaiado com vendas inventadas: 36.000 itens de 12.000 pedidos em 20 s, sem mexer no estoque; a venda seguinte seguiu a numeração.
 - Venda à vista e a prazo, recebimento, entrada, NFC-e simulada, 40 relatórios, fechamento de caixa e cupom na tela: tudo certo.
 - **Corrigido:** o sistema não voltava depois de cair (o Agendador do Windows não religa nesse caso). Agora o `iniciar.cmd` liga de novo em cerca de 10 s.
 - **Corrigido:** o instalador confere se o sistema abriu mesmo e avisa se a rede do Windows está como Pública.
-- [ ] Falta: celular na rede (câmera), reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.
+- Tela do estoquista em tamanho de celular: separação de um pedido completa. Leitor de código de barras testado com câmera simulada.
+- [ ] Falta: celular de verdade na rede (certificado e câmera), planilhas reais do servidor, reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.
