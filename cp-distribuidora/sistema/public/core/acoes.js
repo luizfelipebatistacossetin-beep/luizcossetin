@@ -15,7 +15,8 @@ export async function exigeNota(t, ctx) {
 
 async function estornarVenda(t, ctx, v) {
   if (await um(t, "select id from devolucao where venda_id=:id and situacao='BAIXADO' limit 1", { id: v.id })) throw new Erro('Esta venda já tem devolução baixada.');
-  if (await um(t, "select id from nota where venda_id=:id and situacao='ENVIADO' limit 1", { id: v.id })) throw new Erro('Esta venda tem nota fiscal enviada. Cancele a nota primeiro.');
+  if (await um(t, "select id from nota where venda_id=:id and situacao in ('ENVIADO','CONTINGENCIA','PROCESSANDO') and not exists (select 1 from nota e where e.chave_ref=nota.chave and e.situacao='ENVIADO') limit 1", { id: v.id })) throw new Erro('Esta venda tem nota fiscal enviada. Cancele a nota primeiro (ou estorne, se passou do prazo).');
+  if (await um(t, "select id from nota where venda_id=:id and situacao='EM ABERTO' and ambiente is not null and numero is not null limit 1", { id: v.id })) throw new Erro('A nota desta venda já tem número na SEFAZ. Abra a nota e clique em Cancelar primeiro.');
   if (await um(t, "select id from receber where venda_id=:id and haver>0 limit 1", { id: v.id })) throw new Erro('Já entrou pagamento nas parcelas desta venda. Estorne o recebimento primeiro.');
   for (const i of await itensDe(t, 'venda_item', v.id)) await mover(t, ctx, { produto_id: i.produto_id, qtde: n(i.qtde), tipo: 'ESTORNO VENDA', doc: v.id, pessoa: v.nome });
   await q(t, "update caixa set situacao='CANCELADO' where origem='VENDA' and doc=:d", { d: String(v.id) });
@@ -36,7 +37,7 @@ export function textoCreditoSN(cfg, doc, itens, modelo = '55') {
 
 async function gerarNota(t, ctx, v, modelo) {
   await exigeNota(t, ctx);
-  const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','ENVIADO') limit 1", { id: v.id, m: modelo });
+  const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','PROCESSANDO','CONTINGENCIA','ENVIADO') limit 1", { id: v.id, m: modelo });
   if (ja) return { abrir: [modelo === '55' ? 'nfe' : 'nfce', ja.id], msg: 'Esta venda já tem nota.' };
   const c = v.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: v.cliente_id }) : {};
   if (modelo === '55' && !v.cliente_id) throw new Erro('A NF-e precisa de um cliente cadastrado. Para consumidor, use a NFC-e.');
@@ -52,7 +53,7 @@ async function gerarNota(t, ctx, v, modelo) {
 const NOTA = {
   async enviar(t, ctx, r) {
     await exigeNota(t, ctx);
-    // Emissão real (SEFAZ) entra quando houver certificado e CSC. Até lá, só simula.
+    // Só simula. Com o certificado no servidor, quem atende este botão é o sefaz/emissor.js.
     const chave = r.modelo === '55' ? 'prox_nfe' : 'prox_nfce';
     const numero = n(ctx.cfg[chave]) || 1;
     const sem = (await q(t, "select coalesce(descricao,'') d from nota_item where pai_id=:id and coalesce(ncm,'')=''", { id: r.id })).length;
@@ -67,6 +68,19 @@ const NOTA = {
     await upd(t, 'nota', r.id, { situacao: 'CANCELADO', obs: `${r.obs || ''}\nCANCELADA: ${d.motivo}` });
     if (r.venda_id) await upd(t, 'venda', r.venda_id, { nota_num: null });
     return { msg: 'Nota cancelada.' };
+  },
+  async corrigir(t, ctx, r, d) { if (String(d.texto || '').trim().length < 15) throw new Erro('A correção precisa ter pelo menos 15 letras (regra da SEFAZ).'); await upd(t, 'nota', r.id, { cce: d.texto }); return { msg: 'Carta de correção simulada (sem valor fiscal).' }; },
+  async consultar() { return { msg: 'Nota simulada: não está na SEFAZ.' }; },
+  // Passou do prazo de cancelar: NF-e de entrada que desfaz a nota (é assim que a loja já faz e a SEFAZ do Pará aceita)
+  async estornar(t, ctx, r) {
+    await exigeNota(t, ctx); if (String(r.finalidade || '')[0] === '4') throw new Erro('Esta nota já é uma devolução.');
+    const ja = await um(t, "select id from nota where chave_ref=:c and situacao not in ('CANCELADO','INUTILIZADO','DENEGADO') limit 1", { c: r.chave }); if (ja) return { abrir: ['nfe', ja.id], msg: 'O estorno desta nota já foi criado.' };
+    const c = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : {}; const volta = (cf) => ({ 5405: '1411', 5403: '1411', 6404: '2411', 6403: '2411', 5102: '1202', 6102: '2202' }[cf] || '1202');
+    const its = await itensDe(t, 'nota_item', r.id); const cfop = volta(its[0] && its[0].cfop);
+    const reg = { modelo: '55', emissao: hoje(), cfop, finalidade: '4 - DEVOLUCAO', natureza: '999-ESTORNO DE NF-E NAO CANCELADA NO PRAZO LEGAL.', chave_ref: r.chave, cliente_id: r.cliente_id, nome: r.nome, doc: r.doc || c.doc, ie: r.ie || c.ie, cep: r.cep || c.cep, endereco: r.endereco || c.endereco, numero_end: r.numero_end || c.numero, complemento: r.complemento || c.complemento, bairro: r.bairro || c.bairro, cidade: r.cidade || c.cidade, uf: r.uf || c.uf, desconto: r.desconto, frete: r.frete, seguro: r.seguro, outros: r.outros, csosn: r.csosn, tipo_frete: 'SEM FRETE', emissao_tipo: 'NORMAL', obs: `ESTORNO DA ${r.modelo === '65' ? 'NFC-E' : 'NF-E'} ${r.numero}`, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login };
+    CALC.nfe(reg, { itens: its }); const nf = await ins(t, 'nota', reg);
+    for (const [k, i] of its.entries()) await ins(t, 'nota_item', { produto_id: i.produto_id, descricao: i.descricao, ncm: i.ncm, cst: i.cst, cfop: volta(i.cfop), qtde: i.qtde, und: i.und, valor: i.valor, total: i.total, item_ref: k + 1, pai_id: nf.id, ordem: k });
+    return { abrir: ['nfe', nf.id], msg: 'NF-e de estorno criada. Confira o cliente e clique em Enviar.' };
   },
   async inutilizar(t, ctx, r) { await upd(t, 'nota', r.id, { situacao: 'INUTILIZADO' }); return { msg: 'Número inutilizado.' }; },
 };

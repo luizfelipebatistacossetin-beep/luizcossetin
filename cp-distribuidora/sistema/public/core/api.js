@@ -232,14 +232,16 @@ async function apagar(t, ctx, d) {
   await registrar(t, ctx, 'APAGAR', d.ent, reg.id, reg[e.rotulo]); return { msg: 'Apagado.' };
 }
 
-async function acao(t, ctx, d) {
+// Confere permissão e situação e trava o registro. Devolve o registro e a função do botão.
+async function prepararAcao(t, ctx, d) {
   const e = E(d.ent); const a = (e.acoes || []).find((x) => x.id === d.acao); const fn = ACOES[d.ent] && ACOES[d.ent][d.acao];
   if (!a || !fn) throw new Erro('Ação não existe.'); exige(ctx, TELA_ACAO[`${d.ent}.${d.acao}`] || d.ent, 'x');
   const { reg } = await lerReg(t, ctx, d.ent, d.id, true); for (const k of Object.keys(reg)) if (k.endsWith('_r')) delete reg[k]; for (const k of e.virtual || []) delete reg[k];
   if (reg.criado_por === HIST && e.mov) throw new Erro(SO_CONSULTA);
   if (a.quando && !a.quando.includes(reg.situacao)) throw new Erro(`Está ${reg.situacao}. Não dá para fazer isso agora.`);
-  const s = await fn(t, ctx, reg, d.dados || {}); await registrar(t, ctx, a.l.toUpperCase(), d.ent, reg.id, s.msg); return s;
+  return { reg, fazer: async () => { const s = await fn(t, ctx, reg, d.dados || {}); await registrar(t, ctx, a.l.toUpperCase(), d.ent, reg.id, s.msg); return s; } };
 }
+const acao = async (t, ctx, d) => (await prepararAcao(t, ctx, d)).fazer();
 
 async function buscarProduto(t, ctx, d) {
   const termo = limpo(d.termo); const p = { l: ctx.loja_id }; let w = "p.situacao='ATIVO'"; let ord = 'p.descricao';
@@ -276,7 +278,7 @@ async function painel(t, ctx) {
   if (o.estoque) { o.minimo = (await rodar(t, ctx, 'minimo', {})).linhas.length; o.zerados = n((await um(t, "select count(*) k from produto p where p.situacao='ATIVO' and coalesce((select qtde from estoque e where e.produto_id=p.id and e.loja_id=:loja),0)<=0", { loja: p.loja })).k); o.ativos = n((await um(t, "select count(*) k from produto where situacao='ATIVO'", {})).k); }
   const ct = (sql) => um(t, `select count(*) k from ${sql}`, { loja: p.loja });
   o.pend = {
-    vendas: n((await ct("venda where situacao='EM ABERTO' and loja_id=:loja")).k), nfce: n((await ct("nota where modelo='65' and situacao='EM ABERTO' and loja_id=:loja")).k), nfe: n((await ct("nota where modelo='55' and situacao='EM ABERTO' and loja_id=:loja")).k),
+    vendas: n((await ct("venda where situacao='EM ABERTO' and loja_id=:loja")).k), nfce: n((await ct("nota where modelo='65' and situacao='EM ABERTO' and loja_id=:loja")).k), notas_fila: n((await ct("nota where situacao in ('CONTINGENCIA','PROCESSANDO') and loja_id=:loja")).k), notas_erro: n((await ct("nota_pendente where situacao='ERRO' and loja_id=:loja")).k), nfe: n((await ct("nota where modelo='55' and situacao='EM ABERTO' and loja_id=:loja")).k),
     entregas: n((await ct("entrega where situacao in ('EM ABERTO','EM ROTA','PARCIAL') and loja_id=:loja")).k), orcamentos: n((await ct("orcamento where situacao='EM ABERTO' and loja_id=:loja")).k), separacao: n((await ct("separacao where situacao not in ('CONCLUIDA','CANCELADA') and loja_id=:loja")).k),
     transf: n((await ct("transferencia where situacao='ENVIADA' and destino_id=:loja")).k), entradas: n((await ct("entrada where situacao='EM ABERTO' and loja_id=:loja")).k),
   };
@@ -427,7 +429,7 @@ const ROTAS = {
   // Pacote do mês para a contadora e Sintegra: notas de saída, de entrada, XMLs guardados e produtos usados
   contabil: async (t, ctx, d) => {
     exige(ctx, 'fiscal', 'v'); const p = { l: ctx.loja_id, de: d.de || hoje().slice(0, 8) + '01', ate: d.ate || hoje() };
-    const saidas = await q(t, "select * from nota where loja_id=:l and emissao between :de and :ate and situacao in ('ENVIADO','CANCELADO') order by modelo, numero", p);
+    const saidas = await q(t, "select * from nota where loja_id=:l and emissao between :de and :ate and situacao in ('ENVIADO','CANCELADO') and coalesce(ambiente,'1')<>'2' order by modelo, numero", p);
     for (const x of saidas) x.itens = await q(t, 'select * from nota_item where pai_id=:id order by ordem', { id: x.id });
     const entradas = await q(t, "select e.*, f.doc, f.ie, f.uf from entrada e left join fornecedor f on f.id=e.fornecedor_id where e.loja_id=:l and e.situacao='BAIXADO' and e.entrada between :de and :ate order by e.entrada, e.id", p);
     for (const x of entradas) x.itens = await q(t, 'select * from entrada_item where pai_id=:id order by ordem', { id: x.id });
@@ -476,7 +478,8 @@ async function receberPedidoSite(t, ctx, d) {
 }
 for (const [k, f] of Object.entries(SEP)) ROTAS['sep_' + k] = async (t, ctx, d) => { exige(ctx, 'estoquista', 'v'); return f(t, ctx, d); };
 
-export function criarApi(db, { previa = false } = {}) {
+// emissor (sefaz/emissor.js): só existe no servidor da loja, com o certificado. Sem ele a nota é simulada.
+export function criarApi(db, { previa = false, emissor = null } = {}) {
   const tentativas = new Map();
   async function abrirSessao(u) {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -500,6 +503,7 @@ export function criarApi(db, { previa = false } = {}) {
     // Site da loja (servidor confere a chave SITE_TOKEN antes de chegar aqui): só cria orçamento
     if (rota === 'pedido_site' && sessao.site === true) return db.tx(async (t) => receberPedidoSite(t, { usuario: { id: 0, login: 'site', nome: 'SITE' }, perfil: { admin: false, permissoes: {} }, loja_id: 1, cfg: await lerConfig(t) }, dados || {}));
     if (!Object.prototype.hasOwnProperty.call(ROTAS, rota)) throw new Erro('Rota não existe.', 404);
+    if (emissor && rota === 'acao' && emissor.faz(dados || {})) return emissor.acao((f) => db.tx(async (t) => { const ctx = await contexto(t, sessao.token, sessao.loja); const { reg, fazer } = await prepararAcao(t, ctx, dados); return f(t, ctx, reg, fazer); }), dados);
     return db.tx(async (t) => ROTAS[rota](t, await contexto(t, sessao.token, sessao.loja), dados || {}));
   };
 }

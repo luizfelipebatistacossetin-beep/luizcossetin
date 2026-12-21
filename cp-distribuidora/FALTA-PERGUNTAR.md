@@ -254,7 +254,7 @@ vendas, compras, transferências e histórico.
 ## Do nosso lado (Next Level)
 - Testar se a chave da ponte do catálogo lê clientes, vendas e financeiro na API do Noturno (só leitura).
 - Ver o sistema Universo por dentro (layout e instalação).
-- Escolher o emissor de NF-e/NFC-e, a hospedagem e o backup diário.
+- Testar a emissão direta na SEFAZ em homologação (emissor próprio, sem serviço pago).
 - Trocar a chave do Supabase que vazou antes de guardar dados de clientes.
 - Abrir no Noturno os módulos que eles usam e ainda não vi (Orçamento, Entrega, Devolução, Comissão, Consignação, Reserva,
   Kit, Cheque, Cotação, Lista de Compra, NFC-e, Etiqueta, Price List, usuários).

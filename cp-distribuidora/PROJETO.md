@@ -408,8 +408,8 @@ Pedido do Luiz: fazer o que dá sem resposta de ninguém. Tudo com teste automá
 - **Pedidos do site:** NÃO vai ser usado (Luiz, 16/12/2026): o site e a prévia servem só para o cliente ver as funções do sistema, não recebem pedido. O código ficou desligado (só liga se puser SUPABASE_URL/SUPABASE_KEY no servidor).
 - **Instalação no servidor da loja:** pasta `sistema/instalacao/`: `instalar.ps1` (liga junto com o Windows, porta só na rede da loja; não mexe no Noturno nem nas pontes), `atualizar.ps1` (faz backup antes), `config-exemplo.cmd`.
 - **Backup:** todo dia 22h, 30 dias guardados, cópia opcional para outro disco/Google Drive. Restaurar: `node scripts/backup.js restaurar <arquivo>`.
-- **Documentos:** `instalacao/ROTEIRO-TROCA.md` (passo a passo da troca), `instalacao/MANUAL.md` (o que cada função faz), `instalacao/EMISSOR-NFE.md` (como escolher o emissor de nota e testar).
-- [ ] Escolher o emissor de NF-e/NFC-e e a loja criar a conta de teste (homologação)
+- **Documentos:** `instalacao/ROTEIRO-TROCA.md` (passo a passo da troca), `instalacao/MANUAL.md` (o que cada função faz), `instalacao/EMISSOR-NFE.md` (como a emissão funciona, instalar e testar).
+- [x] Emissor de NF-e/NFC-e: feito dentro do sistema, sem serviço pago (21/12/2026, ver no fim)
 - [ ] Respostas da contadora às 10 perguntas
 
 ## Catálogo, histórico, https e atualização (18/12/2026)
@@ -424,3 +424,13 @@ Pedido do Luiz. 30 testes automáticos passando.
 - **Respostas do Wender de 18/12:** crédito de devolução vale 2 meses e só para o dono; Tucumã não emite nota; todas as contas antigas vão para o sistema novo; sem aviso de "saiu para entrega". Feito no sistema. Lista em `FALTA-PERGUNTAR.md`.
 - **XML de saídas para a contadora:** no Noturno, Vendas › NFC-e (e também NF-e) › 3.Relatório › período, Situação TODOS, "Enviar XML: SIM" › E-Mail. A tela mostra o zip em `C:\NoturnoSysUtils\Temp`: copiar com a tela aberta e sair **sem enviar**. O mesmo arquivo serve às duas telas, então copiar um antes de gerar o outro. Set a nov/2026 retirado em 18/12: 683 NFC-e e 90 NF-e, mais 17 cancelamentos. Os 23 números que faltam estão "EM ABERTO" no Noturno (20 NFC-e e 3 NF-e, nunca transmitidas).
 - **Impressoras da loja (fotos do Wender, 18/12):** financeiro e caixa têm HP LaserJet M1132 MFP (A4); a frente tem uma Epson de cupom. A NFC-e só sai do computador do caixa, que tem impressora A4: por isso o papel do cupom agora é escolhido por computador e a NFC-e também sai em A4. Falta a impressora de etiqueta.
+
+## Emissão direta na SEFAZ, igual ao Noturno (21/12/2026)
+Pedido do Luiz: sem emissor pago. Fica em `sistema/sefaz/` e só liga com o certificado da loja no servidor; na prévia a nota continua simulada.
+- **Faz:** NF-e e NFC-e com QR Code, cancelamento, carta de correção, inutilização, consulta, estorno (NF-e de devolução) e contingência da NFC-e com reenvio sozinho.
+- **Conferido:** 772 de 773 notas reais refeitas passaram no esquema oficial, com chave e QR Code iguais aos do Noturno. O resto foi testado com uma SEFAZ de mentira. **Nenhuma nota foi enviada para a SEFAZ.**
+- **Cuidado na troca:** o Noturno e o sistema novo não podem emitir na mesma série ao mesmo tempo.
+- [ ] Teste em homologação com o certificado e o CSC da loja
+- [ ] CNPJ e contato da Next Level para o responsável técnico
+- [ ] Contadora: PIS/COFINS 49, CFOP 5403 ou 5405, IBS/CBS 2027, valor aproximado dos tributos
+Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.

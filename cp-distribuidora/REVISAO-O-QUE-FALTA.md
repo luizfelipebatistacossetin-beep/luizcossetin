@@ -35,7 +35,7 @@ Pergunta do Luiz: com o que já temos, o sistema funcionaria com **tudo** igual 
 - [ ] **CSC (token) e ID do CSC da NFC-e** – gerado no portal da SEFAZ-PA (a contadora ou o Noturno sabem).
 - [ ] **Série e último número usado** de NF-e e NFC-e no dia da virada (a numeração tem de continuar, sem pular nem repetir).
 - [ ] Inscrição estadual, CNAE, CRT, endereço fiscal exatos (dá para tirar da configuração do Noturno).
-- [ ] Decisão nossa: **emissor** de NF-e/NFC-e (serviço pronto tipo API de notas, pago por nota/mês, ou biblioteca própria).
+- [x] **Emissor** de NF-e/NFC-e: próprio, direto na SEFAZ (21/12/2026). Falta testar em homologação.
 
 ### Banco / pagamentos
 - [ ] **Boleto**: qual banco, convênio, carteira e layout de remessa/retorno (CNAB 240/400) – o Noturno tem Boleto, Carnê e EDI. Usam hoje?

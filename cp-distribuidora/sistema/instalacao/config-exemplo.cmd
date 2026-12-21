@@ -19,3 +19,18 @@ set CATALOGO_MINUTOS=5
 
 rem IA gr'atis no servidor (Ollama)
 set OLLAMA_MODELO=qwen2.5:3b
+
+rem Nota fiscal direto na SEFAZ (ver instalacao\EMISSOR-NFE.md). Sem certificado, a nota e s'o simulada.
+rem Copiar o .pfx para C:\SistemaCP\certs. A senha quem digita 'e a loja, aqui no servidor. Se tiver %% na senha, escrever dobrado.
+set NFE_CERTIFICADO=
+set "NFE_SENHA="
+rem teste = homologac~ao, sem valor fiscal. producao = vale de verdade.
+set NFE_AMBIENTE=teste
+rem CSC da NFC-e: c'odigo e n'umero (homologac~ao e produc~ao s~ao diferentes)
+set NFCE_CSC=
+set NFCE_CSC_ID=
+rem Respons'avel t'ecnico (Next Level)
+set RESP_CNPJ=
+set RESP_CONTATO=
+set RESP_EMAIL=
+set RESP_FONE=

@@ -33,7 +33,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
    - Planilha sem custo: o lucro das vendas antigas usa o custo de hoje do produto (é estimado).
 5. **Conferir**: total do estoque, total a receber e total a pagar batem com o Noturno? Saldo do caixa e do banco do dia.
 6. **Numeração das notas**: conferir no Noturno o último número de NF-e e NFC-e e colocar o próximo no sistema novo (Configurações: próximo número da NF-e e da NFC-e).
-7. **Certificado A1 e CSC**: a loja instala na tela Fiscal › Certificado (a senha não passa por nós).
+7. **Nota fiscal**: parar de emitir no Noturno, pôr o CSC de produção e `NFE_AMBIENTE=producao` no `config.cmd` (a senha do certificado quem digita é a loja). Antes disso, testar em homologação. Passo a passo em `EMISSOR-NFE.md`.
 8. **Catálogo do site**, só depois dos produtos importados e conferidos:
    - Preencher `CATALOGO_URL` e `CATALOGO_CHAVE` no `C:\SistemaCP\config.cmd` (direto no servidor) e reiniciar a tarefa SistemaCP.
    - Configurações › Catálogo do site › **Conferir**: mostra o que entra, sai e muda, sem enviar nada.

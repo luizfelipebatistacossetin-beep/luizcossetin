@@ -18,7 +18,9 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Desconto até 5%. Acima disso, chama o administrador.
 - Recebimento (F8): baixar conta de cliente, parcial ou com juros; imprime o recibo.
 - Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar.
-- NFC-e / NF-e: emitir a partir da venda (quando a emissão estiver ligada).
+- NFC-e / NF-e: abrir a partir da venda e clicar em **Enviar**. Recusou: o motivo aparece na tela; corrigir e enviar de novo.
+- Sem internet, a NFC-e sai em **contingência**: imprimir e entregar; o sistema envia sozinho depois. A NF-e espera a internet voltar.
+- Cancelar: até 30 minutos na NFC-e e 24 horas na NF-e. Depois disso, **Estornar**.
 - Fechar o caixa no fim do dia.
 
 ## Vendedor

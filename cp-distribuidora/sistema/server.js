@@ -11,6 +11,7 @@ import { criarApi } from './public/core/api.js';
 import { instalar } from './public/core/instalar.js';
 import { agendarBackup } from './backup.js';
 import { criarCatalogo } from './catalogo.js';
+import { criarEmissor, configDoAmbiente } from './sefaz/emissor.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), 'public');
 const porta = +process.env.PORTA || +process.env.PORT || 8090;
@@ -18,7 +19,13 @@ const db = await abrirBanco(process.env.DATABASE_URL, join(raiz, '..', 'dados'))
 const prod = join(raiz, 'dados', 'produtos.json');
 const senha = process.env.ADMIN_SENHA || [...crypto.getRandomValues(new Uint8Array(5))].map((b) => (b % 36).toString(36)).join('') + '7';
 if (await instalar(db, { produtos: existsSync(prod) ? JSON.parse(readFileSync(prod, 'utf8')) : null, senha, previa: process.env.EXEMPLO === '1', passo: console.log }) && !process.env.ADMIN_SENHA) console.log(`Primeiro acesso: usuário admin, senha ${senha} (troque ao entrar)`);
-const chamar = criarApi(db);
+// Nota fiscal direto na SEFAZ (pasta sefaz/). Só liga com NFE_CERTIFICADO no config.cmd; sem ele a nota é só simulada.
+const emissor = criarEmissor(db, configDoAmbiente(process.env)); const chamar = criarApi(db, { emissor });
+if (emissor) { emissor.agendar(); console.log(`Nota fiscal ligada em ${emissor.ambiente === '1' ? 'PRODUÇÃO (com valor fiscal)' : 'TESTE (homologação, sem valor fiscal)'}`); }
+async function rotaNota(rota, sessao) {
+  const eu = await chamar('eu', {}, sessao); if (!eu.perfil.admin) throw Object.assign(new Error('Só o administrador.'), { status: 403, aviso: true });
+  if (!emissor) return { ligado: false }; return rota === 'sefaz_testar' ? emissor.testar() : emissor.estado();
+}
 // Backup diário (pasta backup/ ao lado do sistema; cópia extra em BACKUP_COPIA). BACKUP_HORA=0 desliga.
 if (process.env.BACKUP_HORA !== '0') agendarBackup(db, { pasta: process.env.BACKUP_PASTA || join(raiz, '..', 'backup'), copia: process.env.BACKUP_COPIA || '', hora: +process.env.BACKUP_HORA || 22 });
 
@@ -79,7 +86,7 @@ const atender = async (req, res) => {
       if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) { res.writeHead(405); return res.end(); }
       const token = (/(?:^|;\s*)cp=([0-9a-f]{64})/.exec(req.headers.cookie || '') || [])[1];
       const rota = url.pathname.slice(5); const dados = JSON.parse((await corpo(req)) || '{}'); let r;
-      if (rota.startsWith('catalogo_')) r = await rotaCatalogo(rota, dados, { token, loja: req.headers['x-loja'] }); else if (rota === 'ia_chat' || rota === 'ia_estado') { await chamar('eu', {}, { token, loja: req.headers['x-loja'] }); r = await ia(rota, dados); } else r = await chamar(rota, dados, { token, loja: req.headers['x-loja'] });
+      if (rota === 'sefaz_estado' || rota === 'sefaz_testar') r = await rotaNota(rota, { token, loja: req.headers['x-loja'] }); else if (rota.startsWith('catalogo_')) r = await rotaCatalogo(rota, dados, { token, loja: req.headers['x-loja'] }); else if (rota === 'ia_chat' || rota === 'ia_estado') { await chamar('eu', {}, { token, loja: req.headers['x-loja'] }); r = await ia(rota, dados); } else r = await chamar(rota, dados, { token, loja: req.headers['x-loja'] });
       const cab = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
       if (url.pathname === '/api/login') { cab['Set-Cookie'] = `cp=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=57600${req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`; delete r.token; }
       res.writeHead(200, cab); return res.end(JSON.stringify(r));
