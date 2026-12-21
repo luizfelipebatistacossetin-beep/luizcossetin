@@ -1,11 +1,14 @@
 ﻿# Usado pelo atualizar.ps1 e pelo https.ps1: liga, para e confere só o sistema da CP (pelo número do processo).
 # Não mexe no Noturno nem na PonteCP, que também usam o node.
 function Stop-SistemaCP([string]$Pasta, [switch]$SemTarefa) {
+  # Avisa o iniciar.cmd que é para parar mesmo (senão ele liga de novo)
+  if (Test-Path "$Pasta\logs") { [IO.File]::WriteAllText("$Pasta\logs\parar", '') }
   if (-not $SemTarefa) { Stop-ScheduledTask -TaskName 'SistemaCP' -ErrorAction SilentlyContinue }
   $arq = "$Pasta\logs\servidor.pid"; if (-not (Test-Path $arq)) { return }
   $num = [int](Get-Content $arq -Raw).Trim(); $p = Get-Process -Id $num -ErrorAction SilentlyContinue
   if ($p -and $p.ProcessName -eq 'node') { Stop-Process -Id $num -Force; $p.WaitForExit(10000) | Out-Null }
   Remove-Item $arq -Force
+  Start-Sleep -Seconds 1
 }
 function Start-SistemaCP([string]$Pasta, [switch]$SemTarefa) {
   if ($SemTarefa) { Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$Pasta\instalacao\iniciar.cmd`"" -WorkingDirectory $Pasta -WindowStyle Hidden } else { Start-ScheduledTask -TaskName 'SistemaCP' }

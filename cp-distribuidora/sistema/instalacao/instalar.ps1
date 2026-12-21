@@ -47,11 +47,14 @@ if (-not (Get-NetFirewallRule -DisplayName 'Sistema CP' -ErrorAction SilentlyCon
 }
 
 Start-ScheduledTask -TaskName 'SistemaCP'
-Start-Sleep -Seconds 5
+. "$PSScriptRoot\ligar-parar.ps1"
+if (-not (Test-SistemaCP $Pasta 60)) { Write-Host "Instalou, mas o sistema não abriu. Veja $Pasta\logs\servidor.log." -ForegroundColor Red; exit 1 }
 $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -in 'Dhcp','Manual' -and $_.IPAddress -notlike '169.*' } | Select-Object -First 1).IPAddress
 Write-Host ''
 Write-Host 'Pronto.' -ForegroundColor Green
 Write-Host "Neste servidor:     http://localhost:$Porta"
 Write-Host "Nos outros PCs:     http://${ip}:$Porta"
+$publica = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' }
+if ($publica) { Write-Host "ATENÇÃO: a rede '$($publica[0].Name)' está como Pública no Windows. Assim os outros PCs e celulares NÃO abrem o sistema. Se for a rede da loja, mude para Privada: Configurações > Rede e Internet > propriedades da rede." -ForegroundColor Yellow }
 Write-Host "Backup todo dia às 22h em $Pasta\backup (30 dias). Para copiar também para outro disco, edite BACKUP_COPIA em $Pasta\config.cmd."
 Write-Host "Log do sistema:     $Pasta\logs\servidor.log"

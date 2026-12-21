@@ -7,6 +7,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 2. **Instalar o sistema** (PowerShell como Administrador, dentro da pasta `instalacao`):
    `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`
    - Copia para `C:\SistemaCP`, cria a tarefa **SistemaCP** (liga junto com o Windows), libera a porta 8090 só na rede da loja.
+   - A rede da loja tem que estar como **Privada** no Windows do servidor. Se estiver como Pública, os outros PCs não abrem o sistema (o instalador avisa).
    - Mostra a **senha do primeiro acesso** do usuário `admin`: anotar e trocar no primeiro login.
    - Não mexe no Noturno, nem nas tarefas PonteCP / PonteCPFotos.
 3. **Backup**: já fica ligado (todo dia 22h, guarda 30 dias em `C:\SistemaCP\backup`).
@@ -47,6 +48,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 - Boleto: o gerente do Bradesco valida o primeiro arquivo de remessa antes de usar de verdade.
 
 ## Se algo der errado
+- **O sistema caiu**: ele liga de novo sozinho em cerca de 10 segundos.
 - **Sistema não abre**: no servidor, Agendador de Tarefas › SistemaCP › Executar. O erro aparece em `C:\SistemaCP\logs\servidor.log`.
 - **Voltar um backup** (com o sistema parado): `node scripts\backup.js restaurar backup\backup-cp-AAAA-MM-DD.json.gz`.
 - **Atualizar o sistema**: `powershell -ExecutionPolicy Bypass -File .\atualizar.ps1` na pasta da versão nova. Faz backup, guarda a versão atual em `C:\SistemaCP-anterior` e, se a nova não abrir, volta a anterior com os dados, sozinho. Com PostgreSQL a volta é só do programa; os dados voltam pelo backup.
