@@ -18,24 +18,35 @@ export async function curvaABC(t, p) {
   return { linhas: l, classes, total: r2(total) };
 }
 
-export async function sugestaoCompra(t, p) {
-  const dias = n(p.dias) || 30; const per = n(p.periodo) || 90;
-  const l = await q(t, `select p.id cod, p.descricao, m.descricao marca, coalesce(e.qtde,0) estoque, coalesce(p.minimo,0) minimo, coalesce(p.maximo,0) maximo, coalesce(v.q,0) vendido, p.custo_base custo,
-      (select f.razao from entrada_item ei join entrada en on en.id=ei.pai_id join fornecedor f on f.id=en.fornecedor_id where ei.produto_id=p.id and en.situacao='BAIXADO' order by en.id desc limit 1) fornecedor
-    from produto p left join marca m on m.id=p.marca_id left join (select produto_id, sum(qtde) qtde from estoque where (:loja::int is null or loja_id=:loja) group by 1) e on e.produto_id=p.id
-    left join (select i.produto_id, sum(${qliq}) q from venda_item i join venda v on v.id=i.pai_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.data>=:ini group by 1) v on v.produto_id=p.id
-    where p.situacao='ATIVO' and coalesce(p.repor,true) and (:marca::int is null or p.marca_id=:marca) and (coalesce(v.q,0)>0 or coalesce(e.qtde,0)<coalesce(p.minimo,0))`, { loja: p.loja, marca: p.marca || null, ini: somaDias(hoje(), -per) });
-  const o = [];
+// O que comprar (áudios do Wender, 22/12/2026): cobre 30, 60 ou 90 dias, diz o motivo e o que dá para incluir no mesmo pedido para fechar o frete.
+export async function oQueComprar(t, p) {
+  const dias = n(p.dias) || 30; const H = hoje(); const arg = { loja: p.loja || null, marca: p.marca || null, d30: somaDias(H, -30), d60: somaDias(H, -60), d90: somaDias(H, -90) };
+  const l = await q(t, `with s as (select i.produto_id, sum(case when v.data>=:d30 then ${qliq} else 0 end) v30, sum(case when v.data>=:d60 then ${qliq} else 0 end) v60, sum(case when v.data>=:d90 then ${qliq} else 0 end) v90, min(v.data) prim, max(v.data) ult from venda_item i join venda v on v.id=i.pai_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) group by 1),
+      u as (select distinct on (ei.produto_id) ei.produto_id, ei.valor, en.fornecedor_id, en.entrada from entrada_item ei join entrada en on en.id=ei.pai_id where en.situacao='BAIXADO' order by ei.produto_id, en.entrada desc, en.id desc),
+      e as (select produto_id, sum(qtde) qtde from estoque where (:loja::int is null or loja_id=:loja) group by 1), c as (select i.produto_id, max(k.id) id, max(k.data) data from cotacao_item i join cotacao k on k.id=i.pai_id where k.data>=:d30 and (:loja::int is null or k.loja_id=:loja) group by 1),
+      x as (select produto_id, max(fator) fator from produto_fornecedor group by 1)
+    select p.id cod, p.descricao, p.foto1, p.preco, p.custo_base custo, p.marca_id, m.descricao marca, coalesce(e.qtde,0) estoque, coalesce(p.minimo,0) minimo, coalesce(s.v30,0) v30, coalesce(s.v60,0) v60, coalesce(s.v90,0) vendido, s.prim, s.ult, coalesce(nullif(u.valor,0),p.custo_base) ultimo, u.fornecedor_id, f.razao fornecedor, coalesce(x.fator,1) fator, case when u.entrada is null or c.data>u.entrada then c.id end pedido
+    from produto p left join marca m on m.id=p.marca_id left join s on s.produto_id=p.id left join u on u.produto_id=p.id left join fornecedor f on f.id=u.fornecedor_id left join e on e.produto_id=p.id left join c on c.produto_id=p.id left join x on x.produto_id=p.id
+    where p.situacao='ATIVO' and coalesce(p.repor,true) and (:marca::int is null or p.marca_id=:marca) and (coalesce(s.v90,0)>0 or coalesce(e.qtde,0)<>0 or coalesce(p.minimo,0)>0)`, arg);
+  const outras = new Map(); if (arg.loja) for (const x of await q(t, `select e.produto_id, e.qtde, lj.fantasia, coalesce((select sum(${qliq}) from venda_item i join venda v on v.id=i.pai_id where i.produto_id=e.produto_id and v.loja_id=e.loja_id and v.situacao='BAIXADO' and v.data>=:d90),0) v90 from estoque e join loja lj on lj.id=e.loja_id where e.loja_id<>:loja and e.qtde>0`, { loja: arg.loja, d90: arg.d90 })) { const sobra = Math.floor(n(x.qtde) - (n(x.v90) / 90) * dias); const a = outras.get(x.produto_id); if (sobra > 0 && (!a || sobra > a.sobra)) outras.set(x.produto_id, { sobra, loja: x.fantasia }); }
+  // "vende bem" = os produtos que somam 80% da venda dos 90 dias (classe A)
+  const ord = l.filter((x) => n(x.vendido) > 0).sort((a, b) => b.vendido * n(b.preco) - a.vendido * n(a.preco)); const tot = ord.reduce((s, x) => s + x.vendido * n(x.preco), 0); let ac = 0; for (const x of ord) { x.bem = ac < tot * 0.8; ac += x.vendido * n(x.preco); }
   for (const x of l) {
-    x.media = r2((n(x.vendido) / per) * 30);
-    const alvo = Math.max((n(x.vendido) / per) * dias, n(x.minimo));
-    x.comprar = Math.ceil(alvo - n(x.estoque) - 1e-6);
-    x.dura = n(x.vendido) ? Math.floor(n(x.estoque) / (n(x.vendido) / per)) : null;
-    x.total = r2(x.comprar * n(x.custo));
-    if (x.comprar > 0) o.push(x);
+    const est = Math.max(0, n(x.estoque)); const v = Math.max(0, n(x.vendido)); const per = x.prim ? Math.min(90, Math.max(30, diasEntre(x.prim, H))) : 90; const dia = v / per; const cx = n(x.fator) > 1 ? n(x.fator) : 1;
+    const caixa = (k) => Math.ceil(Math.ceil(k - 1e-6) / cx) * cx; const falta = Math.ceil(Math.max(dia * dias, n(x.minimo)) - est - 1e-6); const o = outras.get(x.cod);
+    x.media = r2(dia * 30); x.dura = dia ? Math.floor(est / dia) : null; const pago = n(x.custo) || n(x.ultimo); x.margem = n(x.preco) > 0 && pago > 0 ? Math.round((1 - pago / n(x.preco)) * 100) : null; x.comprar = 0;
+    if (falta > 0 && x.pedido) { x.sug = 'PEDIDO'; x.comprar = caixa(falta); x.motivo = `Já está no pedido ${x.pedido}`; }
+    else if (falta > 0 && o && o.sobra >= falta) { x.sug = 'TRANSFERIR'; x.comprar = caixa(falta); x.motivo = `Sobram ${o.sobra} em ${o.loja}`; }
+    else if (falta > 0) { x.sug = 'COMPRAR'; x.comprar = caixa(falta); x.motivo = !dia ? 'Abaixo do estoque mínimo' : est <= 0 ? (x.bem ? 'Vende bem e acabou' : 'Acabou') : x.dura <= 15 ? `Acaba em ${x.dura} dia(s)` : dia * dias - est <= 0 ? 'Abaixo do estoque mínimo' : `Só dura ${x.dura} dias`; if (cx > 1) x.motivo += ` · caixa com ${cx}`; }
+    else if (!dia) { x.sug = 'PARADO'; x.motivo = x.ult ? `Sem venda há ${diasEntre(x.ult, H)} dias` : 'Nunca vendeu'; }
+    else if (x.bem && x.dura < dias + 30) { x.sug = 'INCLUIR'; x.comprar = caixa(Math.max(1, dia * (dias + 30) - est)); x.motivo = `Vende bem e dura ${x.dura} dias`; }
+    else { x.sug = 'ESPERAR'; x.motivo = `Ainda tem para ${x.dura} dias`; }
+    x.total = r2(x.comprar * n(x.ultimo));
   }
-  return o.sort((a, b) => (a.dura ?? 1e9) - (b.dura ?? 1e9) || b.vendido - a.vendido);
+  const peso = { COMPRAR: 0, PEDIDO: 1, TRANSFERIR: 2, INCLUIR: 3, ESPERAR: 4, PARADO: 5 };
+  return l.filter((x) => x.sug !== 'PARADO' || n(x.estoque) > 0).sort((a, b) => peso[a.sug] - peso[b.sug] || (a.dura ?? 1e9) - (b.dura ?? 1e9) || b.vendido - a.vendido);
 }
+export const sugestaoCompra = async (t, p) => (await oQueComprar(t, p)).filter((x) => x.sug === 'COMPRAR');
 
 const TITULOS = (ent, pes) => async (t, p) => {
   const l = await q(t, `select r.*, x.razao pessoa from ${ent} r left join ${pes} x on x.id=r.${pes}_id where r.situacao='EM ABERTO' and (:loja::int is null or r.loja_id=:loja) and r.vencimento between :de and :ate order by r.vencimento`, p);

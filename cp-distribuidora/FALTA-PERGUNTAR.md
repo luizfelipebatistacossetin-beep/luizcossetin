@@ -1,5 +1,10 @@
 # O que ainda falta perguntar para o sistema funcionar 100%
 
+## Compra e entrada de nota (22/12/2026)
+- Wender/contadora: tabela de MVA por NCM. Sem ela, nota que não traz a ST vai para o administrador.
+- Wender: o estoquista pode dar entrada sozinho quando tudo bate? (hoje: sim; muda em Configurações › Regras da loja)
+- Wender: no áudio, as marcas do pedido da Vonixx são Vonixx, Vintex, Zacs e Razux? E SGT Tools com SGT Químico? (a última marca foi entendida pelo som)
+
 ## LISTA FINAL (16/12/2026) – é esta que vale
 Junta a lista de 15/12 com as perguntas novas de `LICOES-UNIVERSO.md`, sem repetir.
 

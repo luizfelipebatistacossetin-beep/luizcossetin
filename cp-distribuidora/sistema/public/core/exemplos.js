@@ -20,7 +20,7 @@ export async function gerarExemplos(t, ctx) {
   for (let i = 1; i <= 28; i++) { const j = i % 3 === 0; cli.push({ id: c0 + i - 1, razao: `CLIENTE EXEMPLO ${String(i).padStart(2, '0')}${j ? ' LTDA' : ''}`, fantasia: j ? `LAVA JATO EXEMPLO ${i}` : null, tipo: j ? 'JURIDICA' : 'FISICA', endereco: 'RUA EXEMPLO', numero: String(i * 10), bairro: de(['CENTRO', 'JARDIM AMERICA', 'SETOR ITAMARATY', 'TANAKA']), cidade: de(cid), uf: 'PA', limite: j ? 3000 : 800, segmento_id: ent(1, 6), revenda: i % 9 === 0, nascimento: `19${ent(65, 99)}-${String(ent(1, 12)).padStart(2, '0')}-${String(ent(1, 28)).padStart(2, '0')}`, situacao: 'ATIVO', obs: 'CADASTRO DE EXEMPLO', exemplo: true, criado_por: 'exemplo' }); }
   await lote(t, 'cliente', { id: 'int', razao: 'text', fantasia: 'text', tipo: 'text', endereco: 'text', numero: 'text', bairro: 'text', cidade: 'text', uf: 'text', limite: 'numeric', segmento_id: 'int', revenda: 'boolean', nascimento: 'date', situacao: 'text', obs: 'text', exemplo: 'boolean', criado_por: 'text' }, cli);
 
-  const prods = await q(t, "select id,descricao,und,preco,(select qtde from estoque e where e.produto_id=produto.id and e.loja_id=1) est from produto where preco>0 and preco<900 and situacao='ATIVO' order by md5(id::text) limit 260", {});
+  const prods = await q(t, "select id,descricao,und,preco,(select coalesce(junto,descricao) from marca m where m.id=produto.marca_id) grupo,(select qtde from estoque e where e.produto_id=produto.id and e.loja_id=1) est from produto where preco>0 and preco<900 and situacao='ATIVO' order by md5(id::text) limit 260", {});
   if (!prods.length) return;
   const temEst = prods.filter((p) => n(p.est) >= 12); const sorteiaProd = (l = prods) => l[Math.floor(l.length * rnd() ** 2.4)]; // poucos vendem muito, como na vida real
   const formas = {}; for (const f of await q(t, 'select * from forma', {})) formas[f.id] = f;
@@ -47,9 +47,14 @@ export async function gerarExemplos(t, ctx) {
   await lote(t, 'caixa', { loja_id: 'int', exemplo: 'boolean', criado_por: 'text', data: 'date', hora: 'text', operacao: 'text', valor: 'numeric', patrimonio_id: 'int', conta_id: 'int', forma_id: 'int', origem: 'text', doc: 'text', historico: 'text', operador: 'text', situacao: 'text' }, caixa);
   await lote(t, 'receber', { loja_id: 'int', exemplo: 'boolean', criado_por: 'text', cliente_id: 'int', venda_id: 'int', emissao: 'date', vencimento: 'date', docto: 'text', tipo_doc: 'text', valor: 'numeric', haver: 'numeric', valor_pago: 'numeric', forma_id: 'int', conta_id: 'int', patrimonio_id: 'int', vendedor_id: 'int', situacao: 'text', baixado_em: 'date' }, receber);
 
+  // Última compra inventada (preço = 52% a 66% da venda), para a tela O que comprar ter preço e margem. Um fornecedor por grupo de marcas.
+  const grupos = new Map(); for (const p of prods) grupos.set(p.grupo, [...(grupos.get(p.grupo) || []), p]); const maiores = [...grupos.values()].sort((a, b) => b.length - a.length); const comprou = [...maiores.slice(0, 4), maiores.slice(4).flat()];
   for (let i = 1; i <= 5; i++) {
     const f = await ins(t, 'fornecedor', { razao: `FORNECEDOR EXEMPLO ${i}`, cidade: 'GOIANIA', uf: 'GO', prazo: 7, situacao: 'ATIVO', exemplo: true });
     for (let k = 0; k < 3; k++) await ins(t, 'pagar', { ...B, fornecedor_id: f.id, emissao: somaDias(h, -ent(5, 30)), vencimento: somaDias(h, [-4, 0, 6, 12, 18, 25, 33][ent(0, 6)]), docto: `EX-${i}${k}`, nota: `${1000 + i * 10 + k}`, tipo_doc: 'BOLETO', valor: ent(300, 4200), haver: 0, conta_id: 5, situacao: 'EM ABERTO' });
+    const lst = comprou[i - 1]; if (!lst || !lst.length) continue; const its = lst.map((p) => ({ produto_id: p.id, descricao: p.descricao, qtde: 12, valor: r2(n(p.preco) * (0.52 + rnd() * 0.14)) })); const tot = r2(its.reduce((s, x) => s + x.qtde * x.valor, 0));
+    const e = await ins(t, 'entrada', { ...B, fornecedor_id: f.id, nome: f.razao, docto: `EX-${i}`, emissao: somaDias(h, -100), entrada: somaDias(h, -100), total_produto: tot, total_nota: tot, origem: 'EXEMPLO', situacao: 'BAIXADO' });
+    await lote(t, 'entrada_item', { pai_id: 'int', ordem: 'int', produto_id: 'int', descricao: 'text', qtde: 'numeric', valor: 'numeric', custo: 'numeric' }, its.map((x, k) => ({ ...x, pai_id: e.id, ordem: k, custo: x.valor })));
   }
   const ult = vendas.filter((v) => v.situacao === 'BAIXADO').slice(-9);
   for (const v of ult.slice(0, 4)) { const x = await ins(t, 'nota', { ...B, modelo: '65', serie: 1, emissao: h, cfop: '5102', nome: v.nome, cliente_id: v.cliente_id, forma_id: v.forma_id, venda_id: v.id, desconto: v.desconto, total_produto: v.total_bruto, total_nota: v.total_liquido, situacao: 'EM ABERTO' }); let o = 0; for (const i of itens.filter((y) => y.pai_id === v.id)) await ins(t, 'nota_item', { pai_id: x.id, ordem: o++, produto_id: i.produto_id, descricao: i.descricao, cst: '102', cfop: '5102', qtde: i.qtde, und: i.und, valor: i.valor, total: i.total }); }
@@ -69,6 +74,7 @@ export async function limparExemplos(t) {
   await t.q(`delete from receber where exemplo or venda_id in (${ids})`, []); await t.q(`delete from cheque where venda_id in (${ids})`, []); await t.q('delete from pagar where exemplo', []);
   for (const [a, b] of [['nota', 'nota_item'], ['entrega', 'entrega_item']]) { await t.q(`delete from ${b} where pai_id in (select id from ${a} where exemplo or venda_id in (${ids}))`, []); await t.q(`delete from ${a} where exemplo or venda_id in (${ids})`, []); }
   for (const a of ['orcamento', 'venda']) { await t.q(`delete from ${a}_item where pai_id in (select id from ${a} where exemplo)`, []); await t.q(`delete from ${a} where exemplo`, []); }
+  await t.q('delete from entrada_item where pai_id in (select id from entrada where exemplo)', []); await t.q('delete from entrada where exemplo', []);
   await t.q('delete from agenda where exemplo', []); await t.q("delete from credito where cliente_id in (select id from cliente where exemplo)", []);
   await t.q('update usuario set funcionario_id=null where funcionario_id in (select id from funcionario where exemplo)', []);
   // cadastros de exemplo só saem se ninguém usou em um lançamento de verdade

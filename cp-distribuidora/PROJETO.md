@@ -450,3 +450,8 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - **Servidor da loja:** sobra memória, processador e disco; rede Privada e IP fixo; Node.js instalado; porta 8090 livre. **Atenção:** o Windows é de avaliação e vence por volta de 06/02/2027.
 - Folhas de treinamento por função: `sistema/instalacao/treinamento.html`.
 - [ ] Falta: celular de verdade na rede (certificado e câmera), reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.
+
+## Compra e entrada de nota (22/12/2026, pedidos do Wender)
+- **Entrada pelo estoquista** (`core/nota.js`, tela no `estoquista.js`): XML › ligar produto (sugere parecidos e lembra na próxima) › unidades por caixa › contagem às cegas › concluir. Substitui as 3 planilhas: ST, frete, custo e preço saem de `CALC.entrada`. Fica para o administrador, com o motivo, se a contagem não bater, o NCM não tiver MVA (e a nota não trouxer ST) ou o preço mudar mais de 30%.
+- **O que comprar** (`oQueComprar` em `core/relatorios.js`): 30/60/90 dias, motivo, transferência entre lojas, caixa fechada e pedido por fornecedor. O Wender compra de um fornecedor só, com várias marcas: campo `junto` no Cadastro de Marca.
+- Baixar a nota sozinho da SEFAZ depende do certificado digital da loja: não foi feito.

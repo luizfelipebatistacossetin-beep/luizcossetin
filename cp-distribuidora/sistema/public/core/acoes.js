@@ -407,15 +407,16 @@ export const ACOES = {
         await mover(t, ctx, { produto_id: p.id, qtde: n(i.qtde), tipo: 'ENTRADA', doc: r.id, pessoa: r.nome, custo: i.custo, valor: i.valor });
         await upd(t, 'produto', p.id, { custo_inicial: i.valor, custo_frete: i.frete, custo_entrada: i.custo, custo_base: medio, lucro: i.lucro, preco: n(i.preco) > 0 && !p.fixo ? i.preco : p.preco, ncm: p.ncm || i.ncm, barras: p.barras || i.barras });
         if (i.lote || i.validade) await ins(t, 'lote', { produto_id: p.id, loja_id: ctx.loja_id, lote: i.lote, validade: i.validade, qtde: i.qtde, entrada_id: r.id });
-        if (i.cod_fornecedor) await q(t, 'insert into produto_fornecedor(fornecedor_id,codigo,produto_id) values(:f,:c,:p) on conflict(fornecedor_id,codigo) do update set produto_id=excluded.produto_id', { f: r.fornecedor_id, c: i.cod_fornecedor, p: p.id });
+        if (i.cod_fornecedor) await q(t, 'insert into produto_fornecedor(fornecedor_id,codigo,produto_id,fator) values(:f,:c,:p,:x) on conflict(fornecedor_id,codigo) do update set produto_id=excluded.produto_id, fator=excluded.fator', { f: r.fornecedor_id, c: i.cod_fornecedor, p: p.id, x: n(i.fator) || 1 });
       }
       let parc = 0;
       if (r.gera_pagar !== false && n(r.total_nota) > 0) {
-        const dias = lerDias(r.parcelas); const partes = dividir(r.total_nota, dias.length); parc = dias.length;
+        const dias = lerDias(r.parcelas); const xml = n(r.total_xml); // o valor da nota manda: o preço por unidade é arredondado
+        const partes = dividir(xml && Math.abs(xml - n(r.total_nota)) <= Math.max(1, xml * 0.005) ? xml : r.total_nota, dias.length); parc = dias.length;
         const conta_id = await contaId(t, 'MERCADORIA P/ REVENDA', 'SAIDA');
         for (const [k, d] of dias.entries()) await ins(t, 'pagar', { fornecedor_id: r.fornecedor_id, entrada_id: r.id, emissao: r.emissao || hoje(), vencimento: somaDias(r.emissao || hoje(), d), docto: `${r.docto}-${k + 1}/${dias.length}`, nota: r.docto, tipo_doc: 'BOLETO', valor: partes[k], haver: 0, conta_id, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
       }
-      await upd(t, 'entrada', r.id, { situacao: 'BAIXADO' });
+      await upd(t, 'entrada', r.id, { situacao: 'BAIXADO', pendencia: null });
       return { msg: `Entrada feita. Estoque, custo e preço atualizados${parc ? ` e ${parc} conta(s) a pagar criada(s)` : ''}.` };
     },
     async estornar(t, ctx, r) {

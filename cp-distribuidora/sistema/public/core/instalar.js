@@ -23,7 +23,7 @@ const perm = (s) => Object.fromEntries(s.trim().split(/\s+/).map((x) => x.split(
 // Respostas do Wender (17/12/2026): cancelar venda = administrador e caixa; estoque = estoquista; baixa de conta = financeiro (auxiliar administrativo).
 const PERFIS = [
   ['ADMINISTRADOR', true, true, 100, {}],
-  ['ESTOQUISTA', false, false, 0, perm('estoquista:v produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
+  ['ESTOQUISTA', false, false, 0, perm('estoquista:v nota:vx produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
   ['VENDEDOR', false, false, 10, perm('cliente:vg orcamento:vgx venda:vg entrega:v produto:v kit:v reserva:vgx agenda:vgx telefone:vgx etiqueta:v estoquista:v liberacao:x')],
   ['AUXILIAR ADMINISTRATIVO', false, true, 10, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx boleto_banco:vx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
   ['OPERADOR DE CAIXA', false, false, 10, perm('frente:vx cancelar_venda:x liberacao:x venda:vg cliente:vg orcamento:v entrega:vgx devolucao:vgx nfe:vgx nfce:vgx produto:v caixa:vgx cheque:vg receber:vg recibo:vgx requisicao:vg agenda:vgx telefone:vgx rel_vendas:v')],
@@ -61,6 +61,7 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
       passo('Carregando os produtos do Noturno…');
       const j = JSON.stringify(produtos.itens.map(([id, nome, cat, marca, preco, est, foto]) => ({ id, nome, grupo: GRUPO[cat] || 'DIVERSOS', marca, preco, est, foto: foto ? produtos.fotos + foto : null })));
       await t.q("insert into marca(descricao) select distinct marca from jsonb_to_recordset($1::jsonb) x(marca text) where coalesce(marca,'')<>'' order by 1", [j]);
+      await t.q(JUNTO, []);
       await t.q('insert into grupo(descricao) select distinct grupo from jsonb_to_recordset($1::jsonb) x(grupo text) order by 1', [j]);
       await t.q("insert into produto(id,descricao,grupo_id,marca_id,preco,foto1,und,qtde_und,ctrl,faturar,repor,desconto,no_site,situacao,criado_por,cst,cfop,origem,conversao) select x.id,x.nome,g.id,m.id,x.preco,x.foto,'UN',1,true,true,true,true,true,'ATIVO','noturno','102','5102','0 - NACIONAL',1 from jsonb_to_recordset($1::jsonb) x(id int,nome text,grupo text,marca text,preco numeric,foto text) left join marca m on m.descricao=x.marca left join grupo g on g.descricao=x.grupo", [j]);
       await t.q('insert into estoque(produto_id,loja_id,qtde) select x.id,1,x.est from jsonb_to_recordset($1::jsonb) x(id int,est numeric)', [j]);
@@ -74,7 +75,9 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
 }
 
 // Bancos criados antes de 16/12/2026 tinham GERENTE/CAIXA/FINANCEIRO: passa para os 6 perfis do Noturno.
-const VERSAO_PERFIS = 3;
+const VERSAO_PERFIS = 4;
+// Marcas do mesmo fornecedor, ditas pelo Wender no áudio de 22/12/2026: vão no mesmo pedido de compra. A loja muda no Cadastro de Marca.
+const JUNTO = "update marca set junto=case when descricao like 'SGT%' then 'SGT' else 'VONIXX' end where junto is null and descricao in ('VONIXX','VINTEX','ZACS','RAZUX','SGT TOOLS','SGT QUIMICO')";
 // Prévia no navegador (dados inventados, entra sem senha): senha só para mostrar a liberação de desconto. Na loja nunca vale.
 const SENHA_PREVIA = '1234';
 async function atualizarPerfis(db, previa, soTela) {
@@ -87,6 +90,8 @@ async function atualizarPerfis(db, previa, soTela) {
     await db.q('update perfil set desconto_max=10 where desconto_max=5 and not coalesce(admin,false)', []);
     for (const x of ['venda', 'orcamento']) await db.q(`update ${x} set desconto_pct=round(desconto*100/total_bruto,2) where desconto_pct is null and desconto>0 and total_bruto>0`, []);
   }
+  // 4 (22/12/2026): o estoquista dá entrada na nota; marcas que compram junto
+  if (Number((v && v.valor.v) || 0) < 4) await db.q(JUNTO, []);
   if (soTela) await db.q('update usuario set senha=$1 where login=$2', [await hashSenha(SENHA_PREVIA), 'admin']);
   if (!antigo) {
     for (const [i, [, , , , permissoes]] of PERFIS.entries()) if (i > 0) await db.q('update perfil set permissoes=$2 where id=$1 and descricao=$3', [i + 1, JSON.stringify(permissoes), PERFIS[i][0]]);

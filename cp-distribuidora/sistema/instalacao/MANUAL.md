@@ -40,11 +40,18 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Escrituração Fiscal: **Gerar o pacote (.zip)** do mês para a contadora (notas, compras, CFOP, ST, inventário, XMLs e Sintegra).
 - Relatórios de vendas, financeiro, clientes, compras e fiscal.
 
+## O que comprar (Compra › O que comprar)
+- Escolha 30, 60 ou 90 dias. A tela mostra o que vendeu, quanto dura o estoque, o último preço pago, a margem e o motivo de cada sugestão.
+- Escolha a marca: as do mesmo fornecedor vêm juntas. Tire no **×** ou use **Incluir outra marca**.
+- **Pode incluir**: vende bem e vai faltar logo depois do prazo. Serve para completar o pedido e o frete.
+- **Montar pedido** cria um pedido em Compra › Cotação, com a quantidade e o último preço. O produto fica como **Já pedido** até a nota entrar.
+- As marcas que vão no mesmo pedido são ligadas no Cadastro de Marca, campo **Compra junto** (mesmo nome = mesmo pedido).
+
 ## Estoquista
-- Mercadoria que chegou: conferir pelo celular (Conferir entrada). A nota é lançada em Compra › Importar XML e baixada pelo administrador.
+- Mercadoria que chegou: **Dar entrada na nota** (no celular ou em Compra › Dar entrada na nota). Abre o XML, liga os produtos novos, conta e conclui. ST, frete, custo e preço saem sozinhos. Se a contagem não bater, o NCM não estiver na tabela de ST ou o preço mudar mais de 30%, a nota fica em Compra › Entrada para o administrador, com o motivo escrito. Os limites ficam em Configurações › Regras da loja.
 - Acerto, balanço (contagem), transferência entre lojas, endereço na prateleira.
 - Câmera do celular: abrir pelo endereço que começa com **https**.
-- Etiquetas, entrega de mercadoria, Stock Manager (o que comprar).
+- Etiquetas, entrega de mercadoria, Stock Manager (andamento da separação).
 
 ## Gerente de RH
 - Funcionários, departamentos, conta corrente do funcionário, uniformes, feriados e recibos.
