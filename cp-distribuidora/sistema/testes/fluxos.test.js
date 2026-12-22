@@ -24,6 +24,7 @@ let cli; let forn; let vendedor;
 test('carga inicial', async () => {
   assert.equal((await adm('listar', { ent: 'produto' })).total, 1340);
   assert.equal((await adm('listar', { ent: 'forma' })).total, 58);
+  assert.deepEqual((await db.q("select id from forma where descricao like '%BANCO DO BRASIL%' and visivel", [])), []); assert.equal((await db.q("select id from patrimonio where descricao='BANCO DO BRASIL - INATIVO'", [])).length, 1);
   assert.ok((await adm('painel', {})).v.mes > 0);
   vendedor = (await adm('ref', { ent: 'funcionario', termo: 'vendedor' })).linhas[0].id;
 });

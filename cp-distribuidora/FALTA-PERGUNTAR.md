@@ -139,7 +139,9 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 
 **Feito no sistema em 22/12/2026:** a etiqueta já sai nesse tamanho, duas por linha, com código, nome, preço e barras (Configurações › Impressão muda as medidas). Lida na tela na resolução da Elgin; falta testar na impressora.
 
-**Ainda falta do Wender:** se o Banco do Brasil ainda é usado.
+- **Banco do Brasil:** a loja não usa mais. Saiu das formas da venda; a conta ficou como "INATIVO", só para o histórico.
+
+**Do Wender não falta mais nenhuma resposta.**
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 

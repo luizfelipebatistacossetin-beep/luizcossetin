@@ -65,7 +65,7 @@ export function partesHistorico(linhas, tam = 800) {
 }
 
 // Contas patrimônio do Noturno da CP, deduzidas dos lançamentos (dinheiro na 1, boletos na 17, Stone na 18, Banco do Brasil na 16). As outras entram como "CONTA nn (NOTURNO)" e podem ser renomeadas no cadastro.
-const BANCOS = { 1: 'CAIXA', 16: 'BANCO DO BRASIL', 17: 'BANCO BRADESCO', 18: 'BANCO STONE' };
+const BANCOS = { 1: 'CAIXA', 16: 'BANCO DO BRASIL - INATIVO', 17: 'BANCO BRADESCO', 18: 'BANCO STONE' };
 const SITUACAO = { vendas: 'BAIXADO', vendas_itens: 'BAIXADO', compras: 'BAIXADO', devolucoes: 'BAIXADO', entregas: 'ENTREGUE', orcamentos: 'HISTORICO', caixa: 'ATIVO', recebidas: 'BAIXADO', pagas: 'BAIXADO' };
 const sitDe = (tipo, s) => { const x = nor(s); if (!x) return SITUACAO[tipo]; if (/cancel|estorn/.test(x)) return 'CANCELADO'; if (tipo === 'orcamentos') return /fatur|baix|fech/.test(x) ? 'FATURADO' : 'HISTORICO'; return /abert|pend|rota/.test(x) ? 'HISTORICO' : SITUACAO[tipo]; };
 
