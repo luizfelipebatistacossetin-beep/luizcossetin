@@ -407,7 +407,7 @@ export const CONFIG_PADRAO = {
   boleto_codigo_empresa: '', boleto_agencia: '', boleto_conta: '', boleto_conta_dv: '', boleto_protesto: 10, prox_remessa: 1, prox_nosso_numero: 1,
   pix_chave: '', pix_nome: 'CP DISTRIBUIDORA', pix_cidade: 'XINGUARA',
   regime_ibscbs: 'SIMPLES (IBS/CBS NO DAS)', credito_sn: 0, texto_credito_sn: true, contabil_dia: 10,
-  etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 1, papel: '80mm',
+  etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 2, etiqueta_vao: 3, etiqueta_margem: 2, papel: '80mm',
 };
 export const CONFIG_ROTULO = {
   Financeiro: [['multa', 'Multa por atraso %', 'num'], ['juros', 'Juros ao mês %', 'num'], ['atraso', 'Dias de tolerância', 'num'], ['desconto_max', 'Desconto máximo %', 'num'], ['desconto_revenda', 'Desconto máximo para cliente de revenda %', 'num'], ['credito_meses', 'Crédito de devolução vale por quantos meses (0 = sem prazo)', 'num'], ['whatsapp_dono', 'WhatsApp do dono (pedido de liberação de desconto)', 'texto'], ['alertar', 'Alertar com quantos dias', 'num'], ['bloquear_limite', 'Bloquear venda acima do limite de crédito', 'bool']],
@@ -418,5 +418,5 @@ export const CONFIG_ROTULO = {
   Boleto: [['boleto_banco', 'Banco', 'texto'], ['boleto_carteira', 'Carteira', 'texto'], ['boleto_layout', 'Layout', 'texto'], ['boleto_instrucao', 'Instrução', 'texto'], ['boleto_baixar', 'Baixar após (dias)', 'num'],
     ['boleto_codigo_empresa', 'Código da empresa no Bradesco', 'texto'], ['boleto_agencia', 'Agência (sem dígito)', 'texto'], ['boleto_conta', 'Conta (sem dígito)', 'texto'], ['boleto_conta_dv', 'Dígito da conta', 'texto'], ['boleto_protesto', 'Protestar após (dias, 0 = não)', 'num'], ['prox_remessa', 'Próxima remessa nº', 'num'], ['prox_nosso_numero', 'Próximo nosso número', 'num']],
   Pix: [['pix_chave', 'Chave Pix (CNPJ, e-mail, telefone ou aleatória)', 'texto'], ['pix_nome', 'Nome que aparece no Pix', 'texto'], ['pix_cidade', 'Cidade', 'texto']],
-  Impressão: [['papel', 'Papel do cupom', 'sel:80mm,58mm,A4'], ['etiqueta_larg', 'Etiqueta: largura mm', 'num'], ['etiqueta_alt', 'Etiqueta: altura mm', 'num'], ['etiqueta_colunas', 'Etiqueta: colunas', 'num']],
+  Impressão: [['papel', 'Papel do cupom', 'sel:80mm,58mm,A4'], ['etiqueta_larg', 'Etiqueta: largura mm', 'num'], ['etiqueta_alt', 'Etiqueta: altura mm', 'num'], ['etiqueta_colunas', 'Etiqueta: quantas por linha', 'num'], ['etiqueta_vao', 'Etiqueta: espaço entre as colunas mm', 'num'], ['etiqueta_margem', 'Etiqueta: beirada do papel de cada lado mm', 'num']],
 };

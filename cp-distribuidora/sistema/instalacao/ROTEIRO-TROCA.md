@@ -21,6 +21,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
 5. **Funcionários e usuários**: cadastrar os funcionários em Pessoal › Funcionário com o **nome igual ao do Noturno** (é por ele que as vendas e contas antigas acham o vendedor). Criar os 6 usuários com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
 6. **IP fixo e https** (a câmera do celular do estoque só abre com https): deixar o IP do servidor fixo e rodar `https.ps1 -Ip <IP>` como Administrador.
    No celular, uma vez: abrir `http://<IP>:8090/certificado.crt`, instalar como certificado de autoridade (CA) e usar sempre `https://<IP>:8443`. Os computadores continuam no endereço de antes.
+   Etiqueta: no driver da Elgin L42 PRO do computador do estoque, papel de 107 x 30 mm (a linha com as duas etiquetas), sem margem e escala 100%. Se sair fora do lugar, acertar o espaço e a beirada em Configurações › Impressão.
 7. **Testar com dados de mentira** num dia calmo: uma venda à vista, uma a prazo, uma entrada de nota (XML), um recebimento.
    Depois: Sistema › Configurações › **Apagar os exemplos** (só o admin).
 

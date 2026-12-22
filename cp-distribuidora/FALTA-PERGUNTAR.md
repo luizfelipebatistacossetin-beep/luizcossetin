@@ -135,7 +135,11 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 - **Certificado digital:** A1 (arquivo no computador).
 - **Contas do caixa:** respondeu "Stone e Bradesco". O Banco do Brasil não foi citado: confirmar se ainda é usado.
 
-**Ainda falta do Wender:** o tamanho da etiqueta (e quantas por linha) e se o Banco do Brasil ainda é usado.
+- **Etiqueta (foto):** 50 x 30 mm, duas por linha, cerca de 3 mm entre as colunas e 2 mm de beirada (os dois últimos medidos pela foto).
+
+**Feito no sistema em 22/12/2026:** a etiqueta já sai nesse tamanho, duas por linha, com código, nome, preço e barras (Configurações › Impressão muda as medidas). Lida na tela na resolução da Elgin; falta testar na impressora.
+
+**Ainda falta do Wender:** se o Banco do Brasil ainda é usado.
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 
