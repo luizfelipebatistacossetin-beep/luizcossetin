@@ -32,7 +32,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
    - Os produtos entram marcados **"tributação a revisar"**: a contadora confere em Relatórios › Fiscal › Revisão da tributação.
 4. **Importar o histórico** (vendas, itens, orçamentos, devoluções, entregas, contas pagas e recebidas, compras e caixa): mesma tela, "Escolher as planilhas do histórico", todas de uma vez, **junto com a `contas-financeiras.xlsx`** (é ela que dá nome às contas do caixa). Tem que ser **antes da primeira venda no sistema novo**, para a numeração não bater.
    - Entra só para consulta: não muda estoque nem saldo do caixa. Importar o mesmo arquivo de novo não repete.
-   - Contas do caixa: 1, 16, 17 e 18 entram como Caixa, Banco do Brasil, Bradesco e Stone (deduzido dos lançamentos, confirmar com o Wender). As poucas outras entram como "CONTA nn (NOTURNO)": renomear em Financeiro › Conta Patrimônio.
+   - Contas do caixa: 1, 16, 17 e 18 entram como Caixa, Banco do Brasil, Bradesco e Stone (deduzido dos lançamentos; Bradesco e Stone o Wender confirmou em 22/12/2026, falta saber se o Banco do Brasil ainda é usado). As poucas outras entram como "CONTA nn (NOTURNO)": renomear em Financeiro › Conta Patrimônio.
    - Conferir a coluna Resultado e, depois, o total de vendas de um mês com o Noturno. Se a planilha de vendas não tiver a situação, venda cancelada entra como vendida.
    - Planilha sem custo: o lucro das vendas antigas usa o custo de hoje do produto (é estimado).
 5. **Conferir**: total do estoque, total a receber e total a pagar batem com o Noturno? Saldo do caixa e do banco do dia.

@@ -130,7 +130,12 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 
 **Feito no sistema em 21/12/2026:** desconto de revenda começa em 10% (Configurações › Financeiro) e o cupom foi ajustado para caber na área que a Epson imprime (72 mm).
 
-**Ainda falta do Wender:** só a impressora de etiqueta do estoque (foto com o modelo) e o tamanho da etiqueta.
+### Respostas do Wender (22/12/2026)
+- **Impressora de etiqueta do estoque:** Elgin L42 PRO (foto). Imprime até 108 mm de largura; aceita etiqueta de 20 a 111 mm. O sistema já imprime nela pelo driver do Windows: é só pôr a medida em Configurações › Impressão.
+- **Certificado digital:** A1 (arquivo no computador).
+- **Contas do caixa:** respondeu "Stone e Bradesco". O Banco do Brasil não foi citado: confirmar se ainda é usado.
+
+**Ainda falta do Wender:** o tamanho da etiqueta (e quantas por linha) e se o Banco do Brasil ainda é usado.
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 
