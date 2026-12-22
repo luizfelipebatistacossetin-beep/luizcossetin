@@ -154,13 +154,23 @@ test('login com senha e limpeza dos exemplos', async () => {
   await adm('exemplos_limpar'); assert.equal((await adm('listar', { ent: 'venda', busca: 'cliente exemplo' })).total, 0); assert.equal((await adm('painel', {})).exemplo, false); await adm('exemplos_gerar'); assert.ok((await adm('painel', {})).exemplo);
 });
 
-test('perfis do Noturno, desconto até 5% e locar produto', async () => {
+test('perfis do Noturno, desconto até 10% e locar produto', async () => {
   const nomes = (await db.q('select descricao from perfil order by id', [])).map((r) => r.descricao);
   assert.deepEqual(nomes, ['ADMINISTRADOR', 'ESTOQUISTA', 'VENDEDOR', 'AUXILIAR ADMINISTRATIVO', 'OPERADOR DE CAIXA', 'GERENTE DE RH']);
   const pr = await pre(P[5]); const it = [{ produto_id: P[5], qtde: 10, valor: pr }]; const tot = pr * 10;
-  await assert.rejects(novaVenda(vend, it, { desconto: +(tot * 0.06).toFixed(2) }), /Pedir liberação/);
-  const ok = await novaVenda(vend, it, { desconto: +(tot * 0.05).toFixed(2) }); assert.ok(ok.id);
-  const a = await novaVenda(adm, it, { desconto: +(tot * 0.2).toFixed(2) }); assert.ok(a.id);
+  await assert.rejects(novaVenda(vend, it, { desconto_pct: 10.5 }), /senha do supervisor/);
+  const ok = await novaVenda(vend, it, { desconto_pct: 10 }); assert.ok(ok.id);
+  const a = await novaVenda(adm, it, { desconto_pct: 20 }); assert.ok(a.id);
+  assert.equal(+(await adm('obter', { ent: 'venda', id: ok.id })).reg.desconto, +(tot * 0.1).toFixed(2)); await assert.rejects(novaVenda(adm, it, { desconto_pct: 101 }), /100%/); await assert.rejects(novaVenda(vend, it, { desconto_pct: -1 }), /negativos/);
+  // o valor em R$ não é aceito: só a %
+  assert.equal(+(await adm('obter', { ent: 'venda', id: (await novaVenda(vend, it, { desconto: tot })).id })).reg.desconto, 0);
+  // acima do limite: senha do supervisor na tela do vendedor
+  const com = (supervisor) => vend('gravar', { ent: 'venda', reg: { data: hoje, vendedor_id: vendedor, forma_id: 1, desconto_pct: 25 }, subs: { itens: it }, supervisor });
+  await assert.rejects(com(undefined), (e) => e.status === 428); await assert.rejects(com({ login: 'admin', senha: 'errada' }), (e) => e.status === 403 && /errados/.test(e.message));
+  await assert.rejects(com({ login: 'vendedor', senha: 'teste1234' }), /não pode liberar/);
+  const s25 = await com({ login: 'ADMIN', senha: 'teste1234' }); assert.equal(+(await adm('obter', { ent: 'venda', id: s25.id })).reg.desconto, +(tot * 0.25).toFixed(2));
+  const l25 = (await db.q('select * from liberacao where venda_id=$1', [s25.id]))[0]; assert.deepEqual([l25.situacao, +l25.pct, /SENHA/.test(l25.liberado_por)], ['LIBERADA', 25, true]);
+  assert.ok((await vend('gravar', { ent: 'venda', reg: { id: s25.id, desconto_pct: 20 } })).id);
   const r = await adm('sep_locar', { codigo: String(P[6]), locacao: '20-01-a-01' }); assert.match(r.msg, /20-01-A-01/);
   assert.equal((await adm('produtos', { id: P[6] })).linhas[0].locacao, '20-01-A-01');
 });
@@ -174,19 +184,20 @@ test('respostas do Wender: cancelar, liberação por código, revenda e entregad
   await adm('config_gravar', { valores: { whatsapp_dono: '' } });
   await assert.rejects(vend('acao', { ent: 'venda', id: w.id, acao: 'pedir_lib', dados: { pct: 10 } }), /WhatsApp do dono/);
   await adm('config_gravar', { valores: { whatsapp_dono: '94 99999-0000' } });
-  const p = await vend('acao', { ent: 'venda', id: w.id, acao: 'pedir_lib', dados: { pct: 10, motivo: 'cliente antigo' } });
+  const p = await vend('acao', { ent: 'venda', id: w.id, acao: 'pedir_lib', dados: { pct: 12, motivo: 'cliente antigo' } });
   assert.match(p.whats.texto, /Pedido de desconto/); assert.equal(p.whats.cel, '94999990000');
   const { segredo } = await adm('segredo_liberacao', {}); assert.ok(segredo.length >= 40);
   await assert.rejects(vend('segredo_liberacao', {}), /administrador/);
   const lib = (await adm('listar', { ent: 'liberacao' })).linhas[0]; assert.equal(lib.situacao, 'PENDENTE');
-  await assert.rejects(vend('acao', { ent: 'venda', id: w.id, acao: 'codigo_lib', dados: { codigo: '000000' === await codigoLiberacao(segredo, lib.id, 10) ? '111111' : '000000' } }), /errado/);
-  await vend('acao', { ent: 'venda', id: w.id, acao: 'codigo_lib', dados: { codigo: await codigoLiberacao(segredo, lib.id, 10) } });
-  await assert.rejects(vend('gravar', { ent: 'venda', reg: { id: w.id, desconto: +(tot * 0.12).toFixed(2) } }), /Pedir liberação/);
-  await vend('gravar', { ent: 'venda', reg: { id: w.id, desconto: +(tot * 0.1).toFixed(2) } });
+  await assert.rejects(vend('acao', { ent: 'venda', id: w.id, acao: 'codigo_lib', dados: { codigo: '000000' === await codigoLiberacao(segredo, lib.id, 12) ? '111111' : '000000' } }), /errado/);
+  await vend('acao', { ent: 'venda', id: w.id, acao: 'codigo_lib', dados: { codigo: await codigoLiberacao(segredo, lib.id, 12) } });
+  await assert.rejects(vend('gravar', { ent: 'venda', reg: { id: w.id, desconto_pct: 14 } }), /senha do supervisor/);
+  await vend('gravar', { ent: 'venda', reg: { id: w.id, desconto_pct: 12 } });
   await assert.rejects(vend('acao', { ent: 'liberacao', id: lib.id, acao: 'recusar' }), /permissão/);
+  await adm('config_gravar', { valores: { desconto_revenda: 15 } });
   const rev = (await adm('gravar', { ent: 'cliente', reg: { razao: 'Lava jato revenda', tipo: 'JURIDICA', revenda: true, situacao: 'ATIVO' } })).id;
-  assert.ok((await novaVenda(vend, it, { cliente_id: rev, desconto: +(tot * 0.08).toFixed(2) })).id);
-  await assert.rejects(novaVenda(vend, it, { cliente_id: cli, desconto: +(tot * 0.08).toFixed(2) }), /Pedir liberação/);
+  assert.ok((await novaVenda(vend, it, { cliente_id: rev, desconto_pct: 14 })).id);
+  await assert.rejects(novaVenda(vend, it, { cliente_id: cli, desconto_pct: 14 }), /senha do supervisor/);
   const f = (await adm('gravar', { ent: 'funcionario', reg: { nome: 'Estoquista entregador', entregador: true, situacao: 'ATIVO' } })).id;
   const e = await adm('acao', { ent: 'venda', id: w.id, acao: 'entrega' });
   const ide = (await adm('obter', { ent: 'entrega', id: e.abrir[1] })).reg.entregador_id; assert.ok(f && ide); assert.equal((await adm('obter', { ent: 'funcionario', id: ide })).reg.entregador, true);

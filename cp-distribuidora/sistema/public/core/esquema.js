@@ -65,7 +65,7 @@ export const ENT = {
     t: 'Orçamento de Produto', rotulo: 'id', mov: true, loja: true, filtroData: 'data', ordem: 'id desc', busca: ['nome'], lista: ['id', 'data', 'nome', 'vendedor_id', 'forma_id', 'total_liquido', 'situacao'], soma: 'total_liquido',
     situacao: sit('EM ABERTO', 'EM ABERTO', 'FATURADO', 'CANCELADO'),
     abas: [
-      ab('Dados Principais', 'data|Data|data|2|req;def=hoje', 'cliente_id|Cliente|ref:cliente|5|vazio=CONSUMIDOR', 'nome|Nome no orçamento|texto|5', 'telefone|Telefone|texto|2', 'vendedor_id|Vendedor|ref:funcionario|3|req;def=eu', 'forma_id|Forma Pagamento|ref:forma|3', 'validade|Válido até|data|2', 'desconto|Desconto R$|dinheiro|1', 'encargos|Encargos|dinheiro|1', 'obs|Observação|area|12'),
+      ab('Dados Principais', 'data|Data|data|2|req;def=hoje', 'cliente_id|Cliente|ref:cliente|5|vazio=CONSUMIDOR', 'nome|Nome no orçamento|texto|5', 'telefone|Telefone|texto|2', 'vendedor_id|Vendedor|ref:funcionario|3|req;def=eu', 'forma_id|Forma Pagamento|ref:forma|3', 'validade|Válido até|data|2', 'desconto_pct|Desconto %|num|2', 'desconto|Desconto em R$|dinheiro|2|ro', 'encargos|Encargos|dinheiro|2', 'obs|Observação|area|12'),
       ab('Dados Adicionais', 'laudo|Laudo Técnico|area|12', 'objetos|Objetos / Acessórios|area|12', 'ordem_compra|Ordem Compra|texto|3'),
     ],
     sub: [sub('itens', 'Produto', 'orcamento_item', ITEM, { produto: true, kit: true })],
@@ -76,7 +76,7 @@ export const ENT = {
     t: 'Venda no Balcão', rotulo: 'id', mov: true, loja: true, filtroData: 'data', ordem: 'id desc', busca: ['nome', 'fantasia'], lista: ['id', 'data', 'nome', 'vendedor_id', 'forma_id', 'total_liquido', 'nota_num', 'situacao'], soma: 'total_liquido',
     situacao: sit('EM ABERTO', 'EM ABERTO', 'BAIXADO', 'CANCELADO'),
     abas: [
-      ab('Dados Principais', 'data|Data|data|2|req;def=hoje', 'cliente_id|Razão Social (Nome)|ref:cliente|5|vazio=CONSUMIDOR', 'nome|Nome no pedido|texto|5', 'vendedor_id|Vendedor|ref:funcionario|3|req;def=eu', 'forma_id|Forma Pagamento|ref:forma|3|req', 'desconto|Desconto R$|dinheiro|2', 'encargos|Encargos|dinheiro|2', 'fechado_em|Data Fechamento|texto|2|ro', 'obs|Observação / Complemento|area|12'),
+      ab('Dados Principais', 'data|Data|data|2|req;def=hoje', 'cliente_id|Razão Social (Nome)|ref:cliente|5|vazio=CONSUMIDOR', 'nome|Nome no pedido|texto|5', 'vendedor_id|Vendedor|ref:funcionario|3|req;def=eu', 'forma_id|Forma Pagamento|ref:forma|3|req', 'desconto_pct|Desconto %|num|2', 'desconto|Desconto em R$|dinheiro|2|ro', 'encargos|Encargos|dinheiro|2', 'fechado_em|Data Fechamento|texto|2|ro', 'obs|Observação / Complemento|area|12'),
       ab('Dados Adicionais', 'tipo_frete|Tipo Frete|sel:SEM FRETE,EMITENTE,DESTINATARIO|3|def=SEM FRETE', 'frete|Frete|dinheiro|2', 'outros|Outros|dinheiro|2', 'seguro|Seguro|dinheiro|2', 'transportadora|Transportadora|texto|3', 'volume|Volume KG|num|2', 'volumes|QTDE Volume|num|2', 'peso|Peso KG|num|2', 'ordem_compra|Ordem Compra|texto|3', 'placa|Placa|texto|2', 'nsu|NSU / bandeira (Stone)|texto|3', 'nota_num|Nota Fiscal|texto|2|ro'),
     ],
     ocultos: ['fantasia|F', 'total_bruto|Total Bruto|dinheiro', 'total_liquido|Total Líquido|dinheiro', 'custo_total|C|dinheiro', 'hora|Hora|hora', 'operador|Operador', 'orcamento_id|O|inteiro', 'origem|Origem', 'pagamentos|P'].map(campo),
@@ -352,9 +352,11 @@ export function creditoValido(linhas, meses, dia) {
 }
 
 const totalItens = (its) => { let t = 0; for (const i of its || []) { i.total = r2(n(i.qtde) * n(i.valor)); t += i.total; } return r2(t); };
+// Desconto da venda e do orçamento é digitado em % (Wender, 22/12/2026); o valor em R$ sai daqui
+const descontoPct = (r) => { r.desconto = r2((n(r.total_bruto) * n(r.desconto_pct)) / 100); };
 export const CALC = {
-  venda(r, s) { r.total_bruto = totalItens(s.itens); r.total_liquido = r2(r.total_bruto - n(r.desconto) + n(r.encargos) + n(r.frete) + n(r.outros) + n(r.seguro)); },
-  orcamento(r, s) { r.total_bruto = totalItens(s.itens); r.total_liquido = r2(r.total_bruto - n(r.desconto) + n(r.encargos)); },
+  venda(r, s) { r.total_bruto = totalItens(s.itens); descontoPct(r); r.total_liquido = r2(r.total_bruto - n(r.desconto) + n(r.encargos) + n(r.frete) + n(r.outros) + n(r.seguro)); },
+  orcamento(r, s) { r.total_bruto = totalItens(s.itens); descontoPct(r); r.total_liquido = r2(r.total_bruto - n(r.desconto) + n(r.encargos)); },
   devolucao(r, s) { r.total = totalItens(s.itens); },
   cotacao(r, s) { r.total = totalItens(s.itens); },
   lista_compra(r, s) { r.total = totalItens(s.itens); },
@@ -396,7 +398,7 @@ export const campoDe = (e, nome) => camposDe(e).find((c) => c.n === nome) || CAM
 export const lerCampos = (l) => l.map(campo);
 
 export const CONFIG_PADRAO = {
-  multa: 3, juros: 5, atraso: 1, desconto_max: 5, desconto_revenda: 10, credito_meses: 2, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
+  multa: 3, juros: 5, atraso: 1, desconto_max: 10, desconto_revenda: 10, credito_meses: 2, whatsapp_dono: '', alertar: 30, texto_nota: 'AGRADECEMOS SUA PREFERENCIA. VOLTE SEMPRE',
   icms: 19, simples: 10.75, despesa: 18, comissao: 0, lucro: 5, desconto_venda: 5, forma_custo: 'MEDIO',
   bloquear_negativo: true, bloquear_lucro_min: true, vendedor_cadastra_cliente: true, alterar_preco_venda: true, gerar_separacao: true, exigir_conferencia: false, bloquear_limite: true,
   prox_nfe: 379, serie_nfe: 1, prox_nfce: 0, serie_nfce: 1, prox_nfe_teste: 1, prox_nfce_teste: 1,

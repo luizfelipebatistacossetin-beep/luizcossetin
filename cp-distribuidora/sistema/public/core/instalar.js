@@ -19,14 +19,14 @@ const FORMAS = [
   A(69, 'PAGAMENTO DINHEIRO', 1, '01-Dinheiro', 'DINHEIRO', false), A(73, 'BANCO DO BRASIL - INATIVO', 3, '18-Transferencia', 'OUTROS', false), A(78, 'TRANSFERENCIA BRADESCO', 2, '18-Transferencia', 'OUTROS'), A(80, 'PIX - BANCO DO BRASIL - INATIVO', 3, '17-Pix', 'PIX', false), A(81, 'AJUSTE DIVERSOS', 7, '99-Outros', 'OUTROS', false), C(87, 'CARTAO CREDITO AVULSO 2', '03-CartaoCredito'), C(88, 'CARTAO DEBITO AVULSO 2', '04-CartaoDebito'), P(90, 'BOLETO 30/60/90/120', '30/60/90/120'), P(92, 'BOLETO 35/35', '35/70'), P(93, 'BOLETO 35/35/35', '35/70/105'), A(95, 'PIX - STONE', 4),
 ];
 const perm = (s) => Object.fromEntries(s.trim().split(/\s+/).map((x) => x.split(':')));
-// Os 6 perfis do Noturno da CP, na mesma ordem (código 1 a 6). Desconto: até 5%; acima disso o Wender libera (na tela ou por código no WhatsApp).
+// Os 6 perfis do Noturno da CP, na mesma ordem (código 1 a 6). Desconto: até 10% (era 5%, mudou em 22/12/2026); acima disso, senha do supervisor na tela ou código no WhatsApp.
 // Respostas do Wender (17/12/2026): cancelar venda = administrador e caixa; estoque = estoquista; baixa de conta = financeiro (auxiliar administrativo).
 const PERFIS = [
   ['ADMINISTRADOR', true, true, 100, {}],
   ['ESTOQUISTA', false, false, 0, perm('estoquista:v produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
-  ['VENDEDOR', false, false, 5, perm('cliente:vg orcamento:vgx venda:vg entrega:v produto:v kit:v reserva:vgx agenda:vgx telefone:vgx etiqueta:v estoquista:v liberacao:x')],
-  ['AUXILIAR ADMINISTRATIVO', false, true, 5, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx boleto_banco:vx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
-  ['OPERADOR DE CAIXA', false, false, 5, perm('frente:vx cancelar_venda:x liberacao:x venda:vg cliente:vg orcamento:v entrega:vgx devolucao:vgx nfe:vgx nfce:vgx produto:v caixa:vgx cheque:vg receber:vg recibo:vgx requisicao:vg agenda:vgx telefone:vgx rel_vendas:v')],
+  ['VENDEDOR', false, false, 10, perm('cliente:vg orcamento:vgx venda:vg entrega:v produto:v kit:v reserva:vgx agenda:vgx telefone:vgx etiqueta:v estoquista:v liberacao:x')],
+  ['AUXILIAR ADMINISTRATIVO', false, true, 10, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx boleto_banco:vx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
+  ['OPERADOR DE CAIXA', false, false, 10, perm('frente:vx cancelar_venda:x liberacao:x venda:vg cliente:vg orcamento:v entrega:vgx devolucao:vgx nfe:vgx nfce:vgx produto:v caixa:vgx cheque:vg receber:vg recibo:vgx requisicao:vg agenda:vgx telefone:vgx rel_vendas:v')],
   ['GERENTE DE RH', false, false, 0, perm('funcionario:vgx departamento:vgx conta_corrente:vgx uniforme:vgx feriado:vg recibo:vgx agenda:vgx telefone:vgx')],
 ];
 const GRUPO = { lavagem: 'LAVAGEM E ESTETICA', acessorios: 'ACESSORIOS', oleos: 'OLEOS E LUBRIFICANTES' };
@@ -35,7 +35,7 @@ const GRUPO = { lavagem: 'LAVAGEM E ESTETICA', acessorios: 'ACESSORIOS', oleos: 
 export async function instalar(db, { produtos = null, senha = null, previa = false, passo = () => {} } = {}) {
   passo('Criando as tabelas…');
   await db.exec(ddl());
-  if ((await db.q('select id from loja limit 1', [])).length) { await atualizarPerfis(db, previa); return false; }
+  if ((await db.q('select id from loja limit 1', [])).length) { await atualizarPerfis(db, previa, previa && !senha); return false; }
   await db.tx(async (t) => {
     passo('Gravando a configuração da loja…');
     const lj = { cep: '68555-545', cidade: 'XINGUARA', uf: 'PA' };
@@ -55,7 +55,7 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
     for (const [id, descricao, tipo, dias, patrimonio_id, tipo_doc, dfe, visivel, exige_cadastro, bandeira] of FORMAS) await ins(t, 'forma', { id, descricao, tipo, dias, patrimonio_id, conta_id: 1, tipo_doc, dfe, visivel, exige_cadastro, bandeira, permite_desconto: true });
     await q(t, "select setval(pg_get_serial_sequence('forma','id'), 100)", {});
     const us = previa ? [['admin', 'ADMINISTRADOR', 1], ['estoque', 'ESTOQUISTA', 2], ['vendedor', 'VENDEDOR', 3], ['auxiliar', 'AUXILIAR ADMINISTRATIVO', 4], ['caixa', 'OPERADOR DE CAIXA', 5], ['rh', 'GERENTE DE RH', 6]] : [['admin', 'ADMINISTRADOR', 1]];
-    const h = await hashSenha(senha || [...crypto.getRandomValues(new Uint8Array(12))].join(''));
+    const h = await hashSenha(senha || (previa && SENHA_PREVIA) || [...crypto.getRandomValues(new Uint8Array(12))].join(''));
     for (const [login, nome, perfil_id] of us) await ins(t, 'usuario', { login, nome, perfil_id, loja_id: 1, todas_lojas: perfil_id === 1, ativo: true, senha: h });
     if (produtos) {
       passo('Carregando os produtos do Noturno…');
@@ -74,12 +74,20 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
 }
 
 // Bancos criados antes de 16/12/2026 tinham GERENTE/CAIXA/FINANCEIRO: passa para os 6 perfis do Noturno.
-const VERSAO_PERFIS = 2;
-async function atualizarPerfis(db, previa) {
+const VERSAO_PERFIS = 3;
+// Prévia no navegador (dados inventados, entra sem senha): senha só para mostrar a liberação de desconto. Na loja nunca vale.
+const SENHA_PREVIA = '1234';
+async function atualizarPerfis(db, previa, soTela) {
   const v = (await db.q("select valor from config where chave='perfis'", []))[0];
   const antigo = (await db.q("select id from perfil where descricao in ('GERENTE','FINANCEIRO')", [])).length;
   if (!antigo && v && Number(v.valor.v) >= VERSAO_PERFIS) return;
   await db.q("insert into config(chave,valor) values('perfis',$1::jsonb) on conflict(chave) do update set valor=excluded.valor", [JSON.stringify({ v: VERSAO_PERFIS })]);
+  // 3 (22/12/2026): limite de desconto de 5% para 10%, e o desconto já dado passa a ser guardado em %
+  if (Number((v && v.valor.v) || 0) < 3) {
+    await db.q('update perfil set desconto_max=10 where desconto_max=5 and not coalesce(admin,false)', []);
+    for (const x of ['venda', 'orcamento']) await db.q(`update ${x} set desconto_pct=round(desconto*100/total_bruto,2) where desconto_pct is null and desconto>0 and total_bruto>0`, []);
+  }
+  if (soTela) await db.q('update usuario set senha=$1 where login=$2', [await hashSenha(SENHA_PREVIA), 'admin']);
   if (!antigo) {
     for (const [i, [, , , , permissoes]] of PERFIS.entries()) if (i > 0) await db.q('update perfil set permissoes=$2 where id=$1 and descricao=$3', [i + 1, JSON.stringify(permissoes), PERFIS[i][0]]);
     return;

@@ -140,7 +140,7 @@ export const ACOES = {
     async faturar(t, ctx, r) {
       const its = await itensDe(t, 'orcamento_item', r.id);
       if (!its.length) throw new Erro('O orçamento não tem produtos.');
-      const v = await ins(t, 'venda', { data: hoje(), hora: agora(), cliente_id: r.cliente_id, nome: r.nome, vendedor_id: r.vendedor_id, forma_id: r.forma_id, desconto: r.desconto, encargos: r.encargos, obs: r.obs, total_bruto: r.total_bruto, total_liquido: r.total_liquido, orcamento_id: r.id, origem: 'ORCAMENTO', ordem_compra: r.ordem_compra, operador: ctx.usuario.nome, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
+      const v = await ins(t, 'venda', { data: hoje(), hora: agora(), cliente_id: r.cliente_id, nome: r.nome, vendedor_id: r.vendedor_id, forma_id: r.forma_id, desconto: r.desconto, desconto_pct: r.desconto_pct, encargos: r.encargos, obs: r.obs, total_bruto: r.total_bruto, total_liquido: r.total_liquido, orcamento_id: r.id, origem: 'ORCAMENTO', ordem_compra: r.ordem_compra, operador: ctx.usuario.nome, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login });
       for (const i of its) {
         const p = await um(t, 'select custo_base from produto where id=:id', { id: i.produto_id });
         await ins(t, 'venda_item', { pai_id: v.id, ordem: i.ordem, produto_id: i.produto_id, descricao: i.descricao, qtde: i.qtde, und: i.und, valor: i.valor, total: i.total, custo: p && p.custo_base, devolvido: 0 });

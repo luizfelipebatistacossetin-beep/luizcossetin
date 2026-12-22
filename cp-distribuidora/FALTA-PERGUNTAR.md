@@ -142,6 +142,10 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 - **Banco do Brasil:** a loja não usa mais. Saiu das formas da venda; a conta ficou como "INATIVO", só para o histórico.
 
 **Do Wender não falta mais nenhuma resposta.**
+
+### Desconto (vídeos da loja, 22/12/2026)
+- Limite de **10%** (antes 5%). Acima disso, **senha do supervisor**. O campo é em **%**, não em reais.
+- **Feito no sistema em 22/12/2026:** venda e orçamento. O valor em reais aparece calculado, ninguém digita; mais de 100% não passa. A liberação pelo WhatsApp continua, para quando o supervisor não está na loja. Cada liberação fica registrada em Vendas › Auxiliar › Liberação de desconto.
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 

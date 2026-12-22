@@ -124,11 +124,11 @@ async function itensVenda(t, ctx, r, its, antes, ehVenda = false) {
   let max = ctx.perfil.admin ? 100 : n(ctx.perfil.desconto_max) || n(ctx.cfg.desconto_max);
   // Cliente de revenda tem desconto maior (Wender, 17/12/2026)
   if (!ctx.perfil.admin && r.cliente_id && n(ctx.cfg.desconto_revenda) > max && (await um(t, 'select 1 from cliente where id=:c and revenda', { c: r.cliente_id }))) max = n(ctx.cfg.desconto_revenda);
-  if (n(r.desconto) < 0 || n(r.encargos) < 0) throw new Erro('Desconto e encargos não podem ser negativos.');
-  const pct = bruto ? (n(r.desconto) / bruto) * 100 : 0;
+  const pct = n(r.desconto_pct); if (pct < 0 || n(r.encargos) < 0) throw new Erro('Desconto e encargos não podem ser negativos.'); if (pct > 100) throw new Erro('O desconto não pode passar de 100%.');
   if (pct > max + 0.01) {
     const lib = ehVenda && r.id ? await um(t, "select max(pct) pct from liberacao where venda_id=:v and situacao='LIBERADA'", { v: r.id }) : null;
-    if (!(lib && n(lib.pct) + 0.01 >= pct)) throw new Erro(ehVenda && r.id ? `Desconto acima de ${max}%: use "Pedir liberação" para o Wender liberar.` : `Desconto acima de ${max}%: grave a venda sem esse desconto e use "Pedir liberação" para o Wender liberar.`);
+    // acima do limite: senha do supervisor na hora (a tela pede quando vem 428) ou o código do WhatsApp
+    if (!(lib && n(lib.pct) + 0.01 >= pct)) { if (!ctx.supervisor) throw new Erro(`Desconto acima de ${max}%: precisa da senha do supervisor.`, 428); ctx.liberou = pct; }
   }
 }
 async function listaPreco(t, cliente_id, produto_id) {
@@ -170,6 +170,8 @@ const ANTES = {
 };
 ANTES.nfce = ANTES.nfe;
 const DEPOIS = {
+  async venda(t, ctx, r) { if (ctx.liberou) await ins(t, 'liberacao', { loja_id: ctx.loja_id, data: hoje(), hora: agora(), venda_id: r.id, pct: ctx.liberou, valor: r.desconto, pedido_por: ctx.usuario.nome, situacao: 'LIBERADA', liberado_em: `${hoje().split('-').reverse().join('/')} ${agora()}`, liberado_por: `${ctx.supervisor.nome} (SENHA)`, criado_por: ctx.usuario.login }); },
+  async orcamento(t, ctx, r) { if (ctx.liberou) await registrar(t, ctx, 'DESCONTO LIBERADO', 'orcamento', r.id, `${ctx.liberou}% por ${ctx.supervisor.nome}`); },
   async produto(t, ctx, r, s, a, d) { if (d.reg.locacao !== undefined) await q(t, 'insert into estoque(produto_id,loja_id,qtde,locacao) values(:p,:l,0,:c) on conflict(produto_id,loja_id) do update set locacao=excluded.locacao', { p: r.id, l: ctx.loja_id, c: limpo(d.reg.locacao).toUpperCase() || null }); },
   async cotacao(t) { void t; },
 };
@@ -496,11 +498,19 @@ export function criarApi(db, { previa = false, emissor = null } = {}) {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
     await db.q("delete from sessao where expira<now()", []); await db.q("insert into sessao(token,usuario_id,expira) values($1,$2,now()+interval '16 hours')", [token, u.id]); return { token };
   }
-  async function login({ login: l, senha, perfil }) {
-    if (previa && perfil) { const u = (await db.q('select u.* from usuario u join perfil p on p.id=u.perfil_id where p.descricao=$1 and coalesce(u.ativo,true) order by u.id limit 1', [perfil]))[0]; if (!u) throw new Erro('Perfil não encontrado.'); return abrirSessao(u); }
+  async function conferirLogin(l, senha, erro = 401) {
     const k = limpo(l).toLowerCase(); const x = tentativas.get(k) || { c: 0, ate: 0 }; if (x.ate > Date.now()) throw new Erro('Muitas tentativas. Espere 5 minutos.', 429);
     const u = (await db.q('select * from usuario where login=$1 and coalesce(ativo,true)', [k]))[0]; const ok = await confereSenha(String(senha || ''), u ? u.senha : 'x:0');
-    if (!ok) { x.c += 1; if (x.c >= 8) { x.ate = Date.now() + 3e5; x.c = 0; } tentativas.set(k, x); throw new Erro('Usuário ou senha errados.', 401); } tentativas.delete(k);
+    if (!ok) { x.c += 1; if (x.c >= 8) { x.ate = Date.now() + 3e5; x.c = 0; } tentativas.set(k, x); throw new Erro('Usuário ou senha errados.', erro); } tentativas.delete(k); return u;
+  }
+  // Quem pode liberar desconto na tela de outra pessoa: administrador ou perfil com "Liberar desconto". 403 e não 401: senha errada não pode derrubar quem está vendendo.
+  async function supervisor({ login: l, senha }) {
+    const u = await conferirLogin(l, senha, 403); const p = (await db.q('select admin, permissoes from perfil where id=$1', [u.perfil_id]))[0];
+    if (!p || !(p.admin || String((p.permissoes || {}).liberar_desconto || '').includes('x'))) throw new Erro('Este usuário não pode liberar desconto.', 403); return { login: u.login, nome: u.nome };
+  }
+  async function login({ login: l, senha, perfil }) {
+    if (previa && perfil) { const u = (await db.q('select u.* from usuario u join perfil p on p.id=u.perfil_id where p.descricao=$1 and coalesce(u.ativo,true) order by u.id limit 1', [perfil]))[0]; if (!u) throw new Erro('Perfil não encontrado.'); return abrirSessao(u); }
+    const u = await conferirLogin(l, senha);
     const h = agora(); if ((u.hora_ini && h < u.hora_ini) || (u.hora_fim && h > u.hora_fim)) throw new Erro('Fora do seu horário de acesso.', 403); return abrirSessao(u);
   }
   async function contexto(t, token, loja) {
@@ -515,6 +525,7 @@ export function criarApi(db, { previa = false, emissor = null } = {}) {
     if (rota === 'pedido_site' && sessao.site === true) return db.tx(async (t) => receberPedidoSite(t, { usuario: { id: 0, login: 'site', nome: 'SITE' }, perfil: { admin: false, permissoes: {} }, loja_id: 1, cfg: await lerConfig(t) }, dados || {}));
     if (!Object.prototype.hasOwnProperty.call(ROTAS, rota)) throw new Erro('Rota não existe.', 404);
     if (emissor && rota === 'acao' && emissor.faz(dados || {})) return emissor.acao((f) => db.tx(async (t) => { const ctx = await contexto(t, sessao.token, sessao.loja); const { reg, fazer } = await prepararAcao(t, ctx, dados); return f(t, ctx, reg, fazer); }), dados);
+    if (rota === 'gravar' && dados && dados.supervisor) { await contexto(db, sessao.token, sessao.loja); const sup = await supervisor(dados.supervisor); return db.tx(async (t) => ROTAS.gravar(t, { ...(await contexto(t, sessao.token, sessao.loja)), supervisor: sup }, { ent: dados.ent, reg: dados.reg, subs: dados.subs })); }
     return db.tx(async (t) => ROTAS[rota](t, await contexto(t, sessao.token, sessao.loja), dados || {}));
   };
 }
