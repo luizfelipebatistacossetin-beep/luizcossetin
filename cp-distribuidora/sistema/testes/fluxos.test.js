@@ -59,6 +59,37 @@ test('venda à vista com troco, separação, reabrir e cancelar', async () => {
   await adm('acao', { ent: 'venda', id: v.id, acao: 'cancelar', dados: { motivo: 'teste' } });
   assert.equal((await adm('listar', { ent: 'caixa', busca: `VENDA ${v.id}`, situacao: 'ATIVO' })).total, 0);
 });
+test('separar antes de faturar: não vai de novo ao baixar, acompanha a mudança e só entrega depois de baixada', async () => {
+  const [a, b] = [P[0], P[1]]; const it = [{ produto_id: a, qtde: 2, valor: await pre(a) }]; const v = await novaVenda(vend, it);
+  const filas = async () => (await db.q("select * from separacao where tipo='VENDA' and doc_id=$1 and situacao<>'CANCELADA' order by id", [v.id])); const itens = async (id) => (await adm('sep_abrir', { id })).itens.map((i) => [i.produto_id, +i.qtde, +i.separado]).sort((x, y) => x[0] - y[0]);
+  assert.match((await vend('acao', { ent: 'venda', id: v.id, acao: 'separar' })).msg, /separação/); await assert.rejects(vend('acao', { ent: 'venda', id: v.id, acao: 'separar' }), /já está/);
+  const f = (await filas())[0]; assert.equal((await vend('obter', { ent: 'venda', id: v.id })).reg.separacao, 'FILA');
+  await adm('sep_iniciar', { id: f.id, gondola: 'Z9' }); await adm('sep_bipar', { id: f.id, codigo: String(a), qtde: 2 }); await adm('sep_concluir', { id: f.id });
+  await assert.rejects(adm('sep_iniciar', { id: f.id, gondola: 'Z9' }), /não foi baixada/);
+  // o cliente quis mais um produto: a mesma separação volta para o estoquista só com o que falta
+  const its = (await vend('obter', { ent: 'venda', id: v.id })).subs.itens; await vend('gravar', { ent: 'venda', reg: { id: v.id }, subs: { itens: [...its, { produto_id: b, qtde: 1, valor: await pre(b) }] } });
+  assert.deepEqual([(await filas()).length, (await filas())[0].situacao], [1, 'SEPARANDO']); assert.deepEqual(await itens(f.id), [[a, 2, 2], [b, 1, 0]].sort((x, y) => x[0] - y[0]));
+  await adm('sep_bipar', { id: f.id, codigo: String(b) }); await adm('sep_concluir', { id: f.id });
+  await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} }); assert.deepEqual((await filas()).map((x) => x.situacao), ['SEPARADO']);
+  await adm('acao', { ent: 'venda', id: v.id, acao: 'reabrir' }); await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} }); assert.equal((await filas()).length, 1);
+  await adm('sep_iniciar', { id: f.id, gondola: 'z9' }); for (const [c, k] of [[a, 2], [b, 1]]) await adm('sep_bipar', { id: f.id, codigo: String(c), qtde: k }); await adm('sep_concluir', { id: f.id });
+  await adm('acao', { ent: 'venda', id: v.id, acao: 'reabrir' }); await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} }); assert.deepEqual((await filas()).map((x) => x.situacao), ['CONCLUIDA']);
+  const semEst = await novaVenda(vend, [{ ...it[0], qtde: 99999 }]); assert.match((await vend('acao', { ent: 'venda', id: semEst.id, acao: 'separar' })).alerta, /Falta estoque/);
+  // cancelar a venda aberta tira da fila
+  const w = await novaVenda(vend, it); await vend('acao', { ent: 'venda', id: w.id, acao: 'separar' }); await cx('acao', { ent: 'venda', id: w.id, acao: 'cancelar', dados: { motivo: 'teste' } });
+  assert.ok(!(await adm('sep_fila')).linhas.some((x) => x.doc_id === w.id));
+});
+
+test('cliente devendo: quadro com as contas e senha do supervisor no caixa', async () => {
+  const c = (await adm('gravar', { ent: 'cliente', reg: { razao: 'Cliente devendo', tipo: 'FISICA', situacao: 'ATIVO', limite: 100 } })).id; const it = [{ produto_id: P[2], qtde: 1, valor: 80 }];
+  const v1 = await novaVenda(adm, it, { cliente_id: c, forma_id: 31 }); await cx('acao', { ent: 'venda', id: v1.id, acao: 'baixar', dados: {} });
+  let s = await vend('situacao_cliente', { id: c }); assert.deepEqual([s.qtd, s.qtd_vencidas, s.contas[0].saldo, s.atraso], [1, 0, 80, 0]);
+  await db.q("update receber set vencimento=current_date-20 where cliente_id=$1", [c]); s = await vend('situacao_cliente', { id: c }); assert.equal(s.vencido, 80); assert.equal(s.qtd_vencidas, 1); assert.ok(s.atraso >= 19 && s.contas[0].atraso === s.atraso);
+  const v2 = await novaVenda(adm, it, { cliente_id: c, forma_id: 31 }); const baixar = (supervisor) => cx('acao', { ent: 'venda', id: v2.id, acao: 'baixar', dados: { liberar: true }, supervisor });
+  await assert.rejects(baixar(), (e) => e.status === 428 && /vencida/.test(e.message)); await assert.rejects(baixar({ login: 'admin', senha: 'x' }), (e) => e.status === 403); await assert.rejects(baixar({ login: 'vendedor', senha: 'teste1234' }), /não pode liberar/);
+  assert.equal((await adm('obter', { ent: 'venda', id: v2.id })).reg.situacao, 'EM ABERTO'); await baixar({ login: 'admin', senha: 'teste1234' }); assert.equal((await adm('obter', { ent: 'venda', id: v2.id })).reg.situacao, 'BAIXADO');
+});
+
 test('venda a prazo, limite, recebimento com juros, parcial e estorno', async () => {
   const v = await novaVenda(adm, [{ produto_id: P[2], qtde: 1, valor: 300 }], { cliente_id: cli, forma_id: 32 });
   await cx('acao', { ent: 'venda', id: v.id, acao: 'baixar', dados: {} });

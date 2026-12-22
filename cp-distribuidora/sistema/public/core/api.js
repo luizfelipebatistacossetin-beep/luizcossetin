@@ -2,7 +2,7 @@
 import { HIST, importarHistorico } from './historico.js';
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
 import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
-import { ACOES, baixarVarios, creditoDe, exigeNota } from './acoes.js';
+import { ACOES, baixarVarios, creditoDe, exigeNota, separarVenda } from './acoes.js';
 import { listaRel, rodar, curvaABC, sugestaoCompra, REL } from './relatorios.js';
 import { gerarExemplos, limparExemplos } from './exemplos.js';
 
@@ -98,6 +98,7 @@ async function lerReg(t, ctx, ent, id, trava) {
 async function obter(t, ctx, d) {
   const e = E(d.ent); exige(ctx, d.ent, 'v'); const o = await lerReg(t, ctx, d.ent, d.id);
   delete o.reg.senha; if (e.titulo) titulo(o.reg, ctx);
+  if (d.ent === 'venda') { const s = await um(t, "select situacao, gondola from separacao where tipo='VENDA' and doc_id=:id and situacao not in ('CONCLUIDA','CANCELADA') order by id desc limit 1", { id: o.reg.id }); if (s) { o.reg.separacao = s.situacao; o.reg.gondola = s.gondola || '-'; } }
   if (d.ent === 'receber') o.reg.titulo_de = o.reg.cliente_id_r;
   if (!verCusto(ctx)) { for (const c of camposDe(e)) if (c.custo) delete o.reg[c.n]; delete o.reg.custo_total; for (const s of e.sub || []) for (const l of o.subs[s.id]) { delete l.custo; for (const c of s.campos) if (c.custo) delete l[c.n]; } }
   return o;
@@ -170,7 +171,7 @@ const ANTES = {
 };
 ANTES.nfce = ANTES.nfe;
 const DEPOIS = {
-  async venda(t, ctx, r) { if (ctx.liberou) await ins(t, 'liberacao', { loja_id: ctx.loja_id, data: hoje(), hora: agora(), venda_id: r.id, pct: ctx.liberou, valor: r.desconto, pedido_por: ctx.usuario.nome, situacao: 'LIBERADA', liberado_em: `${hoje().split('-').reverse().join('/')} ${agora()}`, liberado_por: `${ctx.supervisor.nome} (SENHA)`, criado_por: ctx.usuario.login }); },
+  async venda(t, ctx, r, s, a) { if (a) await separarVenda(t, ctx, r, false); if (ctx.liberou) await ins(t, 'liberacao', { loja_id: ctx.loja_id, data: hoje(), hora: agora(), venda_id: r.id, pct: ctx.liberou, valor: r.desconto, pedido_por: ctx.usuario.nome, situacao: 'LIBERADA', liberado_em: `${hoje().split('-').reverse().join('/')} ${agora()}`, liberado_por: `${ctx.supervisor.nome} (SENHA)`, criado_por: ctx.usuario.login }); },
   async orcamento(t, ctx, r) { if (ctx.liberou) await registrar(t, ctx, 'DESCONTO LIBERADO', 'orcamento', r.id, `${ctx.liberou}% por ${ctx.supervisor.nome}`); },
   async produto(t, ctx, r, s, a, d) { if (d.reg.locacao !== undefined) await q(t, 'insert into estoque(produto_id,loja_id,qtde,locacao) values(:p,:l,0,:c) on conflict(produto_id,loja_id) do update set locacao=excluded.locacao', { p: r.id, l: ctx.loja_id, c: limpo(d.reg.locacao).toUpperCase() || null }); },
   async cotacao(t) { void t; },
@@ -237,7 +238,7 @@ async function apagar(t, ctx, d) {
 // Confere permissão e situação e trava o registro. Devolve o registro e a função do botão.
 async function prepararAcao(t, ctx, d) {
   const e = E(d.ent); const a = (e.acoes || []).find((x) => x.id === d.acao); const fn = ACOES[d.ent] && ACOES[d.ent][d.acao];
-  if (!a || !fn) throw new Erro('Ação não existe.'); exige(ctx, TELA_ACAO[`${d.ent}.${d.acao}`] || d.ent, 'x');
+  if (!a || !fn) throw new Erro('Ação não existe.'); exige(ctx, TELA_ACAO[`${d.ent}.${d.acao}`] || d.ent, d.ent === 'venda' && d.acao === 'separar' ? 'g' : 'x');
   const { reg } = await lerReg(t, ctx, d.ent, d.id, true); for (const k of Object.keys(reg)) if (k.endsWith('_r')) delete reg[k]; for (const k of e.virtual || []) delete reg[k];
   if (reg.criado_por === HIST && e.mov) throw new Erro(SO_CONSULTA);
   if (a.quando && !a.quando.includes(reg.situacao)) throw new Erro(`Está ${reg.situacao}. Não dá para fazer isso agora.`);
@@ -290,7 +291,8 @@ async function painel(t, ctx) {
 }
 
 // ---------------------------------------------------------------- estoquista (celular)
-const FILA = `select s.*, case when s.tipo='VENDA' then (select nome from venda where id=s.doc_id) else (select 'PARA '||l.fantasia from transferencia x join loja l on l.id=x.destino_id where x.id=s.doc_id) end nome, (select count(*) from separacao_item i where i.separacao_id=s.id) itens, (select sum(qtde) from separacao_item i where i.separacao_id=s.id) pecas from separacao s`;
+const FILA = `select s.*, case when s.tipo='VENDA' then (select nome from venda where id=s.doc_id) else (select 'PARA '||l.fantasia from transferencia x join loja l on l.id=x.destino_id where x.id=s.doc_id) end nome, (select count(*) from separacao_item i where i.separacao_id=s.id) itens, (select sum(qtde) from separacao_item i where i.separacao_id=s.id) pecas, (s.tipo='VENDA' and exists(select 1 from venda v where v.id=s.doc_id and v.situacao='EM ABERTO')) falta_baixar from separacao s`;
+const soBaixada = async (t, s) => { if (s.tipo === 'VENDA' && await um(t, "select 1 from venda where id=:id and situacao='EM ABERTO'", { id: s.doc_id })) throw new Erro(`A venda ${s.doc_id} ainda não foi baixada no caixa. Espere baixar para entregar.`); };
 async function produtoPorCodigo(t, cod) {
   const c = limpo(cod); const r = await um(t, "select id,descricao,barras,fardo_barras,fardo_qtde from produto where barras=:c or fardo_barras=:c or id::text=ltrim(:c,'0') order by (barras=:c or fardo_barras=:c) desc nulls last limit 1", { c });
   return r && { ...r, vezes: r.fardo_barras === c ? n(r.fardo_qtde) || 1 : 1 };
@@ -300,7 +302,7 @@ const SEP = {
   abrir: async (t, ctx, d) => { const s = await um(t, `${FILA} where s.id=:id and s.loja_id=:l`, { id: d.id, l: ctx.loja_id }); if (!s) throw new Erro('Pedido não encontrado.'); return { s, itens: await q(t, 'select i.*, p.descricao, p.foto1, p.barras, p.und, m.descricao marca, e.locacao from separacao_item i join produto p on p.id=i.produto_id left join marca m on m.id=p.marca_id left join estoque e on e.produto_id=p.id and e.loja_id=:l where separacao_id=:id order by e.locacao nulls last, p.descricao', { id: s.id, l: ctx.loja_id }) }; },
   iniciar: async (t, ctx, d) => {
     const s = await um(t, 'select * from separacao where id=:id and loja_id=:l for update', { id: d.id, l: ctx.loja_id });
-    if (s.situacao === 'FILA') { if (!limpo(d.gondola)) throw new Erro('Informe a gôndola.'); const oc = await um(t, "select doc_id from separacao where loja_id=:l and gondola=:g and situacao in ('SEPARANDO','SEPARADO','EXPEDINDO') limit 1", { l: ctx.loja_id, g: limpo(d.gondola).toUpperCase() }); if (oc) throw new Erro(`A gôndola já está com o pedido ${oc.doc_id}.`); await q(t, "update separacao set situacao='SEPARANDO', gondola=:g, estoquista=:u, ini_sep=now() where id=:id", { id: s.id, g: limpo(d.gondola).toUpperCase(), u: ctx.usuario.nome }); } else if (s.situacao === 'SEPARADO') { if (limpo(d.gondola).toUpperCase() !== s.gondola) throw new Erro(`Gôndola errada. Este pedido está na ${s.gondola}.`); await q(t, "update separacao set situacao='EXPEDINDO', conferente=:u, ini_exp=now() where id=:id", { id: s.id, u: ctx.usuario.nome }); }
+    if (s.situacao === 'FILA') { if (!limpo(d.gondola)) throw new Erro('Informe a gôndola.'); const oc = await um(t, "select doc_id from separacao where loja_id=:l and gondola=:g and situacao in ('SEPARANDO','SEPARADO','EXPEDINDO') limit 1", { l: ctx.loja_id, g: limpo(d.gondola).toUpperCase() }); if (oc) throw new Erro(`A gôndola já está com o pedido ${oc.doc_id}.`); await q(t, "update separacao set situacao='SEPARANDO', gondola=:g, estoquista=:u, ini_sep=now() where id=:id", { id: s.id, g: limpo(d.gondola).toUpperCase(), u: ctx.usuario.nome }); } else if (s.situacao === 'SEPARADO') { if (limpo(d.gondola).toUpperCase() !== s.gondola) throw new Erro(`Gôndola errada. Este pedido está na ${s.gondola}.`); await soBaixada(t, s); await q(t, "update separacao set situacao='EXPEDINDO', conferente=:u, ini_exp=now() where id=:id", { id: s.id, u: ctx.usuario.nome }); }
     return SEP.abrir(t, ctx, d);
   },
   bipar: async (t, ctx, d) => {
@@ -312,7 +314,7 @@ const SEP = {
   },
   concluir: async (t, ctx, d) => {
     const s = await um(t, 'select * from separacao where id=:id and loja_id=:l for update', { id: d.id, l: ctx.loja_id }); const col = { SEPARANDO: 'separado', EXPEDINDO: 'expedido' }[s.situacao]; if (!col) throw new Erro('Nada para concluir.');
-    const f = await um(t, `select count(*) k from separacao_item where separacao_id=:id and ${col}<qtde`, { id: s.id }); if (n(f.k)) throw new Erro(`Ainda faltam ${f.k} produto(s).`);
+    const f = await um(t, `select count(*) k from separacao_item where separacao_id=:id and ${col}<qtde`, { id: s.id }); if (n(f.k)) throw new Erro(`Ainda faltam ${f.k} produto(s).`); if (col === 'expedido') await soBaixada(t, s);
     await q(t, col === 'separado' ? "update separacao set situacao='SEPARADO', fim_sep=now() where id=:id" : "update separacao set situacao='CONCLUIDA', fim_exp=now() where id=:id", { id: s.id }); return { msg: col === 'separado' ? `Separado. Deixe na gôndola ${s.gondola}.` : 'Expedição concluída. Pode entregar.' };
   },
   contar_lista: async (t, ctx, d) => ({ linhas: await q(t, `select p.id, p.descricao, p.foto1, p.barras, m.descricao marca, e.locacao, (select max(c.data) from contagem c where c.produto_id=p.id and c.loja_id=:l) ultima from produto p join estoque e on e.produto_id=p.id and e.loja_id=:l left join marca m on m.id=p.marca_id where p.situacao='ATIVO' and (e.qtde>0 or exists(select 1 from mov_estoque x where x.produto_id=p.id and x.loja_id=:l)) and not exists(select 1 from contagem c where c.produto_id=p.id and c.loja_id=:l and c.data=:h) order by ultima nulls first, (select count(*) from venda_item i where i.produto_id=p.id) desc, p.id limit ${Math.min(50, n(d.qtd) || 10)}`, { l: ctx.loja_id, h: hoje() }) }),
@@ -364,10 +366,11 @@ const ROTAS = {
   credito: async (t, ctx, d) => creditoDe(t, ctx, n(d.id)),
   // Faixa grande na venda: quanto deve, vencido, limite e crédito (pedido do Wender, 16/12)
   situacao_cliente: async (t, ctx, d) => {
-    const id = n(d.id); const c = await um(t, 'select razao,limite from cliente where id=:id', { id }); if (!c) return { nada: true };
+    const id = n(d.id); const c = await um(t, 'select razao,limite,situacao from cliente where id=:id', { id }); if (!c) return { nada: true };
     const s = await um(t, "select coalesce(sum(valor-coalesce(haver,0)),0) deve, coalesce(sum(case when vencimento<:h then valor-coalesce(haver,0) else 0 end),0) vencido from receber where cliente_id=:id and situacao='EM ABERTO'", { id, h: hoje() });
-    const cr = await creditoDe(t, ctx, id);
-    return { nome: c.razao, limite: n(c.limite), deve: r2(n(s.deve)), vencido: r2(n(s.vencido)), credito: cr.saldo, credito_vence: cr.vence, credito_vencido: cr.vencido };
+    const cr = await creditoDe(t, ctx, id); const contas = await q(t, "select docto, vencimento, valor-coalesce(haver,0) saldo from receber where cliente_id=:id and situacao='EM ABERTO' and valor-coalesce(haver,0)>0 order by vencimento, id", { id });
+    for (const x of contas) { x.saldo = n(x.saldo); x.atraso = Math.max(0, diasEntre(x.vencimento, hoje())); }
+    return { bloqueado: c.situacao === 'BLOQUEADO', contas: contas.slice(0, 8), qtd: contas.length, qtd_vencidas: contas.filter((x) => x.atraso > 0).length, atraso: contas.length ? contas[0].atraso : 0, nome: c.razao, limite: n(c.limite), deve: r2(n(s.deve)), vencido: r2(n(s.vencido)), credito: cr.saldo, credito_vence: cr.vence, credito_vencido: cr.vencido };
   },
   historico_produto: async (t, ctx, d) => {
     exige(ctx, 'produto', 'v'); const p = { id: n(d.id) }; const h = hoje(); const ind = await um(t, "select coalesce(sum(case when v.data>=:d30 then i.qtde-coalesce(i.devolvido,0) end),0) v30, coalesce(sum(case when v.data>=:d90 then i.qtde-coalesce(i.devolvido,0) end),0) v90, coalesce(sum(case when v.data>=:d365 then i.qtde-coalesce(i.devolvido,0) end),0) v365, max(v.data) ultima from venda_item i join venda v on v.id=i.pai_id where i.produto_id=:id and v.situacao='BAIXADO'", { ...p, d30: somaDias(h, -30), d90: somaDias(h, -90), d365: somaDias(h, -365) });
@@ -504,9 +507,9 @@ export function criarApi(db, { previa = false, emissor = null } = {}) {
     if (!ok) { x.c += 1; if (x.c >= 8) { x.ate = Date.now() + 3e5; x.c = 0; } tentativas.set(k, x); throw new Erro('Usuário ou senha errados.', erro); } tentativas.delete(k); return u;
   }
   // Quem pode liberar desconto na tela de outra pessoa: administrador ou perfil com "Liberar desconto". 403 e não 401: senha errada não pode derrubar quem está vendendo.
-  async function supervisor({ login: l, senha }) {
+  async function supervisor({ login: l, senha }, soAdmin) {
     const u = await conferirLogin(l, senha, 403); const p = (await db.q('select admin, permissoes from perfil where id=$1', [u.perfil_id]))[0];
-    if (!p || !(p.admin || String((p.permissoes || {}).liberar_desconto || '').includes('x'))) throw new Erro('Este usuário não pode liberar desconto.', 403); return { login: u.login, nome: u.nome };
+    if (!p || !(p.admin || String((p.permissoes || {}).liberar_desconto || '').includes('x'))) throw new Erro('Este usuário não pode liberar desconto.', 403); if (soAdmin && !p.admin) throw new Erro('Só o administrador libera venda a prazo para este cliente.', 403); return { login: u.login, nome: u.nome };
   }
   async function login({ login: l, senha, perfil }) {
     if (previa && perfil) { const u = (await db.q('select u.* from usuario u join perfil p on p.id=u.perfil_id where p.descricao=$1 and coalesce(u.ativo,true) order by u.id limit 1', [perfil]))[0]; if (!u) throw new Erro('Perfil não encontrado.'); return abrirSessao(u); }
@@ -526,6 +529,7 @@ export function criarApi(db, { previa = false, emissor = null } = {}) {
     if (!Object.prototype.hasOwnProperty.call(ROTAS, rota)) throw new Erro('Rota não existe.', 404);
     if (emissor && rota === 'acao' && emissor.faz(dados || {})) return emissor.acao((f) => db.tx(async (t) => { const ctx = await contexto(t, sessao.token, sessao.loja); const { reg, fazer } = await prepararAcao(t, ctx, dados); return f(t, ctx, reg, fazer); }), dados);
     if (rota === 'gravar' && dados && dados.supervisor) { await contexto(db, sessao.token, sessao.loja); const sup = await supervisor(dados.supervisor); return db.tx(async (t) => ROTAS.gravar(t, { ...(await contexto(t, sessao.token, sessao.loja)), supervisor: sup }, { ent: dados.ent, reg: dados.reg, subs: dados.subs })); }
+    if (rota === 'acao' && dados && dados.supervisor && dados.ent === 'venda' && dados.acao === 'baixar') { await contexto(db, sessao.token, sessao.loja); const sup = await supervisor(dados.supervisor, true); return db.tx(async (t) => ROTAS.acao(t, { ...(await contexto(t, sessao.token, sessao.loja)), supervisor: sup }, dados)); }
     return db.tx(async (t) => ROTAS[rota](t, await contexto(t, sessao.token, sessao.loja), dados || {}));
   };
 }

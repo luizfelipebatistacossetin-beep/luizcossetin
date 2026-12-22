@@ -146,6 +146,10 @@ Servidor (antiga 29): já visto pelo acesso remoto, tem folga para o sistema.
 ### Desconto (vídeos da loja, 22/12/2026)
 - Limite de **10%** (antes 5%). Acima disso, **senha do supervisor**. O campo é em **%**, não em reais.
 - **Feito no sistema em 22/12/2026:** venda e orçamento. O valor em reais aparece calculado, ninguém digita; mais de 100% não passa. A liberação pelo WhatsApp continua, para quando o supervisor não está na loja. Cada liberação fica registrada em Vendas › Auxiliar › Liberação de desconto.
+### Separação e cliente devendo (vídeos da loja, 22/12/2026)
+- Mandar a venda para a separação antes de faturar; ao baixar depois, não gerar outra separação. Ao escolher o cliente, abrir um quadro grande, em vermelho claro, com o que deve e o que está vencido.
+- **Feito no sistema em 22/12/2026:** botão **Separar** na venda e na Frente de Caixa; uma separação por venda; a entrega só é liberada depois de baixar. Quadro do cliente na venda e no orçamento. No caixa, cliente vencido ou acima do limite pede a senha do administrador na hora, como no Noturno.
+
 **Conferir com a contadora:** venda feita em Tucumã sem nota (6).
 **Falta do Bradesco:** 11, 12 e 13.
 

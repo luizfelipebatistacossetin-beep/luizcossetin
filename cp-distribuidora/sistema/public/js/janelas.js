@@ -22,6 +22,30 @@ export function faixaCliente(id, aoCarregar) {
   return el;
 }
 
+// Quadro grande que abre ao escolher o cliente que deve (vídeo da loja, 22/12/2026): vermelho claro se tem conta vencida, amarelo se só tem conta a vencer
+export function avisoCliente(d) {
+  const passou = d.limite > 0 && d.deve > d.limite + 0.004; if (!(d.deve > 0) && !d.bloqueado) return; const ruim = d.vencido > 0 || d.bloqueado || passou; const dias = (k) => `${k} dia${k === 1 ? '' : 's'}`; const ct = (k) => `${k} conta${k === 1 ? '' : 's'}`;
+  const cx = (c, t, v, s) => h('div', { class: `fc ${c}` }, h('small', t), h('b', v), h('span', s));
+  const j = janela(d.bloqueado ? 'Cliente bloqueado' : d.vencido > 0 ? 'Cliente com conta vencida' : passou ? 'Cliente passou do limite' : 'Cliente com conta em aberto', h('div', { class: `avcli ${ruim ? 'ruim' : 'atencao'}` }, h('h3', d.nome), d.bloqueado && h('p', 'Bloqueado para venda a prazo.'),
+    h('div.faixa-cli', d.vencido > 0 && cx('ruim', 'Vencido', rs(d.vencido), `${ct(d.qtd_vencidas)} · atraso de até ${dias(d.atraso)}`), d.deve > 0 && cx(ruim ? 'ruim' : 'atencao', 'Deve no total', rs(d.deve), `${ct(d.qtd)} em aberto`), d.limite > 0 && cx(passou ? 'ruim' : 'ok', 'Limite de crédito', rs(d.limite), passou ? `Passou ${rs(d.deve - d.limite)}` : `Livre: ${rs(Math.max(0, d.limite - d.deve))}`)),
+    d.contas.length > 0 && h('table.grade', h('thead', h('tr', h('th', 'Conta'), h('th', 'Vencimento'), h('th', 'Situação'), h('th.d', 'Valor'))), h('tbody', d.contas.map((x) => h('tr', { class: x.atraso > 0 ? 'venc' : '' }, h('td', x.docto || '-'), h('td', dt(x.vencimento)), h('td', x.atraso > 0 ? `VENCIDA HÁ ${dias(x.atraso).toUpperCase()}` : 'A VENCER'), h('td.d', rs(x.saldo)))))),
+    d.qtd > d.contas.length && h('p', `E mais ${ct(d.qtd - d.contas.length)}.`)), { larga: 'm', icone: 'alerta', botoes: [{ l: 'Entendi', i: 'ok', c: 'pri', f: (f) => f() }] });
+  j.cx.classList.add(ruim ? 'jruim' : 'jatencao'); setTimeout(() => { const b = j.cx.querySelector('footer .pri'); if (b) b.focus(); }, 40);
+}
+
+// Faz a chamada; se o servidor responder que passa do permitido (428), abre a senha do supervisor e repete com ela. Devolve null se desistir.
+export async function comSupervisor(rota, dados, botao, dica) {
+  try { return await api(rota, dados); } catch (x) {
+    if (x.status !== 428) throw x;
+    return new Promise((ok) => {
+      let r = null; const u = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: false }); const s = h('input', { type: 'password', autocomplete: 'new-password' }); const st = 'grid-column:1/-1;margin:0';
+      const f = h('div.form', h('p', { style: st }, x.message), h('label.campo', { style: st }, h('span', 'Usuário do supervisor'), u), h('label.campo', { style: st }, h('span', 'Senha'), s), dica ? h('p', { style: st }, h('small', dica)) : '', G.previa ? h('p', { style: st }, h('small', 'Na prévia, para testar: usuário admin, senha 1234.')) : '');
+      const j = janela('Senha do supervisor', f, { larga: 'p', icone: 'cadeado', aoFechar: () => ok(r), botoes: [{ l: 'Cancelar', f: (k) => k() }, { l: botao, i: 'ok', c: 'pri', f: async (fechar) => { try { r = await api(rota, { ...dados, supervisor: { login: u.value, senha: s.value } }); } catch (e) { if (![403, 429].includes(e.status)) fechar(); else { s.value = ''; s.focus(); } throw e; } fechar(); } }] });
+      f.addEventListener('keydown', (k) => { if (k.key !== 'Enter') return; k.preventDefault(); if (k.target === u) s.focus(); else j.cx.querySelector('footer .pri').click(); });
+    });
+  }
+}
+
 // Receber uma venda: aceita várias formas e calcula o troco
 export async function janelaPagamento({ reg }, depois) {
   const formas = (await api('ref', { ent: 'forma', termo: '', limite: 300 })).linhas.filter((f) => f.visivel || f.id === reg.forma_id); const total = num(reg.total_liquido); const l = [{ forma_id: reg.forma_id || 1, valor: total }]; const cx = h('div.pagtos'); const res = h('div.pagres');
@@ -38,7 +62,7 @@ export async function janelaPagamento({ reg }, depois) {
       return h('div.pagto', s, v, l.length > 1 && h('button.lixo', { type: 'button', title: 'Tirar', onclick: () => { l.splice(i, 1); des(); } }, ic('apagar')), tipo(p.forma_id) === 'CHEQUE' && h('div.form.tudo', [['numero', 'Nº do cheque', 'texto'], ['banco', 'Banco', 'texto'], ['vencimento', 'Bom para', 'data']].map(([n, r, t]) => campo({ n, l: r, t, w: 4 }, p[n], { mudou: (k, x) => { p[k] = x; } }))), tipo(p.forma_id) === 'PRAZO' && h('small.tudo', `Parcelas: ${(formas.find((f) => f.id === +p.forma_id) || {}).dias || '0'} dias`)); })); resumo();
   }; des();
   const rapido = h('div.atalhos', [[1, 'Dinheiro'], [95, 'Pix'], [60, 'Crédito'], [4, 'Débito'], [31, 'Boleto 30']].filter(([id]) => formas.some((f) => f.id === id)).map(([id, t]) => h('button.bt', { type: 'button', onclick: () => { l[l.length - 1].forma_id = id; des(); const i = cx.querySelectorAll('.grandao'); i[i.length - 1].focus(); } }, t)));
-  janela(`Receber venda ${reg.id} – ${reg.nome || 'CONSUMIDOR'}`, [faixa, res, usar, rapido, cx, h('button.bt', { type: 'button', onclick: () => { const s = r2(l.reduce((a, p) => a + num(p.valor), 0)); if (s >= total) l[0].valor = r2(total / 2); l.push({ forma_id: 95, valor: r2(total - l.reduce((a, p) => a + num(p.valor), 0)) }); des(); } }, ic('mais'), 'Dividir em outra forma'), G.eu.perfil.admin && h('label.linha.lib', lib, 'Liberar cliente acima do limite ou em atraso')], { larga: 'm', icone: 'dinheiro', botoes: [{ l: 'Voltar', f: (f) => f() }, { l: 'Baixar', i: 'ok', k: 'End', c: 'pri', f: async (f) => { if (document.activeElement) document.activeElement.blur(); const r = await api('acao', { ent: 'venda', id: reg.id, acao: 'baixar', dados: { pagamentos: l, liberar: lib.checked } }); f(); await depois(r); } }] });
+  janela(`Receber venda ${reg.id} – ${reg.nome || 'CONSUMIDOR'}`, [faixa, res, usar, rapido, cx, h('button.bt', { type: 'button', onclick: () => { const s = r2(l.reduce((a, p) => a + num(p.valor), 0)); if (s >= total) l[0].valor = r2(total / 2); l.push({ forma_id: 95, valor: r2(total - l.reduce((a, p) => a + num(p.valor), 0)) }); des(); } }, ic('mais'), 'Dividir em outra forma'), G.eu.perfil.admin && h('label.linha.lib', lib, 'Liberar cliente acima do limite ou em atraso')], { larga: 'm', icone: 'dinheiro', botoes: [{ l: 'Voltar', f: (f) => f() }, { l: 'Baixar', i: 'ok', k: 'End', c: 'pri', f: async (f) => { if (document.activeElement) document.activeElement.blur(); const r = await comSupervisor('acao', { ent: 'venda', id: reg.id, acao: 'baixar', dados: { pagamentos: l, liberar: lib.checked } }, 'Liberar venda'); if (!r) return; f(); await depois(r); } }] });
   setTimeout(() => { const i = cx.querySelector('.grandao'); if (i) i.focus(); }, 40);
 }
 

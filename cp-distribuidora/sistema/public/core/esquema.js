@@ -81,7 +81,7 @@ export const ENT = {
     ],
     ocultos: ['fantasia|F', 'total_bruto|Total Bruto|dinheiro', 'total_liquido|Total Líquido|dinheiro', 'custo_total|C|dinheiro', 'hora|Hora|hora', 'operador|Operador', 'orcamento_id|O|inteiro', 'origem|Origem', 'pagamentos|P'].map(campo),
     sub: [sub('itens', 'Produto', 'venda_item', [...ITEM], { produto: true, kit: true, ocultos: ['custo|Custo|dinheiro', 'devolvido|Dev|num'].map(campo) })],
-    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'pagamento' }), ac('reabrir', 'Reabrir', 'BAIXADO', { confirma: 'Reabrir a venda? O estoque volta e o financeiro é estornado.' }), ac('entrega', 'Entrega', 'EM ABERTO,BAIXADO', { confirma: 'Programar a entrega desta venda?' }),
+    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'pagamento' }), ac('separar', 'Separar', 'EM ABERTO'), ac('reabrir', 'Reabrir', 'BAIXADO', { confirma: 'Reabrir a venda? O estoque volta e o financeiro é estornado.' }), ac('entrega', 'Entrega', 'EM ABERTO,BAIXADO', { confirma: 'Programar a entrega desta venda?' }),
       ac('nfce', 'NFC-e', 'BAIXADO', { confirma: 'Gerar a NFC-e desta venda?' }), ac('nfe', 'NF-e', 'BAIXADO', { confirma: 'Gerar a NF-e desta venda?' }), ac('cancelar', 'Cancelar', 'EM ABERTO,BAIXADO', { perigo: true, tecla: 'Delete', form: ['motivo|Motivo do cancelamento|texto|12|req'] }),
       ac('pedir_lib', 'Pedir liberação', 'EM ABERTO', { form: ['pct|Desconto que quer dar %|num|4|req', 'motivo|Motivo|texto|8'] }), ac('codigo_lib', 'Código de liberação', 'EM ABERTO', { form: ['codigo|Código que o Wender mandou|texto|6|req'] })],
     grafico: { valor: 'total_liquido', data: 'data', por: ['forma_id', 'vendedor_id', 'situacao'] },

@@ -20,9 +20,9 @@ export async function gerarExemplos(t, ctx) {
   for (let i = 1; i <= 28; i++) { const j = i % 3 === 0; cli.push({ id: c0 + i - 1, razao: `CLIENTE EXEMPLO ${String(i).padStart(2, '0')}${j ? ' LTDA' : ''}`, fantasia: j ? `LAVA JATO EXEMPLO ${i}` : null, tipo: j ? 'JURIDICA' : 'FISICA', endereco: 'RUA EXEMPLO', numero: String(i * 10), bairro: de(['CENTRO', 'JARDIM AMERICA', 'SETOR ITAMARATY', 'TANAKA']), cidade: de(cid), uf: 'PA', limite: j ? 3000 : 800, segmento_id: ent(1, 6), revenda: i % 9 === 0, nascimento: `19${ent(65, 99)}-${String(ent(1, 12)).padStart(2, '0')}-${String(ent(1, 28)).padStart(2, '0')}`, situacao: 'ATIVO', obs: 'CADASTRO DE EXEMPLO', exemplo: true, criado_por: 'exemplo' }); }
   await lote(t, 'cliente', { id: 'int', razao: 'text', fantasia: 'text', tipo: 'text', endereco: 'text', numero: 'text', bairro: 'text', cidade: 'text', uf: 'text', limite: 'numeric', segmento_id: 'int', revenda: 'boolean', nascimento: 'date', situacao: 'text', obs: 'text', exemplo: 'boolean', criado_por: 'text' }, cli);
 
-  const prods = await q(t, "select id,descricao,und,preco from produto where preco>0 and preco<900 and situacao='ATIVO' order by md5(id::text) limit 260", {});
+  const prods = await q(t, "select id,descricao,und,preco,(select qtde from estoque e where e.produto_id=produto.id and e.loja_id=1) est from produto where preco>0 and preco<900 and situacao='ATIVO' order by md5(id::text) limit 260", {});
   if (!prods.length) return;
-  const sorteiaProd = () => prods[Math.floor(prods.length * rnd() ** 2.4)]; // poucos vendem muito, como na vida real
+  const temEst = prods.filter((p) => n(p.est) >= 12); const sorteiaProd = (l = prods) => l[Math.floor(l.length * rnd() ** 2.4)]; // poucos vendem muito, como na vida real
   const formas = {}; for (const f of await q(t, 'select * from forma', {})) formas[f.id] = f;
   const vendas = []; const itens = []; const caixa = []; const receber = []; let vid = await prox(t, 'venda'); const aberto = {};
   const por = (v, f, data) => {
@@ -33,9 +33,10 @@ export async function gerarExemplos(t, ctx) {
     const qt = d === 0 ? 7 : sem === 6 ? ent(4, 7) : ent(6, 11);
     for (let k = 0; k < qt; k++) {
       const c = rnd() < 0.62 ? cli[Math.floor(cli.length * rnd() ** 1.6)] : null; const some = c && c.id - c0 >= 23 && d < 62; const cc = some ? null : c;
+      const baixa = d > 0 || k < qt - 3; // as 3 últimas ficam em aberto, com produto que tem estoque, para dar para baixar
       const nIt = ent(1, 5); const usados = new Set(); let bruto = 0; const id = vid++;
-      for (let i = 0; i < nIt; i++) { const p = sorteiaProd(); if (usados.has(p.id)) continue; usados.add(p.id); const qtde = n(p.preco) < 40 ? ent(1, 4) : ent(1, 2); const total = r2(qtde * n(p.preco)); bruto += total; itens.push({ pai_id: id, ordem: i, produto_id: p.id, descricao: p.descricao, qtde, und: p.und || 'UN', valor: n(p.preco), total, devolvido: 0 }); }
-      const f = formas[cc && rnd() < 0.4 ? de([31, 32, 15, 35, 6]) : de([1, 1, 95, 95, 30, 63, 64, 5, 59, 11])]; bruto = r2(bruto); const desconto = rnd() < 0.2 ? r2(bruto * 0.05) : 0; const hora = `${String(ent(8, 17)).padStart(2, '0')}:${String(ent(0, 59)).padStart(2, '0')}`; const baixa = d > 0 || k < qt - 3;
+      for (let i = 0; i < nIt; i++) { const p = sorteiaProd(!baixa && temEst.length ? temEst : prods); if (usados.has(p.id)) continue; usados.add(p.id); const qtde = n(p.preco) < 40 ? ent(1, 4) : ent(1, 2); const total = r2(qtde * n(p.preco)); bruto += total; itens.push({ pai_id: id, ordem: i, produto_id: p.id, descricao: p.descricao, qtde, und: p.und || 'UN', valor: n(p.preco), total, devolvido: 0 }); }
+      const f = formas[cc && rnd() < 0.4 ? de([31, 32, 15, 35, 6]) : de([1, 1, 95, 95, 30, 63, 64, 5, 59, 11])]; bruto = r2(bruto); const desconto = rnd() < 0.2 ? r2(bruto * 0.05) : 0; const hora = `${String(ent(8, 17)).padStart(2, '0')}:${String(ent(0, 59)).padStart(2, '0')}`;
       const v = { ...B, id, data, hora, cliente_id: cc ? cc.id : null, nome: cc ? cc.razao : 'CONSUMIDOR', fantasia: cc ? cc.fantasia : null, vendedor_id: func[[0, 0, 0, 1, 1, 2][ent(0, 5)]], forma_id: f.id, desconto, desconto_pct: desconto ? 5 : 0, encargos: 0, total_bruto: bruto, total_liquido: r2(bruto - desconto), origem: 'EXEMPLO', operador: 'EXEMPLO', situacao: baixa ? 'BAIXADO' : 'EM ABERTO', fechado_em: baixa ? data.split('-').reverse().join('/') + ' ' + hora : null, pagamentos: baixa ? JSON.stringify([{ forma_id: f.id, descricao: f.descricao, tipo: f.tipo, valor: r2(bruto - desconto) }]) : null };
       vendas.push(v); if (baixa) por(v, f, data);
     }

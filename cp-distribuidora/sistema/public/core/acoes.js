@@ -13,6 +13,27 @@ export async function exigeNota(t, ctx) {
   if (l && l.emite_nota === false) throw new Erro(`${l.fantasia} não emite nota fiscal. Para emitir, use a loja de Xinguara.`);
 }
 
+// Cada venda tem uma separação só (vídeo da loja, 22/12/2026): pode ir para o estoquista antes de faturar e, ao baixar, não vai de novo.
+// Se a venda mudou depois, a mesma separação é acertada. O que já foi entregue (CONCLUIDA) conta: só o que faltar vira outra.
+export async function separarVenda(t, ctx, v, criar) {
+  const quer = new Map(); for (const i of await itensDe(t, 'venda_item', v.id)) quer.set(i.produto_id, r2(n(quer.get(i.produto_id)) + n(i.qtde)));
+  for (const i of await q(t, "select i.produto_id, i.qtde from separacao_item i join separacao s on s.id=i.separacao_id where s.tipo='VENDA' and s.doc_id=:id and s.situacao='CONCLUIDA'", { id: v.id })) if (quer.has(i.produto_id)) quer.set(i.produto_id, r2(n(quer.get(i.produto_id)) - n(i.qtde)));
+  for (const [k, x] of quer) if (x <= 0) quer.delete(k);
+  let s = await um(t, "select * from separacao where tipo='VENDA' and doc_id=:id and situacao not in ('CONCLUIDA','CANCELADA') order by id desc limit 1 for update", { id: v.id });
+  if (!s) { if (!criar || !quer.size) return null; s = await ins(t, 'separacao', { loja_id: v.loja_id || ctx.loja_id, tipo: 'VENDA', doc_id: v.id, data: hoje(), situacao: 'FILA' }); }
+  let falta = false; const total = quer.size;
+  for (const i of await q(t, 'select * from separacao_item where separacao_id=:id order by id', { id: s.id })) {
+    const k = quer.get(i.produto_id); quer.delete(i.produto_id);
+    if (!k) { await q(t, 'delete from separacao_item where id=:id', { id: i.id }); continue; }
+    if (n(i.separado) < k) falta = true;
+    if (k !== n(i.qtde)) await upd(t, 'separacao_item', i.id, { qtde: k, separado: Math.min(n(i.separado), k), expedido: Math.min(n(i.expedido), k) });
+  }
+  for (const [produto_id, qtde] of quer) { falta = true; await ins(t, 'separacao_item', { separacao_id: s.id, produto_id, qtde }); }
+  if (!total) await upd(t, 'separacao', s.id, { situacao: 'CANCELADA' });
+  else if (falta && ['SEPARADO', 'EXPEDINDO'].includes(s.situacao)) await upd(t, 'separacao', s.id, { situacao: 'SEPARANDO', fim_sep: null });
+  return s;
+}
+
 async function estornarVenda(t, ctx, v) {
   if (await um(t, "select id from devolucao where venda_id=:id and situacao='BAIXADO' limit 1", { id: v.id })) throw new Erro('Esta venda já tem devolução baixada.');
   if (await um(t, "select id from nota where venda_id=:id and situacao in ('ENVIADO','CONTINGENCIA','PROCESSANDO') and not exists (select 1 from nota e where e.chave_ref=nota.chave and e.situacao='ENVIADO') limit 1", { id: v.id })) throw new Erro('Esta venda tem nota fiscal enviada. Cancele a nota primeiro (ou estorne, se passou do prazo).');
@@ -23,7 +44,6 @@ async function estornarVenda(t, ctx, v) {
   await q(t, "update receber set situacao='CANCELADO' where venda_id=:id", { id: v.id });
   await q(t, "delete from cheque where venda_id=:id and situacao='EM CARTEIRA'", { id: v.id });
   await q(t, "delete from credito where origem=:o", { o: 'VENDA ' + v.id });
-  await q(t, "update separacao set situacao='CANCELADA' where tipo='VENDA' and doc_id=:id and situacao<>'CONCLUIDA'", { id: v.id });
   await q(t, "update nota set situacao='CANCELADO' where venda_id=:id and situacao='EM ABERTO'", { id: v.id });
 }
 
@@ -159,7 +179,7 @@ export const ACOES = {
       if (!pags.length && total > 0) throw new Erro('Informe o pagamento.');
       const pago = r2(pags.reduce((s, p) => s + n(p.valor), 0));
       if (pago < total - 0.004) throw new Erro(`Falta receber ${r2(total - pago).toFixed(2)}.`);
-      let troco = r2(pago - total); const usados = []; const cliente = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : null;
+      let troco = r2(pago - total); let liberado = ''; const usados = []; const cliente = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : null;
       for (const p of pags) {
         const f = await um(t, 'select * from forma where id=:id', { id: p.forma_id });
         if (!f) throw new Erro('Escolha a forma de pagamento.');
@@ -172,9 +192,14 @@ export const ACOES = {
         if (f.tipo === 'PRAZO') {
           if (cliente.situacao === 'BLOQUEADO') throw new Erro('Cliente bloqueado para venda a prazo.');
           const dev = await um(t, "select coalesce(sum(valor-coalesce(haver,0)),0) aberto, coalesce(sum(case when vencimento < :lim then 1 else 0 end),0) venc from receber where cliente_id=:c and situacao='EM ABERTO'", { c: cliente.id, lim: somaDias(hoje(), -(n(cliente.atraso) || n(ctx.cfg.atraso))) });
+          const barrar = (msg) => {
+            if (ctx.perfil.admin) throw new Erro(`${msg} Para vender assim mesmo, marque "Liberar cliente acima do limite ou em atraso".`);
+            if (!ctx.supervisor) throw new Erro(`${msg} Precisa da senha do supervisor.`, 428);
+            liberado = msg;
+          };
           if (ctx.cfg.bloquear_limite && !(d.liberar && ctx.perfil.admin)) {
-            if (n(dev.venc)) throw new Erro(`Cliente com ${dev.venc} título(s) vencido(s). Só o administrador libera.`);
-            if (n(cliente.limite) && n(dev.aberto) + valor > n(cliente.limite) + 0.004) throw new Erro(`Passa do limite de crédito (limite ${n(cliente.limite).toFixed(2)}, já deve ${n(dev.aberto).toFixed(2)}). Só o administrador libera.`);
+            const tol = n(cliente.atraso) || n(ctx.cfg.atraso); if (n(dev.venc)) barrar(`Cliente com ${dev.venc} conta(s) vencida(s)${tol > 0 ? ` há mais de ${tol} dia(s)` : ''}.`);
+            if (n(cliente.limite) && n(dev.aberto) + valor > n(cliente.limite) + 0.004) barrar(`Passa do limite de crédito (limite R$ ${n(cliente.limite).toFixed(2).replace('.', ',')}, já deve R$ ${n(dev.aberto).toFixed(2).replace('.', ',')}).`);
           }
           const dias = lerDias(p.dias || f.dias); const partes = dividir(valor, dias.length);
           for (const [k, dia] of dias.entries()) await ins(t, 'receber', { ...base, cliente_id: cliente.id, venda_id: r.id, emissao: hoje(), vencimento: somaDias(hoje(), dia), docto: `${r.id}-${k + 1}/${dias.length}`, tipo_doc: f.tipo_doc || 'DUPLICATA', valor: partes[k], haver: 0, forma_id: f.id, conta_id: f.conta_id, patrimonio_id: f.patrimonio_id, vendedor_id: r.vendedor_id, situacao: 'EM ABERTO' });
@@ -192,15 +217,21 @@ export const ACOES = {
       let custo = 0;
       for (const i of its) { await mover(t, ctx, { produto_id: i.produto_id, qtde: -n(i.qtde), tipo: 'VENDA', doc: r.id, pessoa: r.nome, valor: i.valor, custo: i.custo }); custo += n(i.custo) * n(i.qtde); }
       await upd(t, 'venda', r.id, { situacao: 'BAIXADO', fechado_em: carimbo(), custo_total: r2(custo), pagamentos: JSON.stringify(usados), operador: ctx.usuario.nome, forma_id: usados[0] ? usados[0].forma_id : r.forma_id });
-      if (ctx.cfg.gerar_separacao) {
-        const s = await ins(t, 'separacao', { loja_id: ctx.loja_id, tipo: 'VENDA', doc_id: r.id, data: hoje(), situacao: 'FILA' });
-        for (const i of its) await ins(t, 'separacao_item', { separacao_id: s.id, produto_id: i.produto_id, qtde: i.qtde });
-      }
+      await separarVenda(t, ctx, r, ctx.cfg.gerar_separacao);
+      if (liberado) await registrar(t, ctx, 'VENDA A PRAZO LIBERADA', 'venda', r.id, `${liberado} Por ${ctx.supervisor.nome}`);
       return { msg: `Venda ${r.id} baixada.`, troco: r2(pago - total), imprimir: true };
+    },
+    async separar(t, ctx, r) {
+      if (!(await itensDe(t, 'venda_item', r.id)).length) throw new Erro('A venda não tem produtos.');
+      if (await um(t, "select id from separacao where tipo='VENDA' and doc_id=:id and situacao not in ('CONCLUIDA','CANCELADA') limit 1", { id: r.id })) throw new Erro('Esta venda já está na separação.');
+      if (!(await separarVenda(t, ctx, r, true))) throw new Erro('Os produtos desta venda já foram separados e entregues.');
+      const sem = await q(t, 'select p.descricao, coalesce(max(e.qtde),0) tem from venda_item i join produto p on p.id=i.produto_id left join estoque e on e.produto_id=i.produto_id and e.loja_id=:l where i.pai_id=:id group by p.id, p.descricao having sum(i.qtde)>coalesce(max(e.qtde),0) order by p.descricao', { id: r.id, l: ctx.loja_id });
+      return { msg: `Venda ${r.id} mandada para a separação. Pode faturar depois: não vai separar de novo.`, alerta: sem.length ? `Falta estoque: ${sem.map((x) => `${x.descricao} (tem ${n(x.tem)})`).join(', ')}.` : undefined };
     },
     async reabrir(t, ctx, r) { await estornarVenda(t, ctx, r); await upd(t, 'venda', r.id, { situacao: 'EM ABERTO', fechado_em: null, pagamentos: null }); return { msg: 'Venda reaberta. O estoque voltou.' }; },
     async cancelar(t, ctx, r, d) {
       if (r.situacao === 'BAIXADO') await estornarVenda(t, ctx, r);
+      await q(t, "update separacao set situacao='CANCELADA' where tipo='VENDA' and doc_id=:id and situacao<>'CONCLUIDA'", { id: r.id });
       await upd(t, 'venda', r.id, { situacao: 'CANCELADO', obs: `${r.obs || ''} CANCELADA: ${d.motivo || ''}`.trim() });
       await q(t, "update entrega set situacao='CANCELADO' where venda_id=:id and situacao='EM ABERTO'", { id: r.id });
       return { msg: 'Venda cancelada.' };

@@ -126,3 +126,5 @@ body:not(.app) .ia{display:none}
 .fc.cred{background:#e8f6ec;border-color:#2e7d32;color:#1b5e20}.fc.cred b{color:#2e7d32}
 .fc.ok{background:#f3f6f8;color:var(--tinta2)}
 .janela .faixa-cli{margin:0 0 10px}
+.avcli h3{font:800 clamp(24px,2.6vw,32px)/1.1 var(--tit);margin:0 0 12px}.avcli p{font-size:17px;font-weight:700}.avcli .grade{width:100%;font-size:17px;background:#fff}.avcli .grade .venc td{background:#fdecec;color:#b71c1c;font-weight:700}
+.janela.jruim .corpo{background:#fde3e3}.janela.jruim header{background:#c62828}.janela.jatencao .corpo{background:#fff6e0}.avcli.ruim h3{color:#b71c1c}.avcli.atencao h3{color:#7a5600}.jruim .fc.ruim{background:#fff}

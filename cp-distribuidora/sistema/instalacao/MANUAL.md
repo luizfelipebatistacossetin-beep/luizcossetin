@@ -16,7 +16,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 
 ## Operador de caixa
 - **Frente de Caixa**: escolher na lista a venda em aberto (feita pelo vendedor), Baixar, escolher a forma de pagamento, dar troco.
-- Venda a prazo: escolher o cliente; o sistema avisa se passar do limite.
+- Venda a prazo: escolher o cliente. Se ele tem conta vencida ou passa do limite, ao baixar o sistema pede a senha do administrador.
 - Desconto é em **%** (o sistema mostra quanto dá em reais). Até 10% é livre. Acima disso, ao gravar, o sistema pede o usuário e a senha do supervisor. Se o supervisor não estiver na loja: gravar com o desconto permitido e usar **Pedir liberação** (WhatsApp).
 - Recebimento (F8): consultar e lançar conta de cliente. Quem dá baixa é o financeiro (auxiliar administrativo).
 - Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar.
@@ -29,6 +29,8 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Clientes: cadastrar e consultar (limite, contas em aberto).
 - **Orçamento**: montar, mandar pelo WhatsApp, virar venda.
 - Venda (sem receber), reserva de produto, agenda e telefones.
+- **Separar**: manda a venda em aberto para o estoquista antes de faturar, enquanto o cliente decide a forma de pagamento. A tela mostra se está na fila, separando ou separado. Ao baixar, não separa de novo. Se a venda mudar, a mesma separação é acertada.
+- Ao escolher um cliente que deve, abre um quadro com o vencido, o total, o limite e cada conta. **Vermelho**: tem conta vencida, passou do limite ou está bloqueado. **Amarelo**: só tem conta a vencer.
 - Consultar produto: preço, estoque, local na prateleira.
 
 ## Auxiliar administrativo
