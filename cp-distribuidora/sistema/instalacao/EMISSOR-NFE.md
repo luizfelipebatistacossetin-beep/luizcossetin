@@ -46,11 +46,20 @@ As notas de teste têm numeração separada e não entram nos relatórios nem no
 - Envio, recusa, contingência, resposta perdida, cancelamento, carta de correção e inutilização: testados com uma SEFAZ **de mentira**.
 - **Falta:** a SEFAZ de verdade autorizar uma nota. Só dá com o certificado da loja.
 
+## Respostas da contadora (23/12/2026)
+- **PIS/COFINS:** autopeça monofásica sai com CST 04. O sistema reconhece pelo NCM (Lei 10.485/2002, anexo I) ou pela caixa "PIS/Cofins monofásico" do produto. O resto sai com 49.
+- **CFOP com ST:** 5405, na NF-e e na NFC-e.
+- **Valor aproximado dos tributos (Lei 12.741):** sai na nota e no cupom, na venda para quem consome. Os percentuais ficam em Configurações › Fiscal.
+- **IBS/CBS:** a resposta foi 0,9 e 0,1, mas essas são as alíquotas de teste de 2026. O sistema segue a data da nota:
+  - 2026: teste (0,1 e 0,9);
+  - janeiro e fevereiro de 2027: o grupo não vai (o Simples só é obrigado em 01/03/2027, Ato Conjunto RFB/CGIBS 7/2026);
+  - de 01/03/2027 em diante: grupo do Simples (NT 2026.005), com a alíquota do mês informada em Configurações › Fiscal.
+- **CSC:** gerados em 23/12 para teste e produção, os dois com número 1 (`NFCE_CSC_ID=1`). Os códigos não ficam aqui.
+
 ## Para a contadora confirmar
-- PIS/COFINS sai com CST 49 em tudo. O Noturno mandou 01 e 70 em algumas notas.
-- NF-e de produto com ST: CFOP 5403 ou 5405.
-- IBS/CBS de 2027: a partir de quando enviar e com quais alíquotas (hoje vem desligado em Configurações).
-- Valor aproximado dos tributos (Lei 12.741): hoje não vai na nota.
+- CST 49 nos produtos que não são autopeça (limpeza, cera, pano, escova).
+- IBS/CBS como descrito acima e a alíquota efetiva do Simples de cada mês.
+- Percentuais da Lei 12.741 (hoje 7,15% federal e 3,60% estadual, tirados do Simples de 10,75%, sem a ST).
 
 ## Plano B
 Se um dia a emissão direta der problema, existem emissores pagos (Focus NFe, Nuvem Fiscal, PlugNotas).

@@ -93,8 +93,23 @@ function icms(i, cfg, consumidor) {
   if (i.csosn === '900') return G('ICMSSN900', o);
   return G('ICMSSN102', o);
 }
-// Simples Nacional: PIS e COFINS vão no DAS, então a nota leva CST 49 zerado (é o que a maioria das notas da CP já usa)
-const pisCofins = (t) => G(t, G(t + 'Outr', T('CST', '49') + D2('vBC', 0) + D4('p' + t, 0) + D2('v' + t, 0)));
+// Autopeças com PIS/COFINS monofásico: anexo I da Lei 10.485/2002, só os NCM que entram inteiros (os "Ex" e os do anexo II dependem do uso: marcar no produto)
+const MONO = ['40161010', '6813', '70071100', '70072100', '70091000', '83012000', '83023000', '84073390', '84073490', '840820', '840991', '840999', '841330', '84148021', '84148022', '841520', '84212300', '84213100', '84314100', '84314200', '84339090', '848310', '84832000', '848330', '848340', '848350', '850520', '85071000', '8511', '851220', '85123000', '851240', '85129000', '85272', '853910', '85443000', '8706', '8707', '8708', '90292010', '90299010', '90303921', '90318040', '9032892', '91040000', '94012000'];
+export const ehMonofasico = (ncm, marcado) => !!marcado || MONO.some((p) => digitos(ncm).startsWith(p));
+// Monofásico sai com CST 04 (contadora, 23/12/2026). O resto leva CST 49 zerado: no Simples o PIS e a COFINS vão no DAS
+const pisCofins = (t, mono) => G(t, mono ? G(t + 'NT', T('CST', '04')) : G(t + 'Outr', T('CST', '49') + D2('vBC', 0) + D4('p' + t, 0) + D2('v' + t, 0)));
+/**
+ * IBS/CBS de quem é do Simples. 2026: alíquotas de teste (0,1 e 0,9). Janeiro e fevereiro de 2027: não vai na nota, porque as de teste deixam de valer.
+ * De 01/03/2027 em diante (Ato Conjunto RFB/CGIBS 7/2026): grupo gTribSN, com a parte do IBS e da CBS dentro do DAS (NT 2026.005).
+ */
+const INICIO_SN = '2027-03';
+export function fasesIBS(dh, fin, ref) {
+  const mes = String(dh).slice(0, 7); if (mes < '2027-01') return 'TESTE'; if (mes < INICIO_SN) return '';
+  // devolução repete o que a nota de origem tinha; o mês dela está na chave
+  return fin === '4' && ref.length === 44 && `20${ref.slice(2, 4)}-${ref.slice(4, 6)}` < INICIO_SN ? '' : 'SIMPLES';
+}
+const PARTE = { cbs: 0.1533, ibs: 0.0017 }; // repartição do Anexo I em 2027 e 2028, da 1ª à 5ª faixa (LC 214/2025, anexo XVIII)
+const ibscbsSN = (i, s) => G('IBSCBS', T('CST', i.cst_ibscbs || '000') + T('cClassTrib', i.cclass || '000001') + G('gTribSN', G('gIBSSN', D4('pIBSSN', s.pI) + D2('vIBSSN', i.vI)) + G('gCBSSN', D4('pCBSSN', s.pC) + D2('vCBSSN', i.vC))));
 const ibscbs = (i, cfg) => G('IBSCBS', T('CST', i.cst_ibscbs || '000') + T('cClassTrib', i.cclass || '000001') + G('gIBSCBS', D2('vBC', 0)
   + G('gIBSUF', D4('pIBSUF', cfg.ibs_uf) + D2('vIBSUF', 0)) + G('gIBSMun', D4('pIBSMun', cfg.ibs_mun) + D2('vIBSMun', 0)) + D2('vIBS', 0) + G('gCBS', D4('pCBS', cfg.cbs) + D2('vCBS', 0))));
 
@@ -103,7 +118,9 @@ const ibscbs = (i, cfg) => G('IBSCBS', T('CST', i.cst_ibscbs || '000') + T('cCla
  * d = { nota, itens, loja, pagamentos:[{tpag,valor,nsu,prazo}], parcelas:[{vencimento,valor}], cfg, ambiente:'1'|'2', dh, numero, serie, cNF, contingencia:{dh,motivo}, resp }
  */
 export function montarNota(d) {
-  const { nota, loja, cfg, ambiente, dh, numero, serie } = d; const er = []; const m55 = nota.modelo === '55'; const teste = ambiente === '2'; const comIBS = cfg.enviar_ibscbs !== false;
+  const { nota, loja, cfg, ambiente, dh, numero, serie } = d; const er = []; const m55 = nota.modelo === '55'; const teste = ambiente === '2'; const fin = String(nota.finalidade || '1')[0]; const ref = digitos(nota.chave_ref);
+  const fase = cfg.enviar_ibscbs === false ? '' : fasesIBS(dh, fin, ref); const comIBS = fase === 'TESTE'; const comSN = fase === 'SIMPLES'; const das = n(cfg.aliq_sn);
+  const sn = { pI: Number((das * PARTE.ibs).toFixed(4)), pC: Number((das * PARTE.cbs).toFixed(4)), ...(fin === '4' ? d.origemSN : null), vI: 0, vC: 0 };
 
   // loja
   const cnpj = digitos(loja.doc); const ufL = String(loja.uf || '').toUpperCase(); const munL = codigoMunicipio(loja.cidade, ufL);
@@ -112,6 +129,9 @@ export function montarNota(d) {
   if (String(loja.crt || '1')[0] !== '1') er.push('A emissão está pronta só para o Simples Nacional (CRT 1).');
   if (!munL) er.push('Cidade da loja não encontrada no IBGE (Empresa).');
   if (!loja.endereco || !loja.bairro || digitos(loja.cep).length !== 8) er.push('Endereço da loja incompleto (Empresa): rua, bairro e CEP.');
+
+  if (fase === 'SIMPLES' && cfg.hibrido) er.push('IBS/CBS no regime regular (híbrido) ainda não sai por aqui. Fale com a Next Level.');
+  if (comSN && !(das > 0)) er.push('Falta a alíquota do Simples do mês (Configurações › Fiscal).');
 
   // cliente
   const doc = digitos(nota.doc); const uf = String(nota.uf || ufL).toUpperCase(); const temEnd = !!(nota.endereco && nota.cidade); const mun = codigoMunicipio(nota.cidade, uf); let dest = ''; let ie = '';
@@ -136,26 +156,30 @@ export function montarNota(d) {
   if (!m55 && n(nota.frete)) er.push('NFC-e não leva frete. Use a NF-e.');
   const brutos = its.map((i) => r2(n(i.qtde) * n(i.valor))); const pesos = brutos.map(cent);
   const desc = ratear(nota.desconto, pesos); const frete = ratear(nota.frete, pesos); const seg = ratear(nota.seguro, pesos); const out = ratear(nota.outros, pesos);
-  const fin = String(nota.finalidade || '1')[0]; const ref = digitos(nota.chave_ref); const dev = fin === '4' && ref.length === 44;
-  const soma = { prod: 0, desc: 0, frete: 0, seg: 0, out: 0 }; const cfops = [];
+  const dev = fin === '4' && ref.length === 44;
+  const soma = { prod: 0, desc: 0, frete: 0, seg: 0, out: 0 }; const cfops = []; const trib = { fed: 0, est: 0, mun: 0 };
+  // Lei 12.741: só na venda para quem consome (percentuais aproximados das Configurações)
+  const comTrib = consumidor && fin === '1' && ['trib_fed', 'trib_est', 'trib_mun'].some((k) => n(cfg[k]) > 0);
   const det = its.map((i, k) => {
     const nome = `Item ${k + 1} (${i.descricao || i.produto_id})`; const ncm = digitos(i.ncm); const cs = csosn(i.cst || nota.csosn || '102'); const refIt = dev ? G('DFeReferenciado', T('chaveAcesso', ref) + T('nItem', i.item_ref)) : '';
     if (ncm.length !== 8) er.push(`${nome}: NCM ${ncm ? 'errado' : 'em branco'}.`);
     if (!limpo(i.descricao, 120)) er.push(`Item ${k + 1} sem descrição.`);
     if (!(n(i.qtde) > 0) || !(brutos[k] > 0)) er.push(`${nome}: quantidade ou valor zerado.`); else if (desc[k] >= brutos[k]) er.push(`${nome}: desconto maior que o valor.`);
     if (!CSOSN.includes(cs)) er.push(`${nome}: CSOSN ${cs || 'em branco'} não serve para o Simples.`);
-    let cfop = digitos(i.cfop) || digitos(nota.cfop) || (cs === '500' ? '5405' : '5102'); if (!m55 && cfop === '5403') cfop = '5405';
+    let cfop = digitos(i.cfop) || digitos(nota.cfop) || (cs === '500' ? '5405' : '5102'); if (cfop === '5403' || (cs === '500' && cfop === '5102')) cfop = '5405'; // produto com ST: sempre 5405 (contadora, 23/12/2026)
     if (cfop.length !== 4) er.push(`${nome}: CFOP errado.`); else if (!m55 && cfop[0] !== '5') er.push(`${nome}: CFOP ${cfop} não pode na NFC-e.`);
     if (fora) cfop = cfopFora(cfop); cfops.push(cfop);
     soma.prod += brutos[k]; soma.desc += desc[k]; soma.frete += frete[k]; soma.seg += seg[k]; soma.out += out[k];
     const ean = gtin(i.barras); const und = limpo(i.und, 6).toUpperCase() || 'UN'; const cest = digitos(i.cest); const vUn = n(i.valor).toFixed(10); const anp = digitos(i.anp); const anpD = limpo(i.anp_desc, 95);
-    const x = { origem: String(i.origem || '0')[0], csosn: cs, base: r2(brutos[k] - desc[k]), cst_ibscbs: digitos(i.cst_ibscbs), cclass: digitos(i.cclass) };
+    const x = { origem: String(i.origem || '0')[0], csosn: cs, base: r2(brutos[k] - desc[k]), cst_ibscbs: digitos(i.cst_ibscbs), cclass: digitos(i.cclass) }; const vItem = r2(brutos[k] - desc[k] + frete[k] + seg[k] + out[k]); const mono = ehMonofasico(ncm, i.monofasico);
+    if (comSN) { x.vI = r2((vItem * sn.pI) / 100); x.vC = r2((vItem * sn.pC) / 100); sn.vI += x.vI; sn.vC += x.vC; }
+    const tr = comTrib ? ['fed', 'est', 'mun'].map((e) => { const v = r2((vItem * n(cfg['trib_' + e])) / 100); trib[e] += v; return v; }).reduce((a, b) => a + b, 0) : 0;
     const prod = T('cProd', limpo(i.codigo, 60) || String(i.produto_id ?? k + 1)) + T('cEAN', ean) + T('xProd', teste && !m55 && k === 0 ? `NOTA FISCAL ${TESTE}` : limpo(i.descricao, 120)) + T('NCM', ncm) + T('CEST', cest.length === 7 ? cest : '') + T('CFOP', cfop)
       + T('uCom', und) + D4('qCom', i.qtde) + T('vUnCom', vUn) + D2('vProd', brutos[k]) + T('cEANTrib', ean) + T('uTrib', und) + D4('qTrib', i.qtde) + T('vUnTrib', vUn)
-      + (frete[k] ? D2('vFrete', frete[k]) : '') + (seg[k] ? D2('vSeg', seg[k]) : '') + (desc[k] ? D2('vDesc', desc[k]) : '') + (out[k] ? D2('vOutro', out[k]) : '') + T('indTot', '1')
+      + (frete[k] ? D2('vFrete', frete[k]) : '') + (seg[k] ? D2('vSeg', seg[k]) : '') + (desc[k] ? D2('vDesc', desc[k]) : '') + (out[k] ? D2('vOutro', out[k]) : '') + T('indTot', '1') + (comSN ? T('cAtivSN', /^[56](15|910)/.test(cfop) ? '90' : '01') : '')
       + (anp.length === 9 && anpD ? G('comb', T('cProdANP', anp) + T('descANP', anpD) + T('UFCons', uf)) : '');
-    const imp = G('ICMS', icms(x, cfg, consumidor)) + (m55 ? G('IPI', T('cEnq', '999') + G('IPINT', T('CST', '53'))) : '') + pisCofins('PIS') + pisCofins('COFINS') + (comIBS ? ibscbs(x, cfg) : '');
-    return `<det nItem="${k + 1}">${G('prod', prod)}${G('imposto', imp)}${comIBS ? D2('vItem', brutos[k] - desc[k] + frete[k] + seg[k] + out[k]) : ''}${refIt}</det>`;
+    const imp = (comTrib ? D2('vTotTrib', tr) : '') + G('ICMS', icms(x, cfg, consumidor)) + (m55 ? G('IPI', T('cEnq', '999') + G('IPINT', T('CST', '53'))) : '') + pisCofins('PIS', mono) + pisCofins('COFINS', mono) + (comIBS ? ibscbs(x, cfg) : comSN ? ibscbsSN(x, sn) : '');
+    return `<det nItem="${k + 1}">${G('prod', prod)}${G('imposto', imp)}${comIBS || comSN ? D2('vItem', vItem) : ''}${refIt}</det>`;
   }).join('');
   const total = r2(soma.prod - soma.desc + soma.frete + soma.seg + soma.out);
   if (its.length && cent(total) !== cent(nota.total_nota)) er.push(`O total da nota (${n(nota.total_nota).toFixed(2)}) não bate com a soma dos itens (${total.toFixed(2)}).`);
@@ -200,12 +224,14 @@ export function montarNota(d) {
   const emit = G('emit', T('CNPJ', cnpj) + T('xNome', limpo(loja.razao, 60)) + T('xFant', limpo(loja.fantasia, 60)) + G('enderEmit', T('xLgr', limpo(loja.endereco, 60)) + T('nro', limpo(loja.numero, 60) || 'S/N') + T('xCpl', limpo(loja.complemento, 60)) + T('xBairro', limpo(loja.bairro, 60)) + T('cMun', munL) + T('xMun', limpo(loja.cidade, 60))
     + T('UF', ufL) + T('CEP', digitos(loja.cep)) + T('cPais', '1058') + T('xPais', 'BRASIL') + T('fone', /^\d{10,11}$/.test(foneL) ? foneL : '')) + T('IE', digitos(loja.ie)) + T('CRT', '1'));
   const zero = (l) => l.map((t) => D2(t, 0)).join('');
-  const tot = G('total', G('ICMSTot', zero(['vBC', 'vICMS', 'vICMSDeson', 'vFCP', 'vBCST', 'vST', 'vFCPST', 'vFCPSTRet']) + D2('vProd', soma.prod) + D2('vFrete', soma.frete) + D2('vSeg', soma.seg) + D2('vDesc', soma.desc) + zero(['vII', 'vIPI', 'vIPIDevol', 'vPIS', 'vCOFINS']) + D2('vOutro', soma.out) + D2('vNF', total))
-    + (comIBS ? G('IBSCBSTot', D2('vBCIBSCBS', 0)) + D2('vNFTot', total) : ''));
-  const obs = [nota.venda_id ? `PEDIDO: ${nota.venda_id}` : '', ...String(nota.obs || '').split('\n'), 'DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. NAO GERA DIREITO A CREDITO FISCAL DE IPI.'].map((x) => limpo(x, 2000)).filter(Boolean).join(' | ').slice(0, 5000).trim();
+  const tot = G('total', G('ICMSTot', zero(['vBC', 'vICMS', 'vICMSDeson', 'vFCP', 'vBCST', 'vST', 'vFCPST', 'vFCPSTRet']) + D2('vProd', soma.prod) + D2('vFrete', soma.frete) + D2('vSeg', soma.seg) + D2('vDesc', soma.desc) + zero(['vII', 'vIPI', 'vIPIDevol', 'vPIS', 'vCOFINS']) + D2('vOutro', soma.out) + D2('vNF', total) + (comTrib ? D2('vTotTrib', trib.fed + trib.est + trib.mun) : ''))
+    + (comIBS ? G('IBSCBSTot', D2('vBCIBSCBS', 0)) + D2('vNFTot', total) : comSN ? G('IBSCBSTot', D2('vBCIBSCBS', 0) + G('gTribSN', D2('vIBSSN', sn.vI) + D2('vCBSSN', sn.vC))) + D2('vNFTot', total) : ''));
+  const real = (v) => r2(v).toFixed(2).replace('.', ',');
+  const tributos = comTrib ? `VALOR APROXIMADO DOS TRIBUTOS: FEDERAL R$ ${real(trib.fed)}, ESTADUAL R$ ${real(trib.est)}, MUNICIPAL R$ ${real(trib.mun)} (LEI 12.741/2012)` : '';
+  const obs = [nota.venda_id ? `PEDIDO: ${nota.venda_id}` : '', ...String(nota.obs || '').split('\n'), tributos, 'DOCUMENTO EMITIDO POR ME OU EPP OPTANTE PELO SIMPLES NACIONAL. NAO GERA DIREITO A CREDITO FISCAL DE IPI.'].map((x) => limpo(x, 2000)).filter(Boolean).join(' | ').slice(0, 5000).trim();
   const rc = digitos((d.resp || {}).cnpj); const resp = docValido(rc) ? G('infRespTec', T('CNPJ', rc) + T('xContato', limpo(d.resp.contato, 60)) + T('email', limpo(d.resp.email, 60)) + T('fone', digitos(d.resp.fone))) : '';
   const inf = `<infNFe xmlns="${NS}" Id="NFe${chave}" versao="4.00">${ide}${emit}${dest}${det}${tot}${transp}${cobr}${G('pag', pag)}${G('infAdic', T('infAdFisco', natOp === ESTORNO ? 'ESTORNO DE NF-E/NFC-E NAO CANCELADA NO PRAZO LEGAL' : '') + T('infCpl', obs))}${resp}</infNFe>`;
-  return { chave, inf, total, doc, dia: dh.slice(8, 10) };
+  return { chave, inf, total, tributos, doc, dia: dh.slice(8, 10) };
 }
 
 // ---------------------------------------------------------------- assinatura (XMLDSig, RSA-SHA1, igual às notas de hoje)
@@ -238,7 +264,7 @@ export function qrCode({ chave, ambiente, contingencia, dia, total, doc, digest,
 export function notaAssinada(d, cert, { csc, cscId } = {}) {
   const m = montarNota(d); const ass = assinar(m.inf, 'NFe' + m.chave, cert); const digest = ler(ass, 'DigestValue'); let supl = ''; let qrcode = '';
   if (d.nota.modelo === '65') { qrcode = qrCode({ ...m, ambiente: d.ambiente, contingencia: !!d.contingencia, digest, csc, cscId, cert }); supl = G('infNFeSupl', T('qrCode', qrcode) + T('urlChave', URL_CHAVE)); }
-  return { chave: m.chave, total: m.total, qrcode, digest, xml: `<NFe xmlns="${NS}">${semNs(m.inf)}${supl}${ass}</NFe>` };
+  return { chave: m.chave, total: m.total, tributos: m.tributos, qrcode, digest, xml: `<NFe xmlns="${NS}">${semNs(m.inf)}${supl}${ass}</NFe>` };
 }
 
 // ---------------------------------------------------------------- mensagens

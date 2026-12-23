@@ -41,7 +41,7 @@ export function criarEmissor(db, op) {
   async function dadosDaNota(t, ctx, reg) {
     const loja = await um(t, 'select * from loja where id=:id', { id: reg.loja_id });
     const cnpj = digitos(loja.doc); if (cert.cnpj && cert.cnpj.slice(0, 8) !== cnpj.slice(0, 8)) throw new ErroNota('O certificado digital é de outra empresa (CNPJ diferente do cadastro da loja).');
-    const itens = await q(t, `select i.*, p.barras, p.cest, p.origem, p.ref_original codigo, p.cst_ibscbs, p.cclass, p.anp, p.anp_desc from nota_item i left join produto p on p.id=i.produto_id where i.pai_id=:id order by i.ordem, i.id`, { id: reg.id });
+    const itens = await q(t, `select i.*, p.barras, p.cest, p.origem, p.ref_original codigo, p.cst_ibscbs, p.cclass, p.monofasico, p.anp, p.anp_desc from nota_item i left join produto p on p.id=i.produto_id where i.pai_id=:id order by i.ordem, i.id`, { id: reg.id });
     let pagamentos = []; let parcelas = []; const total = n(reg.total_nota);
     if (reg.venda_id) {
       const v = await um(t, 'select pagamentos, nsu from venda where id=:id', { id: reg.venda_id }); let l = []; try { l = JSON.parse((v && v.pagamentos) || '[]') || []; } catch { l = []; }
@@ -51,7 +51,10 @@ export function criarEmissor(db, op) {
       if (pagamentos.some((p) => p.prazo)) parcelas = await q(t, "select vencimento, valor from receber where venda_id=:id and coalesce(situacao,'')<>'CANCELADO' and coalesce(tipo_doc,'')<>'CARTAO' order by vencimento, id", { id: reg.venda_id });
     }
     if (!pagamentos.length && reg.forma_id) { const f = await um(t, 'select * from forma where id=:id', { id: reg.forma_id }); if (f) pagamentos = [{ tpag: (f.dfe || '').slice(0, 2), descricao: f.descricao, valor: total, prazo: f.tipo === 'PRAZO' }]; }
-    return { loja, itens, pagamentos, parcelas: parcelas.map((p) => ({ vencimento: String(p.vencimento).slice(0, 10), valor: p.valor })) };
+    // devolução repete a alíquota do IBS/CBS que saiu na nota de origem
+    const o = digitos(reg.chave_ref).length === 44 ? await um(t, "select substring(xml from '<pIBSSN>([0-9.]+)<') i, substring(xml from '<pCBSSN>([0-9.]+)<') c from xml_doc where chave=:c and tipo in ('SAIDA','ENTRADA') limit 1", { c: digitos(reg.chave_ref) }) : null;
+    const origemSN = o && o.c ? { pI: n(o.i), pC: n(o.c) } : null;
+    return { loja, itens, pagamentos, origemSN, parcelas: parcelas.map((p) => ({ vencimento: String(p.vencimento).slice(0, 10), valor: p.valor })) };
   }
 
   async function montar(t, ctx, reg, { contingencia, motivo } = {}) {
@@ -70,8 +73,8 @@ export function criarEmissor(db, op) {
     // nota que já saiu em contingência guarda a hora em que foi entregue ao cliente
     const dh = jaCont ? reg.dh_emi : agora; const cont_dh = jaCont ? reg.cont_dh : cont ? agora : null; const cont_motivo = jaCont ? reg.cont_motivo : cont ? motivo || 'SEM CONEXAO COM A SEFAZ' : null;
     const cnf = (mesma && reg.cnf) || X.sortearCodigo(numero);
-    const nota = X.notaAssinada({ nota: reg, ...d, numero, serie, cNF: cnf, dh, ambiente: amb, contingencia: cont ? { dh: cont_dh, motivo: cont_motivo } : null, resp: op.resp, cfg: { icms: n(cfg.icms), ibs_uf: n(cfg.ibs_uf), ibs_mun: n(cfg.ibs_mun), cbs: n(cfg.cbs), enviar_ibscbs: cfg.enviar_ibscbs, credito_sn: n(cfg.credito_sn) } }, cert, { csc: op.csc, cscId: op.cscId });
-    const muda = { situacao: cont ? 'CONTINGENCIA' : 'PROCESSANDO', numero, serie, chave: nota.chave, ambiente: amb, cnf, dh_emi: dh, emissao: dh.slice(0, 10), cont_dh, cont_motivo, qrcode: nota.qrcode || null, pagos: JSON.stringify(d.pagamentos.map((p) => ({ descricao: p.descricao, valor: p.valor }))), protocolo: null, autorizado_em: null, retorno: cont ? 'Saiu sem internet. O sistema envia sozinho quando a SEFAZ voltar.' : 'Enviando para a SEFAZ...' };
+    const nota = X.notaAssinada({ nota: reg, ...d, numero, serie, cNF: cnf, dh, ambiente: amb, contingencia: cont ? { dh: cont_dh, motivo: cont_motivo } : null, resp: op.resp, cfg: { icms: n(cfg.icms), ibs_uf: n(cfg.ibs_uf), ibs_mun: n(cfg.ibs_mun), cbs: n(cfg.cbs), enviar_ibscbs: cfg.enviar_ibscbs, credito_sn: n(cfg.credito_sn), aliq_sn: n(cfg.aliq_sn) || n(cfg.simples), hibrido: /^REGIME REGULAR/.test(cfg.regime_ibscbs || ''), trib_fed: n(cfg.trib_fed), trib_est: n(cfg.trib_est), trib_mun: n(cfg.trib_mun) } }, cert, { csc: op.csc, cscId: op.cscId });
+    const muda = { situacao: cont ? 'CONTINGENCIA' : 'PROCESSANDO', numero, serie, chave: nota.chave, ambiente: amb, cnf, dh_emi: dh, emissao: dh.slice(0, 10), cont_dh, cont_motivo, qrcode: nota.qrcode || null, tributos: nota.tributos || null, pagos: JSON.stringify(d.pagamentos.map((p) => ({ descricao: p.descricao, valor: p.valor }))), protocolo: null, autorizado_em: null, retorno: cont ? 'Saiu sem internet. O sistema envia sozinho quando a SEFAZ voltar.' : 'Enviando para a SEFAZ...' };
     await upd(t, 'nota', reg.id, muda);
     await q(t, 'insert into nota_xml(nota_id,xml) values(:i,:x) on conflict(nota_id) do update set xml=excluded.xml, quando=now()', { i: reg.id, x: nota.xml });
     if (!mesma) await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify({ [chaveNum]: numero + 1 }) });

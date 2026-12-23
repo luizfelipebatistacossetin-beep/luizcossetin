@@ -434,7 +434,7 @@ Pedido do Luiz: sem emissor pago. Fica em `sistema/sefaz/` e só liga com o cert
 - **Cuidado na troca:** o Noturno e o sistema novo não podem emitir na mesma série ao mesmo tempo.
 - [ ] Teste em homologação com o certificado e o CSC da loja
 - [ ] CNPJ e contato da Next Level para o responsável técnico
-- [ ] Contadora: PIS/COFINS 49, CFOP 5403 ou 5405, IBS/CBS 2027, valor aproximado dos tributos
+- [x] Contadora respondeu em 23/12 (PIS/COFINS, CFOP, IBS/CBS, Lei 12.741) e gerou os CSC de teste e produção. Regras em `EMISSOR-NFE.md`; ela ainda confirma 3 pontos.
 Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 
 ## Ensaio da instalação (21/12/2026, em um PC da Next Level)
