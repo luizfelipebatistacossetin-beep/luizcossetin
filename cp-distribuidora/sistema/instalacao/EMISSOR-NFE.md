@@ -47,7 +47,7 @@ As notas de teste têm numeração separada e não entram nos relatórios nem no
 - **Falta:** a SEFAZ de verdade autorizar uma nota. Só dá com o certificado da loja.
 
 ## Respostas da contadora (23/12/2026)
-- **PIS/COFINS:** autopeça monofásica sai com CST 04. O sistema reconhece pelo NCM (Lei 10.485/2002, anexo I) ou pela caixa "PIS/Cofins monofásico" do produto. O resto sai com 49.
+- **PIS/COFINS:** autopeça monofásica sai com CST 04. O sistema reconhece pelo NCM (Lei 10.485/2002, anexo I) ou pela caixa "PIS/Cofins monofásico" do produto. O resto (limpeza, cera, pano, escova, para revenda) sai com 49, confirmado pela contadora.
 - **CFOP com ST:** 5405, na NF-e e na NFC-e.
 - **Valor aproximado dos tributos (Lei 12.741):** sai na nota e no cupom, na venda para quem consome. Os percentuais ficam em Configurações › Fiscal.
 - **IBS/CBS:** a resposta foi 0,9 e 0,1, mas essas são as alíquotas de teste de 2026. O sistema segue a data da nota:
@@ -57,7 +57,6 @@ As notas de teste têm numeração separada e não entram nos relatórios nem no
 - **CSC:** gerados em 23/12 para teste e produção, os dois com número 1 (`NFCE_CSC_ID=1`). Os códigos não ficam aqui.
 
 ## Para a contadora confirmar
-- CST 49 nos produtos que não são autopeça (limpeza, cera, pano, escova).
 - IBS/CBS como descrito acima e a alíquota efetiva do Simples de cada mês.
 - Percentuais da Lei 12.741 (hoje 7,15% federal e 3,60% estadual, tirados do Simples de 10,75%, sem a ST).
 
