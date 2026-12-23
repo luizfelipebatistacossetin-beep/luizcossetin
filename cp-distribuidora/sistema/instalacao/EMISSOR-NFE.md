@@ -23,7 +23,7 @@ Sem certificado instalado (é o caso da prévia), a nota é **simulada** e sai "
 1. **Certificado A1** (arquivo .pfx) e a senha. O atual vale até 27/03/2027.
 2. **CSC da NFC-e** (código e número), do site da SEFAZ-PA. Homologação e produção têm CSC diferentes.
 3. **CNPJ e contato da Next Level**, para o campo "responsável técnico" da nota.
-4. A CP estar liberada na SEFAZ-PA para emitir em **homologação** (a contadora confirma).
+4. A CP estar liberada na SEFAZ-PA para emitir em **homologação**: feito, a contadora liberou NF-e e NFC-e (23/12/2026).
 
 ## Instalar (no servidor da loja)
 1. Copiar o .pfx para `C:\SistemaCP\certs\`. Essa pasta não vai para o GitHub.

@@ -434,7 +434,7 @@ Pedido do Luiz: sem emissor pago. Fica em `sistema/sefaz/` e só liga com o cert
 - **Cuidado na troca:** o Noturno e o sistema novo não podem emitir na mesma série ao mesmo tempo.
 - [ ] Teste em homologação com o certificado e o CSC da loja
 - [ ] CNPJ e contato da Next Level para o responsável técnico
-- [x] Contadora respondeu em 23/12 (PIS/COFINS, CFOP, IBS/CBS, Lei 12.741) e gerou os CSC de teste e produção. Regras em `EMISSOR-NFE.md`; CST 49 fora das autopeças e IBS/CBS a partir de 01/03/2027 confirmados (ela manda a alíquota efetiva todo mês); faltam percentuais da Lei 12.741 e a liberação para homologação.
+- [x] Contadora respondeu em 23/12 (PIS/COFINS, CFOP, IBS/CBS, Lei 12.741) e gerou os CSC de teste e produção. Regras em `EMISSOR-NFE.md`; CST 49 fora das autopeças e IBS/CBS a partir de 01/03/2027 confirmados (ela manda a alíquota efetiva todo mês); NF-e e NFC-e liberadas para homologação; faltam só os percentuais da Lei 12.741.
 Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 
 ## Ensaio da instalação (21/12/2026, em um PC da Next Level)
