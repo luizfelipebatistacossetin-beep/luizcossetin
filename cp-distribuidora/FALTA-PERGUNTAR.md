@@ -1,7 +1,7 @@
 # O que ainda falta perguntar para o sistema funcionar 100%
 
 ## Contadora (23/12/2026)
-- IBS/CBS só a partir de 01/03/2027, pelo Simples; percentuais da Lei 12.741. Detalhes em `sistema/instalacao/EMISSOR-NFE.md`.
+- Percentuais da Lei 12.741 e se a loja está liberada para homologação. Detalhes em `sistema/instalacao/EMISSOR-NFE.md`.
 
 ## Compra e entrada de nota (22/12/2026)
 - Wender/contadora: tabela de MVA por NCM. Sem ela, nota que não traz a ST vai para o administrador.

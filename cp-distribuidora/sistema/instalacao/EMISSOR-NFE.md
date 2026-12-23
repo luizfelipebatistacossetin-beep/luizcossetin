@@ -54,10 +54,10 @@ As notas de teste têm numeração separada e não entram nos relatórios nem no
   - 2026: teste (0,1 e 0,9);
   - janeiro e fevereiro de 2027: o grupo não vai (o Simples só é obrigado em 01/03/2027, Ato Conjunto RFB/CGIBS 7/2026);
   - de 01/03/2027 em diante: grupo do Simples (NT 2026.005), com a alíquota do mês informada em Configurações › Fiscal.
+  - A contadora concordou e vai mandar a alíquota efetiva todo mês. Sem ela, o sistema usa o Simples de Preço e tributação (10,75%).
 - **CSC:** gerados em 23/12 para teste e produção, os dois com número 1 (`NFCE_CSC_ID=1`). Os códigos não ficam aqui.
 
 ## Para a contadora confirmar
-- IBS/CBS como descrito acima e a alíquota efetiva do Simples de cada mês.
 - Percentuais da Lei 12.741 (hoje 7,15% federal e 3,60% estadual, tirados do Simples de 10,75%, sem a ST).
 
 ## Plano B
