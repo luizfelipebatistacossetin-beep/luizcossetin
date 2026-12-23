@@ -451,6 +451,11 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - Folhas de treinamento por função: `sistema/instalacao/treinamento.html`.
 - [ ] Falta: celular de verdade na rede (certificado e câmera), reiniciar o Windows e ver ligar sozinho, impressoras da loja, nota em homologação.
 
+## Instalação na loja: 28 e 29/12/2026 (provável)
+- Folha do passo a passo: `sistema/instalacao/segunda-e-terca.html`. É instalação e teste; a troca do Noturno é outro dia.
+- Versão nova ensaiada em 23/12: instalação do zero e atualização do ensaio (10 s, com os dados) sem falhas; venda, recebimento, entrada, NFC-e simulada e 40 relatórios.
+- `servidor.ps1` (reiniciar, guardar e voltar): guarda um ponto antes dos testes e tira tudo depois. Testado.
+
 ## Compra e entrada de nota (22/12/2026, pedidos do Wender)
 - **Entrada pelo estoquista** (`core/nota.js`, tela no `estoquista.js`): XML › ligar produto (sugere parecidos e lembra na próxima) › unidades por caixa › contagem às cegas › concluir. Substitui as 3 planilhas: ST, frete, custo e preço saem de `CALC.entrada`. Fica para o administrador, com o motivo, se a contagem não bater, o NCM não tiver MVA (e a nota não trouxer ST) ou o preço mudar mais de 30%.
 - **O que comprar** (`oQueComprar` em `core/relatorios.js`): 30/60/90 dias, motivo, transferência entre lojas, caixa fechada e pedido por fornecedor. O Wender compra de um fornecedor só, com várias marcas: campo `junto` no Cadastro de Marca.

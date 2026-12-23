@@ -3,6 +3,7 @@
 Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digitado direto no servidor, na hora.
 
 ## Antes (semana da troca)
+Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
 1. **Servidor**: Windows ligado 24h. O Node.js já está instalado no servidor da loja (visto em 21/12/2026).
    - O Windows do servidor é a versão de **avaliação** (Server 2022 Evaluation) e vencia em cerca de 47 dias, contados de 21/12/2026. Precisa de licença antes disso: vencido, ele desliga sozinho.
 2. **Instalar o sistema** (PowerShell como Administrador, dentro da pasta `instalacao`):
@@ -23,7 +24,7 @@ Sem senhas, IPs ou dados de cliente neste arquivo. O que for sensível é digita
    No celular, uma vez: abrir `http://<IP>:8090/certificado.crt`, instalar como certificado de autoridade (CA) e usar sempre `https://<IP>:8443`. Os computadores continuam no endereço de antes.
    Etiqueta: no driver da Elgin L42 PRO do computador do estoque, papel de 107 x 30 mm (a linha com as duas etiquetas), sem margem e escala 100%. Se sair fora do lugar, acertar o espaço e a beirada em Configurações › Impressão.
 7. **Testar com dados de mentira** num dia calmo: uma venda à vista, uma a prazo, uma entrada de nota (XML), um recebimento.
-   Depois: Sistema › Configurações › **Apagar os exemplos** (só o admin).
+   Antes de testar: `servidor.ps1 guardar`. Depois dos testes: `servidor.ps1 voltar` (tira tudo o que foi lançado depois do ponto).
 
 ## Dia da troca (melhor fazer à noite ou num sábado à tarde)
 1. **Parar de vender no Noturno** (fechar o caixa normalmente).
