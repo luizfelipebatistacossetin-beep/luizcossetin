@@ -143,7 +143,7 @@ const TITULO = (ent) => ({
   async parcelar(t, ctx, r, d) {
     const dias = lerDias(d.parcelas); const partes = dividir(n(r.valor) - n(r.haver), dias.length);
     for (const [k, dia] of dias.entries()) {
-      const { id, criado_em, haver, valor_pago, juros_pago, desconto_pago, baixado_em, ...resto } = r;
+      const { id, criado_em, haver, valor_pago, juros_pago, desconto_pago, baixado_em, nosso_numero, origem, boleto_valor, boleto_venc, ...resto } = r; // parcela nova é boleto novo no banco
       await ins(t, ent, { ...resto, docto: `${r.docto}-${k + 1}`, emissao: hoje(), vencimento: somaDias(hoje(), dia), valor: partes[k], haver: 0, situacao: 'EM ABERTO', criado_por: ctx.usuario.login });
     }
     await upd(t, ent, r.id, { situacao: n(r.haver) > 0 ? 'BAIXADO' : 'CANCELADO', obs: `${r.obs || ''} PARCELADO EM ${dias.length}X EM ${carimbo()}`.trim() });

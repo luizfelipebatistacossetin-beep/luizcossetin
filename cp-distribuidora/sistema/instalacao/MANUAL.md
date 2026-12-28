@@ -35,7 +35,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 
 ## Auxiliar administrativo
 - Contas a pagar e a receber, cobrança, cheques, caixa e bancos.
-- **Boleto Bradesco**: Financeiro › Boleto Bradesco › Gerar remessa (manda pelo Net Empresa). Depois abre o retorno do banco para ver quem pagou.
+- **Boleto Bradesco**: Financeiro › Boleto Bradesco › Gerar remessa, mandar o arquivo pelo Net Empresa e imprimir os boletos (com código de barras). Depois abre o retorno do banco para ver quem pagou. Boleto feito no Noturno não vai de novo na remessa: a segunda via dele sai no Net Empresa.
 - Duplicata impressa sai com o **QR Code do Pix** quando a chave Pix está nas Configurações.
 - Escrituração Fiscal: **Gerar o pacote (.zip)** do mês para a contadora (notas, compras, CFOP, ST, inventário, XMLs e Sintegra).
 - Relatórios de vendas, financeiro, clientes, compras e fiscal.

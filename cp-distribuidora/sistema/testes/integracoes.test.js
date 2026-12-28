@@ -10,7 +10,7 @@ import { criarZip, crc32, csv } from '../public/core/zip.js';
 import { lerXlsx } from '../public/core/xlsx.js';
 import { ligarColunas, entidadeDoArquivo, limparCelula } from '../public/core/noturno.js';
 import { pixCopiaECola, crc16 } from '../public/core/pix.js';
-import { remessaBradesco, lerRetorno, dvNossoNumero } from '../public/core/cnab.js';
+import { remessaBradesco, lerRetorno, dvNossoNumero, dvAgencia, codigoBoleto, fatorVencimento } from '../public/core/cnab.js';
 import { sintegra } from '../public/core/sintegra.js';
 import { textoCreditoSN } from '../public/core/acoes.js';
 
@@ -77,16 +77,35 @@ test('boleto Bradesco: nosso número, remessa CNAB 400 e retorno', async () => {
   const t = await adm('gravar', { ent: 'receber', reg: { cliente_id: v.id, emissao: hoje, vencimento: hoje, docto: 'B-1', valor: 150, tipo_doc: 'BOLETO' } });
   await assert.rejects(adm('remessa', { ids: [t.id] }), /Configurações/);
   await adm('config_gravar', { valores: { boleto_codigo_empresa: '1234567', boleto_agencia: '1234', boleto_conta: '7654321', boleto_conta_dv: '0' } });
+  await assert.rejects(adm('remessa', { ids: [t.id] }), /próximo nosso número/); // nunca começar do 1: o Noturno já usou
+  await adm('config_gravar', { valores: { prox_nosso_numero: 5001, prox_remessa: 200 } });
+  await assert.rejects(adm('boletos', { ids: [t.id] }), /não foi para o banco/);
   const t2 = await adm('gravar', { ent: 'receber', reg: { cliente_id: v.id, emissao: hoje, vencimento: hoje, docto: 'B-2', valor: 99.9, tipo_doc: 'BOLETO' } });
   const x = await adm('remessa', { ids: [t2.id] }); const arq = remessaBradesco(x.cfg, x.titulos, x.hoje); const ls = arq.trim().split('\r\n');
   assert.equal(ls.length, 3); assert.ok(ls.every((l) => l.length === 400)); assert.equal(ls[1].slice(126, 139), '0000000009990'); assert.equal(ls[2].slice(394), '000003');
   await assert.rejects(adm('remessa', { ids: [t2.id] }), /Nenhum boleto/); // já foi para o banco
+  assert.equal(x.titulos[0].nosso_numero, 5001); assert.equal(ls[0].slice(110, 117), '0000200'); assert.match(ls[1].slice(334, 394), /^APOS O VENCIMENTO COBRAR JUROS R\$ 0,17 AO DIA MULTA 3,00%\./); assert.equal(ls[1].slice(156, 160), '0000'); // o banco não protesta sozinho
+  const bl = (await adm('boletos', { ids: [t2.id] })).linhas[0]; assert.equal(Number(bl.valor), 99.9); assert.equal(bl.vencimento, hoje);
+  // Boleto que veio do Noturno já está no banco: não vai de novo, e o retorno acha pelo documento e valor
+  await adm('importar', { ent: 'receber', linhas: [{ cliente_id: 'Cliente Boleto', emissao: hoje, vencimento: hoje, docto: '77001/1', valor: 80, tipo_doc: 'BOLETO' }] });
+  const nt = (await adm('listar', { ent: 'receber', busca: '77001/1' })).linhas[0]; await assert.rejects(adm('remessa', { ids: [nt.id] }), /Nenhum boleto/); await assert.rejects(adm('boletos', { ids: [nt.id] }), /Noturno/);
+  assert.equal((await adm('retorno', { linhas: [{ nosso_numero: '00000000321', docto: '77001/1', valor: 80 }] })).linhas[0].titulo_id, nt.id);
+  await adm('acao', { ent: 'receber', id: t2.id, acao: 'parcelar', dados: { parcelas: '30/60' } }); const pc = (await adm('listar', { ent: 'receber', busca: 'B-2-1' })).linhas[0]; assert.equal((await adm('remessa', { ids: [pc.id] })).titulos.length, 1); // parcela nova recebe número novo
   // Retorno: o banco diz que o título 2 foi pago
   const nn = String(x.titulos[0].nosso_numero).padStart(11, '0'); const hd = '02RETORNO01COBRANCA'.padEnd(76, ' ') + '237' + ' '.repeat(321);
   const d = Array(400).fill(' '); const por = (i, s) => [...s].forEach((c, k) => { d[i + k] = c; });
   por(0, '1'); por(70, nn); por(108, '06'); por(110, '010125'); por(116, 'B-2'); por(146, '010125'); por(152, '0000000009990'); por(253, '0000000009990'); const det = d.join('');
   const lr = lerRetorno([hd, det].join('\r\n')); assert.equal(lr[0].pagou, true); assert.equal(lr[0].pago, 99.9);
   const r = await adm('retorno', { linhas: lr }); assert.equal(r.linhas[0].titulo_id, t2.id);
+});
+
+test('boleto: código de barras e linha digitável', () => {
+  assert.equal(fatorVencimento('2025-02-21'), '9999'); assert.equal(fatorVencimento('2025-02-22'), '1000'); assert.equal(dvAgencia('1234'), '3');
+  const m10 = (s) => { let t = 0; [...s].reverse().forEach((c, i) => { const x = +c * (i % 2 ? 1 : 2); t += x > 9 ? x - 9 : x; }); return (10 - (t % 10)) % 10; };
+  const b = codigoBoleto({ agencia: '1234', conta: '7654321', carteira: '09 - REGISTRADA', nosso_numero: 5001, vencimento: '2027-02-02', valor: 99.9 });
+  assert.equal(b.barra.length, 44); assert.equal(b.barra.slice(5), '1710' + '0000009990' + '1234' + '09' + '00000005001' + '7654321' + '0');
+  const c = b.linha.replace(/[. ]/g, ''); assert.equal(c.length, 47); assert.equal(m10(c.slice(0, 9)), +c[9]); assert.equal(m10(c.slice(10, 20)), +c[20]); assert.equal(m10(c.slice(21, 31)), +c[31]);
+  assert.equal(c.slice(0, 4) + c[32] + c.slice(33) + c.slice(4, 9) + c.slice(10, 20) + c.slice(21, 31), b.barra);
 });
 
 test('pedido do site vira orçamento, sem repetir', async () => {

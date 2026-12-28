@@ -432,7 +432,7 @@ const ROTAS = {
       if (conta && !l.id && await um(t, `select 1 from "${d.ent}" where loja_id=:l and docto=:d and vencimento=:v and valor=:x and ${pes}_id=:p limit 1`, { l: ctx.loja_id, d: o.docto || '', v: o.vencimento, x: o.valor, p: o[`${pes}_id`] })) { ja += 1; continue; }
       if (['cliente', 'fornecedor'].includes(d.ent) && !l.id && o.razao) { const x = await um(t, `select id from "${d.ent}" where semacento(razao)=semacento(:r) and regexp_replace(coalesce(doc,''),'[^0-9]','','g')=:d order by id limit 1`, { r: o.razao, d: String(o.doc || '').replace(/\D/g, '') }); if (x) l.id = x.id; }
       const id = n(l.id); const tem = id && await um(t, `select id from "${d.ent}" where id=:id`, { id });
-      if (tem) { await upd(t, d.ent, id, o); alt += 1; } else { const x = await ins(t, d.ent, { situacao: e.situacao.def, criado_por: ctx.usuario.login, ...(e.loja ? { loja_id: ctx.loja_id, haver: 0, emissao: o.emissao || hoje() } : {}), ...(d.ent === 'produto' ? { ctrl: true, faturar: true, und: 'UN' } : {}), ...o, ...(id ? { id } : {}) }); l.id = x.id; k += 1; }
+      if (tem) { await upd(t, d.ent, id, o); alt += 1; } else { const x = await ins(t, d.ent, { situacao: e.situacao.def, criado_por: ctx.usuario.login, ...(e.loja ? { loja_id: ctx.loja_id, haver: 0, emissao: o.emissao || hoje() } : {}), ...(d.ent === 'receber' ? { origem: 'NOTURNO' } : {}), ...(d.ent === 'produto' ? { ctrl: true, faturar: true, und: 'UN' } : {}), ...o, ...(id ? { id } : {}) }); l.id = x.id; k += 1; }
       if (d.ent === 'produto' && (l.estoque !== undefined || l.locacao)) { const at = await um(t, 'select qtde from estoque where produto_id=:p and loja_id=:l', { p: l.id, l: ctx.loja_id }); if (l.estoque !== undefined && l.estoque !== '') await mover(t, ctx, { produto_id: n(l.id), qtde: n(l.estoque) - n(at && at.qtde), tipo: 'IMPORTACAO', doc: '', forcar: true }); if (l.locacao) await SEP.locar(t, ctx, { codigo: String(l.id), locacao: l.locacao }); }
     } catch (x) { if (!x.aviso) throw x; erros.push(`Linha ${ln + 2}: ${x.message}`); if (erros.length > 30) break; }
     if (erros.length && !d.parcial) throw new Erro(`Nada foi gravado. ${erros.slice(0, 6).join(' | ')}`); await q(t, `select setval(pg_get_serial_sequence('"${d.ent}"','id'), greatest((select max(id) from "${d.ent}"),1))`, {}); await registrar(t, ctx, 'IMPORTAR', d.ent, null, `${k} novos, ${alt} alterados`); const lista = (x) => [...x].slice(0, 15).join(', ') + (x.size > 15 ? '…' : '');
@@ -467,19 +467,31 @@ const ROTAS = {
   remessa: async (t, ctx, d) => {
     exige(ctx, 'receber', 'x'); const cfg = ctx.cfg;
     if (!limpo(cfg.boleto_codigo_empresa) || !limpo(cfg.boleto_agencia) || !limpo(cfg.boleto_conta)) throw new Erro('Preencha em Configurações › Boleto: código da empresa, agência e conta do Bradesco.');
-    const l = await q(t, `select r.*, c.razao, c.doc, c.endereco, c.numero, c.bairro, c.cidade, c.uf, c.cep from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and r.situacao='EM ABERTO' and r.tipo_doc='BOLETO' and coalesce(r.nosso_numero,'')='' ${Array.isArray(d.ids) && d.ids.length ? `and r.id in (${d.ids.map(n).filter(Boolean).join(',') || 0})` : ''} order by r.vencimento, r.id limit 500`, { l: ctx.loja_id });
+    if (!(n(cfg.prox_nosso_numero) > 0) || !(n(cfg.prox_remessa) > 0)) throw new Erro('Preencha em Configurações › Boleto: próximo nosso número e próxima remessa, continuando depois dos últimos do Noturno.');
+    const l = await q(t, `select r.*, c.razao, c.doc, c.endereco, c.numero, c.bairro, c.cidade, c.uf, c.cep from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and r.situacao='EM ABERTO' and r.tipo_doc='BOLETO' and coalesce(r.nosso_numero,'')='' and coalesce(r.origem,'')<>'NOTURNO' ${Array.isArray(d.ids) && d.ids.length ? `and r.id in (${d.ids.map(n).filter(Boolean).join(',') || 0})` : ''} order by r.vencimento, r.id limit 500`, { l: ctx.loja_id });
     if (!l.length) throw new Erro('Nenhum boleto novo para mandar ao banco.');
-    let nn = n(cfg.prox_nosso_numero) || 1; const titulos = [];
-    for (const r of l) { if (!r.doc) throw new Erro(`Cliente do título ${r.docto} sem CPF/CNPJ.`); await upd(t, 'receber', r.id, { nosso_numero: String(nn) }); titulos.push({ docto: r.docto, nosso_numero: nn, emissao: r.emissao, vencimento: r.vencimento, valor: r2(n(r.valor) - n(r.haver)), doc: r.doc, nome: r.razao, endereco: [r.endereco, r.numero, r.bairro, r.cidade, r.uf].filter(Boolean).join(' '), cep: r.cep, controle: String(r.id) }); nn += 1; }
-    const seq = n(cfg.prox_remessa) || 1; const loja = await um(t, 'select razao from loja where id=:l', { l: ctx.loja_id });
+    let nn = n(cfg.prox_nosso_numero); const titulos = [];
+    for (const r of l) { if (!r.doc) throw new Erro(`Cliente do título ${r.docto} sem CPF/CNPJ.`); await upd(t, 'receber', r.id, { nosso_numero: String(nn), boleto_valor: r2(n(r.valor) - n(r.haver)), boleto_venc: r.vencimento }); titulos.push({ id: r.id, docto: r.docto, nosso_numero: nn, emissao: r.emissao, vencimento: r.vencimento, valor: r2(n(r.valor) - n(r.haver)), doc: r.doc, nome: r.razao, endereco: [r.endereco, r.numero, r.bairro, r.cidade, r.uf].filter(Boolean).join(' '), cep: r.cep, controle: String(r.id) }); nn += 1; }
+    const seq = n(cfg.prox_remessa); const loja = await um(t, 'select razao from loja where id=:l', { l: ctx.loja_id });
     await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify({ prox_nosso_numero: nn, prox_remessa: seq + 1 }) });
     await registrar(t, ctx, 'REMESSA BOLETO', 'receber', null, `remessa ${seq}, ${titulos.length} boleto(s)`);
     return { titulos, cfg: { codigo_empresa: cfg.boleto_codigo_empresa, nome: loja.razao, agencia: cfg.boleto_agencia, conta: cfg.boleto_conta, conta_dv: cfg.boleto_conta_dv, carteira: cfg.boleto_carteira, multa: cfg.multa, juros: cfg.juros, protesto_dias: cfg.boleto_protesto, remessa: seq }, hoje: hoje(), msg: `${titulos.length} boleto(s) na remessa ${seq}.` };
   },
-  // Retorno do banco: acha os títulos pelo nosso número para dar baixa
+  // Dados para imprimir o boleto: só depois da remessa, com o valor e o vencimento que foram para o banco
+  boletos: async (t, ctx, d) => {
+    exige(ctx, 'receber', 'v'); const ids = (d.ids || []).map(n).filter(Boolean); if (!ids.length) throw new Erro('Escolha o boleto.');
+    const l = await q(t, `select r.id, r.docto, r.situacao, r.tipo_doc, r.origem, r.nosso_numero, r.emissao, r.boleto_valor valor, r.boleto_venc vencimento, c.razao nome, c.doc, c.endereco, c.numero, c.bairro, c.cidade, c.uf, c.cep from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and r.id in (${ids.join(',')}) order by r.boleto_venc, r.id`, { l: ctx.loja_id });
+    for (const r of l) {
+      if (r.situacao !== 'EM ABERTO') throw new Erro(`O título ${r.docto} não está em aberto.`); if (r.origem === 'NOTURNO') throw new Erro(`O boleto ${r.docto} foi feito no Noturno: tire a segunda via no Net Empresa do Bradesco.`);
+      if (r.tipo_doc !== 'BOLETO') throw new Erro(`O título ${r.docto} não é boleto: mude o Tipo Docto para BOLETO.`); if (!r.nosso_numero || !r.vencimento) throw new Erro(`O boleto ${r.docto} ainda não foi para o banco. Gere a remessa em Financeiro › Boleto Bradesco e depois imprima.`);
+    }
+    return { linhas: l };
+  },
+  // Retorno do banco: acha os títulos pelo nosso número (ou pelo documento e valor, nos que vieram do Noturno)
   retorno: async (t, ctx, d) => {
     exige(ctx, 'receber', 'v'); const o = [];
-    for (const x of d.linhas || []) { const r = await um(t, "select r.id, r.docto, r.situacao, r.valor-coalesce(r.haver,0) saldo, c.razao from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and ltrim(coalesce(r.nosso_numero,''),'0')=:nn limit 1", { l: ctx.loja_id, nn: String(x.nosso_numero || '').replace(/^0+/, '') }); o.push({ ...x, titulo_id: r && r.id, cliente: r ? r.razao : 'NÃO ACHADO', situacao: r ? r.situacao : '', saldo: r ? n(r.saldo) : 0 }); }
+    const doNoturno = async (x) => { if (!limpo(x.docto)) return null; const a = await q(t, "select r.id, r.docto, r.situacao, r.valor-coalesce(r.haver,0) saldo, c.razao from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and r.origem='NOTURNO' and r.docto=:d and r.valor=:v limit 2", { l: ctx.loja_id, d: limpo(x.docto), v: n(x.valor) }); return a.length === 1 ? a[0] : null; };
+    for (const x of d.linhas || []) { const r = await um(t, "select r.id, r.docto, r.situacao, r.valor-coalesce(r.haver,0) saldo, c.razao from receber r left join cliente c on c.id=r.cliente_id where r.loja_id=:l and ltrim(coalesce(r.nosso_numero,''),'0')=:nn limit 1", { l: ctx.loja_id, nn: String(x.nosso_numero || '').replace(/^0+/, '') }) || await doNoturno(x); o.push({ ...x, titulo_id: r && r.id, cliente: r ? r.razao : 'NÃO ACHADO', situacao: r ? r.situacao : '', saldo: r ? n(r.saldo) : 0 }); }
     return { linhas: o };
   },
   pedido_site: async (t, ctx, d) => { exige(ctx, 'orcamento', 'g'); return receberPedidoSite(t, ctx, d); },

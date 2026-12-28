@@ -460,3 +460,9 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - **Entrada pelo estoquista** (`core/nota.js`, tela no `estoquista.js`): XML › ligar produto (sugere parecidos e lembra na próxima) › unidades por caixa › contagem às cegas › concluir. Substitui as 3 planilhas: ST, frete, custo e preço saem de `CALC.entrada`. Fica para o administrador, com o motivo, se a contagem não bater, o NCM não tiver MVA (e a nota não trouxer ST) ou o preço mudar mais de 30%.
 - **O que comprar** (`oQueComprar` em `core/relatorios.js`): 30/60/90 dias, motivo, transferência entre lojas, caixa fechada e pedido por fornecedor. O Wender compra de um fornecedor só, com várias marcas: campo `junto` no Cadastro de Marca.
 - Baixar a nota sozinho da SEFAZ depende do certificado digital da loja: não foi feito.
+
+## Boleto Bradesco com código de barras (28/12/2026)
+- O boleto sai impresso com código de barras depois da remessa. O gerador foi conferido com arquivos de verdade, que não entram no repositório.
+- Boleto importado do Noturno não vai de novo para o banco; o retorno acha ele pelo documento e valor.
+- O banco só protesta sozinho se isso for ligado em Configurações › Boleto (começa desligado, igual à remessa do Noturno).
+- **Falta:** número da última remessa e validação do primeiro arquivo pelo banco.

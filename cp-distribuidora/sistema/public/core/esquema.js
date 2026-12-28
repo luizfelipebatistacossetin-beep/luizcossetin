@@ -223,7 +223,7 @@ export const ENT = {
   },
   receber: {
     t: 'Contas a Receber', rotulo: 'docto', mov: true, loja: true, filtroData: 'vencimento', ordem: 'vencimento, id', busca: ['docto', 'nota', 'obs', 'nosso_numero'], buscaRef: { cliente_id: 'cliente' }, lista: ['docto', 'cliente_id', 'emissao', 'vencimento', 'tipo_doc', 'valor', 'atraso', 'juros', 'haver', 'saldo', 'situacao'], soma: 'saldo', situacao: sit('EM ABERTO', 'EM ABERTO', 'BAIXADO', 'CANCELADO'), titulo: true, multi: true,
-    abas: TITULO('cliente', 'Cliente'), ocultos: ['venda_id|V|inteiro', 'grupo|G|inteiro'].map(campo),
+    abas: TITULO('cliente', 'Cliente'), ocultos: ['venda_id|V|inteiro', 'grupo|G|inteiro', 'origem|O', 'boleto_valor|B|dinheiro', 'boleto_venc|B|data'].map(campo),
     acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'baixa' }), ac('parcelar', 'Parcelar', 'EM ABERTO', { form: ['parcelas|Vencimentos em dias a partir de hoje (ex.: 30/60/90)|texto|12|req'] }), ac('boleto', 'Boleto', 'EM ABERTO', { especial: 'boleto' }), ac('estornar', 'Estornar', 'BAIXADO', { confirma: 'Estornar a baixa deste título?' }), ac('cancelar', 'Cancelar', 'EM ABERTO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar este título?' })],
     extras: [['resumo', 'Resumo']], grafico: { valor: 'valor', data: 'vencimento', por: ['tipo_doc', 'forma_id', 'situacao'] },
   },
@@ -407,7 +407,7 @@ export const CONFIG_PADRAO = {
   enviar_ibscbs: true, ibs_uf: 0.1, ibs_mun: 0, cbs: 0.9,
   boleto_banco: '237 - BRADESCO', boleto_carteira: '09 - REGISTRADA', boleto_layout: 'CNAB 400', boleto_instrucao: 'PROTESTAR APOS 10 DIAS DO VENCIMENTO', boleto_baixar: 150,
   // Dados do banco e do Pix: a loja preenche no dia da instalação (não ficam no código)
-  boleto_codigo_empresa: '', boleto_agencia: '', boleto_conta: '', boleto_conta_dv: '', boleto_protesto: 10, prox_remessa: 1, prox_nosso_numero: 1,
+  boleto_codigo_empresa: '', boleto_agencia: '', boleto_conta: '', boleto_conta_dv: '', boleto_protesto: 0, prox_remessa: 0, prox_nosso_numero: 0,
   pix_chave: '', pix_nome: 'CP DISTRIBUIDORA', pix_cidade: 'XINGUARA',
   regime_ibscbs: 'SIMPLES (IBS/CBS NO DAS)', aliq_sn: 0, trib_fed: 7.15, trib_est: 3.6, trib_mun: 0, credito_sn: 0, texto_credito_sn: true, contabil_dia: 10,
   etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 2, etiqueta_vao: 3, etiqueta_margem: 2, papel: '80mm',
@@ -419,7 +419,7 @@ export const CONFIG_ROTULO = {
   Fiscal: [['serie_nfe', 'Série NF-e', 'num'], ['prox_nfe', 'Próxima NF-e', 'num'], ['serie_nfce', 'Série NFC-e', 'num'], ['prox_nfce', 'Próxima NFC-e (preencher no dia da virada)', 'num'], ['texto_nota', 'Texto da nota e do cupom', 'texto'], ['enviar_ibscbs', 'Mandar IBS/CBS na nota', 'bool'], ['ibs_uf', 'IBS do estado % (só notas de 2026)', 'num'], ['ibs_mun', 'IBS do município % (só notas de 2026)', 'num'], ['cbs', 'CBS % (só notas de 2026)', 'num'],
     ['regime_ibscbs', 'IBS/CBS a partir de 2027', 'sel:SIMPLES (IBS/CBS NO DAS),REGIME REGULAR (HIBRIDO)'], ['aliq_sn', 'Alíquota do Simples no mês % (a contadora informa; vale para o IBS/CBS a partir de 03/2027; 0 = usa o Simples de Preço e tributação)', 'num'], ['trib_fed', 'Tributos aproximados na nota: federal %', 'num'], ['trib_est', 'Tributos aproximados na nota: estadual %', 'num'], ['trib_mun', 'Tributos aproximados na nota: municipal %', 'num'], ['credito_sn', 'Crédito de ICMS do Simples % (a contadora informa todo mês)', 'num'], ['texto_credito_sn', 'Pôr o texto do crédito de ICMS na NF-e para empresa', 'bool'], ['contabil_dia', 'Dia do mês do pacote da contadora', 'num']],
   Boleto: [['boleto_banco', 'Banco', 'texto'], ['boleto_carteira', 'Carteira', 'texto'], ['boleto_layout', 'Layout', 'texto'], ['boleto_instrucao', 'Instrução', 'texto'], ['boleto_baixar', 'Baixar após (dias)', 'num'],
-    ['boleto_codigo_empresa', 'Código da empresa no Bradesco', 'texto'], ['boleto_agencia', 'Agência (sem dígito)', 'texto'], ['boleto_conta', 'Conta (sem dígito)', 'texto'], ['boleto_conta_dv', 'Dígito da conta', 'texto'], ['boleto_protesto', 'Protestar após (dias, 0 = não)', 'num'], ['prox_remessa', 'Próxima remessa nº', 'num'], ['prox_nosso_numero', 'Próximo nosso número', 'num']],
+    ['boleto_codigo_empresa', 'Código da empresa no Bradesco', 'texto'], ['boleto_agencia', 'Agência (sem dígito)', 'texto'], ['boleto_conta', 'Conta (sem dígito)', 'texto'], ['boleto_conta_dv', 'Dígito da conta', 'texto'], ['boleto_protesto', 'O banco protesta sozinho após (dias, 0 = não)', 'num'], ['prox_remessa', 'Próxima remessa nº (continuar a do Noturno)', 'num'], ['prox_nosso_numero', 'Próximo nosso número (acima do último do Noturno)', 'num']],
   Pix: [['pix_chave', 'Chave Pix (CNPJ, e-mail, telefone ou aleatória)', 'texto'], ['pix_nome', 'Nome que aparece no Pix', 'texto'], ['pix_cidade', 'Cidade', 'texto']],
   Impressão: [['papel', 'Papel do cupom', 'sel:80mm,58mm,A4'], ['etiqueta_larg', 'Etiqueta: largura mm', 'num'], ['etiqueta_alt', 'Etiqueta: altura mm', 'num'], ['etiqueta_colunas', 'Etiqueta: quantas por linha', 'num'], ['etiqueta_vao', 'Etiqueta: espaço entre as colunas mm', 'num'], ['etiqueta_margem', 'Etiqueta: beirada do papel de cada lado mm', 'num']],
 };
