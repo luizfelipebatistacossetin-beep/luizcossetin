@@ -18,6 +18,7 @@ Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
 4. **Configurações** (Sistema › Configurações), com o Wender:
    - Loja: razão social, CNPJ, IE, endereço, telefone.
    - Fiscal: regime, crédito do Simples (% da contadora), dia do pacote da contadora.
+   - Regras da loja: **desligar** "Estoquista dá entrada na nota sozinho quando tudo bate". No começo Wender confere cada nota; quando estiver batendo tudo, ligar e o estoque segue sozinho.
    - Boleto: código da empresa, agência, conta e dígito (estão na remessa e no boleto do Noturno). Próxima remessa: a seguinte à última do Noturno. Próximo nosso número: bem acima do último do Noturno, para não repetir. Depois disso, não gerar mais boleto no Noturno. Pix: chave da loja.
 5. **Funcionários e usuários**: cadastrar os funcionários em Pessoal › Funcionário com o **nome igual ao do Noturno** (é por ele que as vendas e contas antigas acham o vendedor). Criar os 6 usuários com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
 6. **IP fixo e https** (a câmera do celular do estoque só abre com https): deixar o IP do servidor fixo e rodar `https.ps1 -Ip <IP>` como Administrador.

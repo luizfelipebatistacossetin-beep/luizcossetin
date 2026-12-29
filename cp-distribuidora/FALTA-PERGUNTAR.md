@@ -5,8 +5,15 @@
 
 ## Compra e entrada de nota (22/12/2026)
 - Wender/contadora: tabela de MVA por NCM. Sem ela, nota que não traz a ST vai para o administrador.
-- Wender: o estoquista pode dar entrada sozinho quando tudo bate? (hoje: sim; muda em Configurações › Regras da loja)
-- Wender: no áudio, as marcas do pedido da Vonixx são Vonixx, Vintex, Zacs e Razux? E SGT Tools com SGT Químico? (a última marca foi entendida pelo som)
+- Respondido em 29/12: ver abaixo.
+
+## Respostas do Wender (29/12/2026)
+- **Instalação:** só depois de 05/01/2027. O certificado A1 e a senha estão com ele.
+- **Entrada pelo estoquista:** no começo ele confere; depois que estiver tudo certo, o estoque dá entrada sozinho (Configurações › Regras da loja: começa desligado na instalação).
+- **Marcas do pedido da Vonixx:** só Vonixx, Vintex, Zacs e Razux. Já está assim.
+- **Quem usa na loja:** financeiro (1), estoque (1) e vendas (2, contando com ele).
+- **Bradesco:** sem resposta do gerente; ele vai ver se vai pessoalmente.
+- **Falta saber:** uma pessoa usa o sistema em São Félix, fora da rede da loja. O que ela faz e de onde entra? Hoje o sistema novo só abre na rede da loja.
 
 ## LISTA FINAL (16/12/2026) – é esta que vale
 Junta a lista de 15/12 com as perguntas novas de `LICOES-UNIVERSO.md`, sem repetir.
