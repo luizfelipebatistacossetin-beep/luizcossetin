@@ -82,7 +82,9 @@ test('boleto Bradesco: nosso número, remessa CNAB 400 e retorno', async () => {
   await assert.rejects(adm('boletos', { ids: [t.id] }), /não foi para o banco/);
   const t2 = await adm('gravar', { ent: 'receber', reg: { cliente_id: v.id, emissao: hoje, vencimento: hoje, docto: 'B-2', valor: 99.9, tipo_doc: 'BOLETO' } });
   const x = await adm('remessa', { ids: [t2.id] }); const arq = remessaBradesco(x.cfg, x.titulos, x.hoje); const ls = arq.trim().split('\r\n');
-  assert.equal(ls.length, 3); assert.ok(ls.every((l) => l.length === 400)); assert.equal(ls[1].slice(126, 139), '0000000009990'); assert.equal(ls[2].slice(394), '000003');
+  assert.equal(ls.length, 4); assert.ok(ls.every((l) => l.length === 400)); assert.equal(ls[1].slice(126, 139), '0000000009990'); assert.equal(ls[3].slice(394), '000004');
+  assert.match(ls[2], /^2PROTESTAR APOS 10 DIAS DO VENCIMENTO /); assert.equal(ls[2].slice(366, 393), '009' + '01234' + '7654321' + '0' + '00000005001'); assert.equal(ls[2][393], ls[1][81]); // linha da instrução, como a do Noturno
+  assert.equal(remessaBradesco({ ...x.cfg, instrucao: '' }, x.titulos, x.hoje).trim().split('\r\n').length, 3);
   await assert.rejects(adm('remessa', { ids: [t2.id] }), /Nenhum boleto/); // já foi para o banco
   assert.equal(x.titulos[0].nosso_numero, 5001); assert.equal(ls[0].slice(110, 117), '0000200'); assert.match(ls[1].slice(334, 394), /^APOS O VENCIMENTO COBRAR JUROS R\$ 0,17 AO DIA MULTA 3,00%\./); assert.equal(ls[1].slice(156, 160), '0000'); // o banco não protesta sozinho
   const bl = (await adm('boletos', { ids: [t2.id] })).linhas[0]; assert.equal(Number(bl.valor), 99.9); assert.equal(bl.vencimento, hoje);

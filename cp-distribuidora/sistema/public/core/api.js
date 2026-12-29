@@ -475,7 +475,7 @@ const ROTAS = {
     const seq = n(cfg.prox_remessa); const loja = await um(t, 'select razao from loja where id=:l', { l: ctx.loja_id });
     await q(t, "insert into config(chave,valor) values('geral',:v::jsonb) on conflict(chave) do update set valor=config.valor||excluded.valor", { v: JSON.stringify({ prox_nosso_numero: nn, prox_remessa: seq + 1 }) });
     await registrar(t, ctx, 'REMESSA BOLETO', 'receber', null, `remessa ${seq}, ${titulos.length} boleto(s)`);
-    return { titulos, cfg: { codigo_empresa: cfg.boleto_codigo_empresa, nome: loja.razao, agencia: cfg.boleto_agencia, conta: cfg.boleto_conta, conta_dv: cfg.boleto_conta_dv, carteira: cfg.boleto_carteira, multa: cfg.multa, juros: cfg.juros, protesto_dias: cfg.boleto_protesto, remessa: seq }, hoje: hoje(), msg: `${titulos.length} boleto(s) na remessa ${seq}.` };
+    return { titulos, cfg: { codigo_empresa: cfg.boleto_codigo_empresa, nome: loja.razao, agencia: cfg.boleto_agencia, conta: cfg.boleto_conta, conta_dv: cfg.boleto_conta_dv, carteira: cfg.boleto_carteira, multa: cfg.multa, juros: cfg.juros, protesto_dias: cfg.boleto_protesto, instrucao: cfg.boleto_instrucao, remessa: seq }, hoje: hoje(), msg: `${titulos.length} boleto(s) na remessa ${seq}.` };
   },
   // Dados para imprimir o boleto: só depois da remessa, com o valor e o vencimento que foram para o banco
   boletos: async (t, ctx, d) => {

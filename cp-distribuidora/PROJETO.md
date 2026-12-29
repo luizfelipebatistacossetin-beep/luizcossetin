@@ -465,4 +465,6 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - O boleto sai impresso com código de barras depois da remessa. O gerador foi conferido com arquivos de verdade, que não entram no repositório.
 - Boleto importado do Noturno não vai de novo para o banco; o retorno acha ele pelo documento e valor.
 - O banco só protesta sozinho se isso for ligado em Configurações › Boleto (começa desligado, igual à remessa do Noturno).
-- **Falta:** número da última remessa e validação do primeiro arquivo pelo banco.
+- 29/12: conferido com a remessa atual da loja. Cada boleto leva também a linha tipo 2 com a instrução de Configurações › Boleto.
+- O número da próxima remessa é o da última do Noturno + 1, visto **no dia da troca** (o Noturno continua gerando até lá). Os números ficam só no computador do Luiz.
+- **Falta:** o banco aceitar o primeiro arquivo.

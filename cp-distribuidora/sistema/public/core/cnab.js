@@ -37,7 +37,7 @@ export const mensagemBoleto = (v, cfg) => (+cfg.juros > 0 || +cfg.multa > 0 ? `A
 
 const linha = (s, seq) => { if (s.length !== 394) throw new Error(`Linha do CNAB com ${s.length} posições.`); return s + num(seq, 6); };
 
-// cfg: { codigo_empresa, nome, agencia, conta, conta_dv, carteira, multa, juros, protesto_dias, remessa }
+// cfg: { codigo_empresa, nome, agencia, conta, conta_dv, carteira, multa, juros, protesto_dias, instrucao, remessa }
 // titulos: [{ docto, nosso_numero, emissao, vencimento, valor, doc, nome, endereco, cep, controle }]
 export function remessaBradesco(cfg, titulos, hoje) {
   const cart = num(String(cfg.carteira || '09').split(' ')[0], 3); const ls = [];
@@ -56,6 +56,8 @@ export function remessaBradesco(cfg, titulos, hoje) {
       + (doc.length > 11 ? '02' : '01') + num(doc, 14) + alfa(t.nome, 40) + alfa(t.endereco, 40) + ' '.repeat(12)
       + num(so(t.cep).slice(0, 5), 5) + num(so(t.cep).slice(5, 8), 3) + alfa(mensagemBoleto(t.valor, cfg), 60);
     ls.push(linha(s, ls.length + 1));
+    // Linha tipo 2: a instrução que sai no boleto (4 mensagens de 80; o Noturno usa só a primeira)
+    if (String(cfg.instrucao || '').trim()) ls.push(linha('2' + alfa(cfg.instrucao, 320) + '0'.repeat(38) + ' '.repeat(7) + cart + num(cfg.agencia, 5) + num(cfg.conta, 7) + num(cfg.conta_dv, 1) + num(t.nosso_numero, 11) + dvNossoNumero(cart.slice(1), t.nosso_numero), ls.length + 1));
   }
   ls.push(linha('9' + ' '.repeat(393), ls.length + 1));
   return ls.join('\r\n') + '\r\n';
