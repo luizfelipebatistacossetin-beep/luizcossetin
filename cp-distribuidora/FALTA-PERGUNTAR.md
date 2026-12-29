@@ -13,7 +13,6 @@
 - **Marcas do pedido da Vonixx:** só Vonixx, Vintex, Zacs e Razux. Já está assim.
 - **Quem usa na loja:** financeiro (1), estoque (1) e vendas (2, contando com ele).
 - **Bradesco:** sem resposta do gerente; ele vai ver se vai pessoalmente.
-- **Falta saber:** uma pessoa usa o sistema em São Félix, fora da rede da loja. O que ela faz e de onde entra? Hoje o sistema novo só abre na rede da loja.
 
 ## LISTA FINAL (16/12/2026) – é esta que vale
 Junta a lista de 15/12 com as perguntas novas de `LICOES-UNIVERSO.md`, sem repetir.
