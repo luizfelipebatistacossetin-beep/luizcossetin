@@ -20,7 +20,7 @@ Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
    - Fiscal: regime, crédito do Simples (% da contadora), dia do pacote da contadora.
    - Regras da loja: **desligar** "Estoquista dá entrada na nota sozinho quando tudo bate". No começo Wender confere cada nota; quando estiver batendo tudo, ligar e o estoque segue sozinho.
    - Boleto: código da empresa, agência, conta e dígito (estão na remessa e no boleto do Noturno). Próxima remessa: a seguinte à última do Noturno. Próximo nosso número: bem acima do último do Noturno, para não repetir. Depois disso, não gerar mais boleto no Noturno. Pix: chave da loja.
-5. **Funcionários e usuários**: cadastrar os funcionários em Pessoal › Funcionário com o **nome igual ao do Noturno** (é por ele que as vendas e contas antigas acham o vendedor). Criar os 6 usuários com o perfil de cada um (ver `MANUAL.md`). Cada pessoa troca a própria senha.
+5. **Funcionários e usuários**: cadastrar os funcionários em Pessoal › Funcionário com o **nome igual ao do Noturno** (é por ele que as vendas e contas antigas acham o vendedor). Criar os 4 usuários: dono (Administrador), financeiro (Auxiliar Administrativo), estoque (Estoquista) e quem vende e emite nota (Operador de Caixa, marcando tudo em Orçamento e Reserva nas Permissões por tela). Ver `MANUAL.md`. Cada pessoa troca a própria senha.
 6. **IP fixo e https** (a câmera do celular do estoque só abre com https): deixar o IP do servidor fixo e rodar `https.ps1 -Ip <IP>` como Administrador.
    No celular, uma vez: abrir `http://<IP>:8090/certificado.crt`, instalar como certificado de autoridade (CA) e usar sempre `https://<IP>:8443`. Os computadores continuam no endereço de antes.
    Etiqueta: no driver da Elgin L42 PRO do computador do estoque, papel de 107 x 30 mm (a linha com as duas etiquetas), sem margem e escala 100%. Se sair fora do lugar, acertar o espaço e a beirada em Configurações › Impressão.
@@ -51,7 +51,7 @@ Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
 - O Noturno fica **só para consulta** (não vende mais nele).
 - Todo dia: conferir se o backup das 22h apareceu na pasta.
 - Dia 10 (ou o combinado): Escrituração Fiscal › **Gerar o pacote (.zip)** do mês anterior e mandar para a contadora.
-- Boleto: o gerente do Bradesco valida o primeiro arquivo de remessa antes de usar de verdade.
+- Boleto: a primeira remessa vai com **um boleto só**. Esperar o retorno do banco: se aceitou, mandar os outros; se recusou, parar e a loja fala com o banco.
 
 ## Se algo der errado
 - **O sistema caiu**: ele liga de novo sozinho em cerca de 10 segundos.

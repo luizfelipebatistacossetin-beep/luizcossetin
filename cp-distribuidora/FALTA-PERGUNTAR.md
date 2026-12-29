@@ -8,11 +8,12 @@
 - Respondido em 29/12: ver abaixo.
 
 ## Respostas do Wender (29/12/2026)
-- **Instalação:** só depois de 05/01/2027. O certificado A1 e a senha estão com ele.
+- **Instalação:** marcada para 06/01/2027, com ele na loja para digitar a senha. Acha que o certificado A1 e a senha estão com ele: confirmar antes.
 - **Entrada pelo estoquista:** no começo ele confere; depois que estiver tudo certo, o estoque dá entrada sozinho (Configurações › Regras da loja: começa desligado na instalação).
 - **Marcas do pedido da Vonixx:** só Vonixx, Vintex, Zacs e Razux. Já está assim.
 - **Quem usa na loja:** financeiro (1), estoque (1) e vendas (2, contando com ele).
-- **Bradesco:** sem resposta do gerente; ele vai ver se vai pessoalmente.
+- **Nota fiscal e caixa:** quem emite é a outra pessoa de vendas. Perfil Operador de Caixa com Orçamento e Reserva liberados (testado).
+- **Bradesco:** sem resposta do gerente. Combinado: no dia da troca vai um boleto só na primeira remessa, para ver se o banco aceita.
 
 ## LISTA FINAL (16/12/2026) – é esta que vale
 Junta a lista de 15/12 com as perguntas novas de `LICOES-UNIVERSO.md`, sem repetir.
