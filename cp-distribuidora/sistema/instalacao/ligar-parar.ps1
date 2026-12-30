@@ -1,5 +1,11 @@
 ﻿# Usado pelo atualizar.ps1 e pelo https.ps1: liga, para e confere só o sistema da CP (pelo número do processo).
 # Não mexe no Noturno nem na PonteCP, que também usam o node.
+# So o Windows (SYSTEM) e os administradores abrem a pasta: ali ficam o banco, os backups e a senha do certificado
+function Protect-Pasta([string]$Pasta) {
+  New-Item -ItemType Directory -Force -Path $Pasta | Out-Null
+  & icacls $Pasta /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Nao consegui proteger a pasta $Pasta." }
+}
 function Stop-SistemaCP([string]$Pasta, [switch]$SemTarefa) {
   # Avisa o iniciar.cmd que é para parar mesmo (senão ele liga de novo)
   if (Test-Path "$Pasta\logs") { [IO.File]::WriteAllText("$Pasta\logs\parar", '') }

@@ -18,6 +18,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'o backup falhou' }
   # Cópia inteira da versão que está funcionando, com os dados
   Write-Host "Guardando a versão atual em $antes..."
+  if (-not $SemTarefa) { Protect-Pasta $Pasta; Protect-Pasta $antes }
   Copy-Pasta $Pasta $antes @('/MIR', '/XD', "$Pasta\backup", "$Pasta\logs")
   $mexeu = $true
   Write-Host 'Colocando a versão nova...'

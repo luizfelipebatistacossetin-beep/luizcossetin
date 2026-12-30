@@ -8,7 +8,8 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 
 ## Administrador (Wender)
 - Tudo do sistema. Único que libera desconto acima de 10%, apaga registros e muda Configurações e usuários.
-- Sistema › Usuários: criar usuário, escolher o perfil, zerar senha.
+- Sistema › Usuários: criar usuário, escolher o perfil, zerar senha. Só o administrador. Senha com 8 letras ou números, no mínimo. Errou 8 vezes no mesmo aparelho: esperar 5 minutos.
+- Se o backup atrasar, aparece um aviso na tela inicial do administrador.
 - Sistema › Registro de Ações: quem fez o quê e quando.
 - Configurações › Catálogo do site: mostra quando foi o último envio para o site e se deu erro.
 - Vendas e contas que vieram do Noturno aparecem nas telas, mas só para consulta.

@@ -179,5 +179,6 @@ export async function rodar(t, ctx, id, f) {
   if (tot.ticket !== undefined) delete tot.ticket;
   const loja = p.loja ? (await um(t, 'select fantasia from loja where id=:id', { id: p.loja })).fantasia : 'TODAS AS LOJAS';
   const base = dev ? r.cols : r.cols.filter((x) => x.n !== 'devolvido'); const cols = ctx.perfil.admin || ctx.perfil.ver_custo ? base : base.filter((x) => !['custo', 'lucro', 'margem', 'prejuizo'].includes(x.n));
+  if (!(ctx.perfil.admin || ctx.perfil.ver_custo)) { for (const k of ['custo', 'lucro', 'margem', 'prejuizo']) { delete tot[k]; for (const x of o.linhas) delete x[k]; } }
   return { id, t: r.t, cols, linhas: o.linhas, tot, resumo: o.resumo || [], barra: r.barra, nota: r.nota, filtro: [loja, p.de ? `${dataBR(p.de)} a ${dataBR(p.ate)}` : '', p.dias ? `${p.dias} dias` : '', tem ? (dev ? 'devoluções descontadas' : 'sem descontar devoluções') : ''].filter(Boolean).join(' · ') };
 }

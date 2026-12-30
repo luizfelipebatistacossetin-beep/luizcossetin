@@ -7,6 +7,8 @@ set PORTA=8090
 rem Backup di'ario: hora (0 desliga) e uma c'opia extra (outro disco, pen drive fixo ou pasta do Google Drive)
 set BACKUP_HORA=22
 set BACKUP_COPIA=
+rem Senha que tranca a copia extra. Quem escolhe e a loja. Sem ela o arquivo trancado NAO abre: guardar em lugar seguro.
+set "BACKUP_SENHA="
 
 rem Banco: em branco usa o banco interno (pasta dados). Para PostgreSQL: postgres://usuario:senha@localhost:5432/cp
 set DATABASE_URL=

@@ -476,4 +476,6 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - **Devoluções nos relatórios e na tela inicial:** duas opções, descontar (padrão) ou não. Desconta no dia e no vendedor da venda; a comissão acompanha a opção. "Vendas por forma de pagamento" não tem a opção.
 - A remessa só registra boleto novo. Baixa e alteração de boleto são pedidas no Net Empresa.
 - Venda feita num dia e recebida no outro conta na venda do primeiro e no caixa do segundo.
-- [ ] Teste de segurança amplo: não foi feito. Só foram conferidas as permissões de cada perfil nas telas e nas ações do dia a dia.
+- **Revisão de segurança (30/12/2026):** 13 pontos; corrigidos todos menos o http dos PCs (abaixo) e dois menores (sessão de 16 h; horário de acesso só conferido ao entrar). Testes em (`testes/seguranca.test.js`), 77 testes no total. Mudou no uso: senha com 8 ou mais, só administrador mexe em usuários e perfis, vendedor vê a fila mas não faz contagem, `C:\SistemaCP` só abre para administradores, aviso de backup atrasado, cópia extra com senha (`BACKUP_SENHA`).
+- [ ] PCs usam http na rede da loja: a rede do sistema tem que ser separada do Wi-Fi de clientes. O https já existe para o celular.
+- [ ] Decidir com a loja: vendedor pode baixar o preço direto no item (hoje pode; o limite de 10% vale só para o desconto).

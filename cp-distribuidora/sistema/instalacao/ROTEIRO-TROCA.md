@@ -13,7 +13,9 @@ Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
    - Mostra a **senha do primeiro acesso** do usuário `admin`: anotar e trocar no primeiro login.
    - Não mexe no Noturno, nem nas tarefas PonteCP / PonteCPFotos.
 3. **Backup**: já fica ligado (todo dia 22h, guarda 30 dias em `C:\SistemaCP\backup`).
-   Colocar em `C:\SistemaCP\config.cmd` a linha `set BACKUP_COPIA=` apontando para outro disco ou para a pasta do Google Drive.
+   Colocar em `C:\SistemaCP\config.cmd` a linha `set BACKUP_COPIA=` apontando para outro disco ou para a pasta do Google Drive. Se a cópia sai do servidor, preencher também `BACKUP_SENHA` (a loja escolhe e guarda): sem ela a cópia não abre.
+   Servidor desligado às 22h: o backup sai logo que ligar. O certificado e o `config.cmd` não entram no backup: a loja guarda o arquivo do certificado à parte.
+   A pasta `C:\SistemaCP` só abre para administradores: abrir o Bloco de Notas **como administrador** para mudar o `config.cmd`.
    Para testar na hora: `node scripts\backup.js agora`.
 4. **Configurações** (Sistema › Configurações), com o Wender:
    - Loja: razão social, CNPJ, IE, endereço, telefone.
@@ -49,7 +51,7 @@ Folha para levar na instalação (28 e 29/12/2026): `segunda-e-terca.html`.
 
 ## Depois (primeiras 2 semanas)
 - O Noturno fica **só para consulta** (não vende mais nele).
-- Todo dia: conferir se o backup das 22h apareceu na pasta.
+- Todo dia: ver se a tela inicial do administrador não mostra aviso de backup atrasado.
 - Dia 10 (ou o combinado): Escrituração Fiscal › **Gerar o pacote (.zip)** do mês anterior e mandar para a contadora.
 - Boleto: a primeira remessa vai com **um boleto só**. Esperar o retorno do banco: se aceitou, mandar os outros; se recusou, parar e a loja fala com o banco.
 

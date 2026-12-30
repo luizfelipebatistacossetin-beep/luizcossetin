@@ -17,7 +17,8 @@ if ($ver -lt 20) { Write-Host "O Node.js é a versão $ver. Precisa da 20 ou mai
 # 2) Copia o sistema (sem dados, backups e testes)
 $origem = Split-Path -Parent $PSScriptRoot
 Write-Host "Copiando o sistema para $Pasta..."
-New-Item -ItemType Directory -Force -Path $Pasta | Out-Null
+. "$PSScriptRoot\ligar-parar.ps1"
+Protect-Pasta $Pasta
 robocopy $origem $Pasta /E /XD node_modules dados backup logs certs testes .vercel /XF config.cmd /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Write-Host 'Erro ao copiar os arquivos.' -ForegroundColor Red; exit 1 }
 
@@ -47,7 +48,6 @@ if (-not (Get-NetFirewallRule -DisplayName 'Sistema CP' -ErrorAction SilentlyCon
 }
 
 Start-ScheduledTask -TaskName 'SistemaCP'
-. "$PSScriptRoot\ligar-parar.ps1"
 if (-not (Test-SistemaCP $Pasta 60)) { Write-Host "Instalou, mas o sistema não abriu. Veja $Pasta\logs\servidor.log." -ForegroundColor Red; exit 1 }
 $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -in 'Dhcp','Manual' -and $_.IPAddress -notlike '169.*' } | Select-Object -First 1).IPAddress
 Write-Host ''

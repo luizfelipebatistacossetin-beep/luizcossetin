@@ -23,7 +23,7 @@ const perm = (s) => Object.fromEntries(s.trim().split(/\s+/).map((x) => x.split(
 // Respostas do Wender (17/12/2026): cancelar venda = administrador e caixa; estoque = estoquista; baixa de conta = financeiro (auxiliar administrativo).
 const PERFIS = [
   ['ADMINISTRADOR', true, true, 100, {}],
-  ['ESTOQUISTA', false, false, 0, perm('estoquista:v nota:vx produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
+  ['ESTOQUISTA', false, false, 0, perm('estoquista:vg nota:vx produto:v acerto:vgx balanco:vgx reserva:vgx transferencia:vgx entrada:v endereco:vgx etiqueta:v stock:v entrega:vgx rel_estoque:v agenda:vgx locar:v')],
   ['VENDEDOR', false, false, 10, perm('cliente:vg orcamento:vgx venda:vg entrega:v produto:v kit:v reserva:vgx agenda:vgx telefone:vgx etiqueta:v estoquista:v liberacao:x')],
   ['AUXILIAR ADMINISTRATIVO', false, true, 10, perm('caixa:vgx cheque:vgx pagar:vgx receber:vgx boleto_banco:vx cobranca:vgx recibo:vgx requisicao:vgx conta:vgx centro:vgx patrimonio:vgx operador:vgx banco:vgx classificacao:vgx forma:vg tipo_documento:vgx cliente:vg fornecedor:vg venda:v entrada:v nfe:v nfce:v fiscal:v rel_vendas:v rel_financeiro:v rel_clientes:v rel_compra:v rel_fiscal:v agenda:vgx telefone:vgx')],
   ['OPERADOR DE CAIXA', false, false, 10, perm('frente:vx cancelar_venda:x liberacao:x venda:vg cliente:vg orcamento:v entrega:vgx devolucao:vgx nfe:vgx nfce:vgx produto:v caixa:vgx cheque:vg receber:vg recibo:vgx requisicao:vg agenda:vgx telefone:vgx rel_vendas:v')],
@@ -75,7 +75,7 @@ export async function instalar(db, { produtos = null, senha = null, previa = fal
 }
 
 // Bancos criados antes de 16/12/2026 tinham GERENTE/CAIXA/FINANCEIRO: passa para os 6 perfis do Noturno.
-const VERSAO_PERFIS = 4;
+const VERSAO_PERFIS = 5;
 // Marcas do mesmo fornecedor, ditas pelo Wender no áudio de 22/12/2026: vão no mesmo pedido de compra. A loja muda no Cadastro de Marca.
 const JUNTO = "update marca set junto=case when descricao like 'SGT%' then 'SGT' else 'VONIXX' end where junto is null and descricao in ('VONIXX','VINTEX','ZACS','RAZUX','SGT TOOLS','SGT QUIMICO')";
 // Prévia no navegador (dados inventados, entra sem senha): senha só para mostrar a liberação de desconto. Na loja nunca vale.
