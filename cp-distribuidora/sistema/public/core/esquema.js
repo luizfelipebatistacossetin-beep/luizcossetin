@@ -288,6 +288,7 @@ create index if not exists ix_mov_prod on mov_estoque(produto_id,loja_id,data);
 create index if not exists ix_vi_venda on venda_item(pai_id);
 create index if not exists ix_vi_prod on venda_item(produto_id);
 create index if not exists ix_venda_data on venda(data);
+create index if not exists ix_devolucao_venda on devolucao(venda_id);
 create index if not exists ix_receber_venc on receber(vencimento);
 create index if not exists ix_prod_barras on produto(barras);
 `;

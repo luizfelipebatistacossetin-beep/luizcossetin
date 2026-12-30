@@ -8,11 +8,16 @@ const PER = ['de', 'ate'];
 // já sem o que foi devolvido e com o desconto da venda dividido pelos produtos (as vendas do Noturno ficam como vieram)
 const liq = "((i.total - coalesce(i.devolvido,0)*i.valor) * case when v.total_bruto>0 and coalesce(v.criado_por,'')<>'HISTORICO NOTURNO' then 1-coalesce(v.desconto,0)/v.total_bruto else 1 end)";
 const qliq = '(i.qtde - coalesce(i.devolvido,0))';
+// Total da venda já sem as devoluções dela. A devolução desconta no dia e no vendedor da venda, não no dia em que o produto voltou.
+const DEV = "coalesce((select sum(d.total) from devolucao d where d.venda_id=v.id and d.situacao='BAIXADO'),0)";
+export const vliq = `(v.total_liquido - ${DEV})`;
+// Quem escolhe "não descontar" vê a mesma conta com a devolução zerada
+export const comDev = (sql, dev) => (dev === false ? sql.split(DEV).join('0').split('coalesce(i.devolvido,0)').join('0') : sql);
 
 export async function curvaABC(t, p) {
-  const l = await q(t, `select i.produto_id cod, max(p.descricao) descricao, max(m.descricao) marca, sum(${qliq}) qtde, sum(${liq}) total, max(coalesce(e.qtde,0)) estoque
+  const l = await q(t, comDev(`select i.produto_id cod, max(p.descricao) descricao, max(m.descricao) marca, sum(${qliq}) qtde, sum(${liq}) total, max(coalesce(e.qtde,0)) estoque
     from venda_item i join venda v on v.id=i.pai_id join produto p on p.id=i.produto_id left join marca m on m.id=p.marca_id left join (select produto_id, sum(qtde) qtde from estoque where (:loja::int is null or loja_id=:loja) group by 1) e on e.produto_id=p.id
-    where ${V} group by i.produto_id having sum(${liq})>0 order by total desc`, p);
+    where ${V} group by i.produto_id having sum(${liq})>0 order by total desc`, p.dev), p);
   const total = l.reduce((s, x) => s + n(x.total), 0); let ac = 0;
   for (const [k, x] of l.entries()) { const antes = total ? ac / total : 0; ac += n(x.total); x.pos = k + 1; x.pct = r2((n(x.total) / total) * 100); x.acum = r2((ac / total) * 100); x.classe = antes < 0.8 ? 'A' : antes < 0.95 ? 'B' : 'C'; }
   const classes = ['A', 'B', 'C'].map((k) => { const f = l.filter((x) => x.classe === k); const v = f.reduce((s, x) => s + n(x.total), 0); return { classe: k, itens: f.length, total: r2(v), pct: total ? r2((v / total) * 100) : 0 }; });
@@ -59,11 +64,11 @@ const COL_TIT = ['docto|Docto', 'pessoa|Nome', 'emissao|Emissão|data', 'vencime
 // g: grupo; f: filtros da tela; tot: colunas somadas; barra: gráfico [rótulo, valor]
 export const REL = {
   vendas_dia: { g: 'Vendas', t: 'Vendas por dia', f: PER, cols: ['data|Dia|data', 'qtd|Vendas|inteiro', 'total|Total|dinheiro', 'ticket|Ticket médio|dinheiro'], tot: ['qtd', 'total'], barra: ['data', 'total'],
-    sql: `select v.data, count(*) qtd, sum(v.total_liquido) total, round(avg(v.total_liquido),2) ticket from venda v where ${V} group by 1 order by 1` },
-  vendas_lista: { g: 'Vendas', t: 'Relação de vendas', f: PER, cols: ['id|Código|codigo', 'data|Data|data', 'nome|Cliente', 'vendedor|Vendedor', 'forma|Forma', 'nota_num|Nota', 'desconto|Desconto|dinheiro', 'total|Total|dinheiro'], tot: ['desconto', 'total'],
-    sql: `select v.id, v.data, v.nome, f.nome vendedor, fp.descricao forma, v.nota_num, v.desconto, v.total_liquido total from venda v left join funcionario f on f.id=v.vendedor_id left join forma fp on fp.id=v.forma_id where ${V} order by v.id` },
+    sql: `select v.data, count(*) qtd, sum(${vliq}) total, round(avg(${vliq}),2) ticket from venda v where ${V} group by 1 order by 1` },
+  vendas_lista: { g: 'Vendas', t: 'Relação de vendas', f: PER, cols: ['id|Código|codigo', 'data|Data|data', 'nome|Cliente', 'vendedor|Vendedor', 'forma|Forma', 'nota_num|Nota', 'desconto|Desconto|dinheiro', 'devolvido|Devolvido|dinheiro', 'total|Total|dinheiro'], tot: ['desconto', 'devolvido', 'total'],
+    sql: `select v.id, v.data, v.nome, f.nome vendedor, fp.descricao forma, v.nota_num, v.desconto, ${DEV} devolvido, ${vliq} total from venda v left join funcionario f on f.id=v.vendedor_id left join forma fp on fp.id=v.forma_id where ${V} order by v.id` },
   vendas_vendedor: { g: 'Vendas', t: 'Vendas e comissão por vendedor', f: PER, cols: ['nome|Vendedor', 'qtd|Vendas|inteiro', 'total|Total|dinheiro', 'ticket|Ticket médio|dinheiro', 'pct|Comissão %|num', 'comissao|Comissão|dinheiro', 'meta|Meta do mês|dinheiro', 'ating|% da meta|num'], tot: ['qtd', 'total', 'comissao'], barra: ['nome', 'total'],
-    sql: `select coalesce(f.nome,'SEM VENDEDOR') nome, count(*) qtd, sum(v.total_liquido) total, round(avg(v.total_liquido),2) ticket, coalesce(max(f.comissao),0) pct, round(sum(v.total_liquido)*coalesce(max(f.comissao),0)/100,2) comissao, max(f.meta) meta, case when max(f.meta)>0 then round(sum(v.total_liquido)/max(f.meta)*100,1) end ating from venda v left join funcionario f on f.id=v.vendedor_id where ${V} group by f.id, f.nome order by total desc` },
+    sql: `select coalesce(f.nome,'SEM VENDEDOR') nome, count(*) qtd, sum(${vliq}) total, round(avg(${vliq}),2) ticket, coalesce(max(f.comissao),0) pct, round(sum(${vliq})*coalesce(max(f.comissao),0)/100,2) comissao, max(f.meta) meta, case when max(f.meta)>0 then round(sum(${vliq})/max(f.meta)*100,1) end ating from venda v left join funcionario f on f.id=v.vendedor_id where ${V} group by f.id, f.nome order by total desc` },
   vendas_forma: { g: 'Vendas', t: 'Vendas por forma de pagamento', f: PER, cols: ['forma|Forma de pagamento', 'qtd|Vendas|inteiro', 'total|Total|dinheiro'], tot: ['total'], barra: ['forma', 'total'],
     sql: `select x->>'descricao' forma, count(*) qtd, sum((x->>'valor')::numeric) total from venda v, jsonb_array_elements(case when coalesce(v.pagamentos,'')='' then '[]'::jsonb else v.pagamentos::jsonb end) x where ${V} group by 1 order by total desc` },
   mais_vendidos: { g: 'Vendas', t: 'Produtos mais vendidos', f: [...PER, 'marca'], cols: ['cod|Código|codigo', 'descricao|Produto', 'marca|Marca', 'qtde|QTDE|num', 'total|Total|dinheiro', 'estoque|Estoque|num'], tot: ['total'], barra: ['descricao', 'qtde'],
@@ -134,9 +139,9 @@ export const REL = {
     } },
 
   clientes_melhores: { g: 'Clientes', t: 'Melhores clientes', f: PER, cols: ['nome|Cliente', 'celular|Celular', 'qtd|Compras|inteiro', 'total|Total|dinheiro', 'ultima|Última compra|data'], tot: ['qtd', 'total'], barra: ['nome', 'total'],
-    sql: `select c.razao nome, c.celular, count(*) qtd, sum(v.total_liquido) total, max(v.data) ultima from venda v join cliente c on c.id=v.cliente_id where ${V} group by 1,2 order by total desc limit 200` },
+    sql: `select c.razao nome, c.celular, count(*) qtd, sum(${vliq}) total, max(v.data) ultima from venda v join cliente c on c.id=v.cliente_id where ${V} group by 1,2 order by total desc limit 200` },
   clientes_sumidos: { g: 'Clientes', t: 'Clientes que pararam de comprar', f: ['dias'], cols: ['nome|Cliente', 'celular|Celular', 'ultima|Última compra|data', 'sem|Dias sem comprar|inteiro', 'qtd|Compras|inteiro', 'total|Já comprou|dinheiro'], tot: ['total'],
-    sql: `select c.razao nome, c.celular, max(v.data) ultima, current_date-max(v.data) sem, count(*) qtd, sum(v.total_liquido) total from venda v join cliente c on c.id=v.cliente_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) group by 1,2 having current_date-max(v.data) >= :dias::int order by total desc` },
+    sql: `select c.razao nome, c.celular, max(v.data) ultima, current_date-max(v.data) sem, count(*) qtd, sum(${vliq}) total from venda v join cliente c on c.id=v.cliente_id where v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) group by 1,2 having current_date-max(v.data) >= :dias::int order by total desc` },
   aniversariantes: { g: 'Clientes', t: 'Aniversariantes do mês', f: [], cols: ['dia|Dia|inteiro', 'nome|Cliente', 'celular|Celular', 'cidade|Cidade'],
     sql: `select extract(day from nascimento)::int dia, razao nome, celular, cidade from cliente where nascimento is not null and extract(month from nascimento)=extract(month from current_date) and (:loja::int is null or true) order by 1` },
   notas: { g: 'Fiscal', t: 'Notas emitidas', f: PER, cols: ['modelo|Modelo', 'numero|Número|inteiro', 'serie|Série|inteiro', 'emissao|Emissão|data', 'nome|Destinatário', 'cfop|CFOP', 'total_nota|Total|dinheiro', 'situacao|Situação|sit'], tot: ['total_nota'],
@@ -157,7 +162,8 @@ export const REL = {
 };
 for (const r of Object.values(REL)) r.cols = r.cols.map(c);
 
-export const listaRel = () => Object.entries(REL).map(([id, r]) => ({ id, g: r.g, t: r.t, f: r.f, futuro: !!r.futuro, custo: !!r.custo }));
+const usaDev = (id, r) => id === 'curva_abc' || (r.sql && comDev(r.sql, false) !== r.sql);
+export const listaRel = () => Object.entries(REL).map(([id, r]) => ({ id, g: r.g, t: r.t, f: r.f, futuro: !!r.futuro, custo: !!r.custo, dev: !!usaDev(id, r) }));
 
 export async function rodar(t, ctx, id, f) {
   const r = REL[id]; if (!r) return null;
@@ -165,12 +171,13 @@ export async function rodar(t, ctx, id, f) {
   if (r.f.includes('de')) { p.de = f.de || hoje().slice(0, 8) + '01'; p.ate = f.ate || hoje(); }
   if (r.f.includes('marca')) p.marca = n(f.marca) || null;
   if (r.f.includes('dias')) p.dias = n(f.dias) || (id === 'reposicao' ? 30 : 60);
+  const dev = !['NAO', false].includes(f.dev); const tem = usaDev(id, r); if (tem) p.dev = dev;
   let o;
   if (r.fn) o = await r.fn(t, { ...p, cfg: ctx.cfg });
-  else o = { linhas: await q(t, r.sql, p) };
+  else o = { linhas: await q(t, comDev(r.sql, dev), p) };
   const tot = {}; for (const k of r.tot || []) tot[k] = r2(o.linhas.reduce((s, x) => s + n(x[k]), 0));
   if (tot.ticket !== undefined) delete tot.ticket;
   const loja = p.loja ? (await um(t, 'select fantasia from loja where id=:id', { id: p.loja })).fantasia : 'TODAS AS LOJAS';
-  const cols = ctx.perfil.admin || ctx.perfil.ver_custo ? r.cols : r.cols.filter((x) => !['custo', 'lucro', 'margem', 'prejuizo'].includes(x.n));
-  return { id, t: r.t, cols, linhas: o.linhas, tot, resumo: o.resumo || [], barra: r.barra, nota: r.nota, filtro: [loja, p.de ? `${dataBR(p.de)} a ${dataBR(p.ate)}` : '', p.dias ? `${p.dias} dias` : ''].filter(Boolean).join(' · ') };
+  const base = dev ? r.cols : r.cols.filter((x) => x.n !== 'devolvido'); const cols = ctx.perfil.admin || ctx.perfil.ver_custo ? base : base.filter((x) => !['custo', 'lucro', 'margem', 'prejuizo'].includes(x.n));
+  return { id, t: r.t, cols, linhas: o.linhas, tot, resumo: o.resumo || [], barra: r.barra, nota: r.nota, filtro: [loja, p.de ? `${dataBR(p.de)} a ${dataBR(p.ate)}` : '', p.dias ? `${p.dias} dias` : '', tem ? (dev ? 'devoluções descontadas' : 'sem descontar devoluções') : ''].filter(Boolean).join(' · ') };
 }

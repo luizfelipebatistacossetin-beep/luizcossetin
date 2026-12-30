@@ -470,9 +470,10 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - **Falta:** o banco aceitar o primeiro arquivo.
 
 ## Revisão geral antes da instalação (30/12/2026)
-- Dia da loja simulado com os quatro usuários, sem dados de exemplo, e todas as telas abertas por perfil no computador e no celular. 68 testes automáticos passando (novo: `testes/dinheiro.test.js`).
+- Dia da loja simulado com os quatro usuários, sem dados de exemplo, e todas as telas abertas por perfil no computador e no celular. 69 testes automáticos passando (novo: `testes/dinheiro.test.js`).
 - **Corrigido:** devolução pagava sem o desconto da venda; devolução em dinheiro de venda a prazo não paga tirava do caixa; pagamento parcial não tinha estorno; estorno apagava o que já vinha pago do Noturno; título parcelado e estornado dobrava a dívida; troco saía do Pix; NFC-e e NF-e na mesma venda; venda com nota estornada não faturava de novo; custo médio errado ao refazer entrada; cheque compensado sem volta; dois cliques em Gravar gravavam duas vezes; lucro sem o desconto; saldo inicial contado nas duas lojas.
 - **Avisos novos:** boleto que já está no banco e foi mudado aqui; produto reservado para outro cliente.
+- **Devoluções nos relatórios e na tela inicial:** duas opções, descontar (padrão) ou não. Desconta no dia e no vendedor da venda; a comissão acompanha a opção. "Vendas por forma de pagamento" não tem a opção.
 - A remessa só registra boleto novo. Baixa e alteração de boleto são pedidas no Net Empresa.
 - Venda feita num dia e recebida no outro conta na venda do primeiro e no caixa do segundo.
 - [ ] Teste de segurança amplo: não foi feito. Só foram conferidas as permissões de cada perfil nas telas e nas ações do dia a dia.

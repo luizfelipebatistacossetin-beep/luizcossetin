@@ -21,6 +21,7 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Recebimento (F8): consultar e lançar conta de cliente. Quem dá baixa é o financeiro (auxiliar administrativo).
 - Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar. O valor já vem com o desconto da venda. Em dinheiro, sai do caixa só o que o cliente já pagou: o que ele ainda deve daquela venda é abatido.
 - NFC-e / NF-e: abrir a partir da venda e clicar em **Enviar**. Recusou: o motivo aparece na tela; corrigir e enviar de novo.
+- Relatórios de venda e tela inicial têm duas opções: **descontar** ou **não descontar** as devoluções. A devolução desconta no dia e no vendedor da venda.
 - Cada venda tem uma nota só. Fez NFC-e e o cliente quer NF-e: cancele a NFC-e (ou **Estornar**, se passou do prazo) e faça a NF-e.
 - Sem internet, a NFC-e sai em **contingência**: imprimir e entregar; o sistema envia sozinho depois. A NF-e espera a internet voltar.
 - Cancelar: até 30 minutos na NFC-e e 24 horas na NF-e. Depois disso, **Estornar**.

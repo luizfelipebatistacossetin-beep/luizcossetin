@@ -3,7 +3,7 @@ import { HIST, importarHistorico } from './historico.js';
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
 import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
 import { ACOES, baixarVarios, creditoDe, exigeNota, separarVenda, fatorVenda, ordemDevolver, avisoBoleto } from './acoes.js';
-import { listaRel, rodar, curvaABC, oQueComprar, REL } from './relatorios.js';
+import { listaRel, rodar, curvaABC, oQueComprar, REL, vliq, comDev } from './relatorios.js';
 import { NOTA, porFator } from './nota.js';
 import { gerarExemplos, limparExemplos } from './exemplos.js';
 
@@ -266,18 +266,18 @@ async function buscarProduto(t, ctx, d) {
   return { linhas: l };
 }
 
-async function painel(t, ctx) {
+async function painel(t, ctx, d = {}) {
   const h = hoje(); const mes = h.slice(0, 8) + '01'; const [a, m] = h.split('-').map(Number); const antIni = `${m === 1 ? a - 1 : a}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}-01`;
   const ultAnt = somaDias(mes, -1); const antFim = [antIni.slice(0, 8) + h.slice(8), ultAnt].sort()[0];
   const p = { loja: ctx.loja_id, h, mes, ant: antIni, antf: antFim, ontem: somaDias(h, -1), d30: somaDias(h, -29) };
-  const o = { hoje: h, vendas: pode(ctx, 'rel_vendas', 'v'), financeiro: pode(ctx, 'rel_financeiro', 'v'), estoque: pode(ctx, 'rel_estoque', 'v') };
+  const dev = d.dev !== 'NAO'; const o = { hoje: h, dev, vendas: pode(ctx, 'rel_vendas', 'v'), financeiro: pode(ctx, 'rel_financeiro', 'v'), estoque: pode(ctx, 'rel_estoque', 'v') };
   if (o.vendas) {
-    o.v = await um(t, `select coalesce(sum(case when data=:h then total_liquido end),0) hoje, count(case when data=:h then 1 end) qhoje, coalesce(sum(case when data=:ontem then total_liquido end),0) ontem, coalesce(sum(case when data>=:mes then total_liquido end),0) mes, count(case when data>=:mes then 1 end) qmes, coalesce(sum(case when data between :ant and :antf then total_liquido end),0) ant from venda where situacao='BAIXADO' and loja_id=:loja and data>=:ant and data<=:h`, { loja: p.loja, h, mes, ant: p.ant, antf: p.antf, ontem: p.ontem });
-    o.serie = await q(t, `select data, sum(total_liquido) total, count(*) qtd from venda where situacao='BAIXADO' and loja_id=:loja and data between :d30 and :h group by 1 order by 1`, { loja: p.loja, d30: p.d30, h });
-    o.vendedores = (await rodar(t, ctx, 'vendas_vendedor', { de: mes, ate: h })).linhas.slice(0, 8);
-    o.formas = (await rodar(t, ctx, 'vendas_forma', { de: mes, ate: h })).linhas.slice(0, 8);
-    const abc = await curvaABC(t, { loja: p.loja, de: somaDias(h, -89), ate: h }); o.abc = { classes: abc.classes, total: abc.total, top: abc.linhas.slice(0, 8) };
-    o.vendidos = (await rodar(t, ctx, 'mais_vendidos', { de: mes, ate: h })).linhas.slice(0, 8);
+    o.v = await um(t, comDev(`select coalesce(sum(case when data=:h then ${vliq} end),0) hoje, count(case when data=:h then 1 end) qhoje, coalesce(sum(case when data=:ontem then ${vliq} end),0) ontem, coalesce(sum(case when data>=:mes then ${vliq} end),0) mes, count(case when data>=:mes then 1 end) qmes, coalesce(sum(case when data between :ant and :antf then ${vliq} end),0) ant from venda v where situacao='BAIXADO' and loja_id=:loja and data>=:ant and data<=:h`, dev), { loja: p.loja, h, mes, ant: p.ant, antf: p.antf, ontem: p.ontem });
+    o.serie = await q(t, comDev(`select data, sum(${vliq}) total, count(*) qtd from venda v where situacao='BAIXADO' and loja_id=:loja and data between :d30 and :h group by 1 order by 1`, dev), { loja: p.loja, d30: p.d30, h });
+    o.vendedores = (await rodar(t, ctx, 'vendas_vendedor', { de: mes, ate: h, dev })).linhas.slice(0, 8);
+    o.formas = (await rodar(t, ctx, 'vendas_forma', { de: mes, ate: h, dev })).linhas.slice(0, 8);
+    const abc = await curvaABC(t, { loja: p.loja, de: somaDias(h, -89), ate: h, dev }); o.abc = { classes: abc.classes, total: abc.total, top: abc.linhas.slice(0, 8) };
+    o.vendidos = (await rodar(t, ctx, 'mais_vendidos', { de: mes, ate: h, dev })).linhas.slice(0, 8);
     o.sumidos = (await rodar(t, ctx, 'clientes_sumidos', { dias: 60 })).linhas.length;
   }
   if (o.financeiro) for (const k of ['receber', 'pagar']) o[k] = await um(t, `select coalesce(sum(case when vencimento=:h then valor-coalesce(haver,0) end),0) hoje, count(case when vencimento=:h then 1 end) qhoje, coalesce(sum(case when vencimento<:h then valor-coalesce(haver,0) end),0) venc, count(case when vencimento<:h then 1 end) qvenc, coalesce(sum(valor-coalesce(haver,0)),0) total from ${k} where situacao='EM ABERTO' and loja_id=:loja`, { h, loja: p.loja });

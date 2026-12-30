@@ -74,3 +74,13 @@ test('relatório de produto usa o desconto e o saldo inicial conta uma vez só',
   const p = await produto('POLIDOR', 10); await venda([{ produto_id: p, qtde: 2, valor: 100 }], { desconto_pct: 10 }); const f = { de: hoje, ate: hoje }; const l = (await adm('relatorio', { id: 'lucro_venda', f })).linhas.find((x) => x.cod === p); assert.equal(Number(l.total), 180); assert.equal(Number(l.lucro), 160);
   await db.q("update patrimonio set inicial=500 where id=2", []); const s = async (api) => Number((await api('relatorio', { id: 'saldo_contas', f: {} })).linhas[1].saldo); assert.equal((await s(adm)) - (await s(tuc)) >= 500, true); assert.equal(await s(tuc), 0);
 });
+test('relatórios e painel: com e sem descontar as devoluções', async () => {
+  const f = { de: hoje, ate: hoje }; const ids = ['vendas_dia', 'vendas_lista', 'vendas_vendedor', 'vendas_marca', 'vendas_grupo', 'mais_vendidos', 'lucro_venda', 'curva_abc', 'clientes_melhores', 'clientes_sumidos'];
+  const tot = async (id, dev) => Number((await adm('relatorio', { id, f: { ...f, dias: -1, dev } })).tot.total); const c2 = await cliente('CLIENTE DEV'); const antes = {};
+  for (const id of ids) antes[id] = [await tot(id, 'SIM'), await tot(id, 'NAO')]; const p0 = [await adm('painel', { dev: 'SIM' }), await adm('painel', { dev: 'NAO' })];
+  const v = await venda([{ produto_id: P, qtde: 2, valor: 100 }], { desconto_pct: 10, cliente_id: c2 }); await devolver(v.id, [{ produto_id: P, qtde: 1, valor: 90 }], 'DINHEIRO DO CAIXA');
+  for (const id of ids.slice(0, 9)) { assert.ok(Math.abs((await tot(id, 'SIM')) - antes[id][0] - 90) < 0.011, id + ' com desconto'); assert.ok(Math.abs((await tot(id, 'NAO')) - antes[id][1] - 180) < 0.011, id + ' sem desconto'); }
+  const p1 = [await adm('painel', { dev: 'SIM' }), await adm('painel', { dev: 'NAO' })]; const dif = (k, g) => Math.round((g(p1[k]) - g(p0[k])) * 100) / 100;
+  for (const g of [(p) => +p.v.hoje, (p) => +p.v.mes, (p) => +p.serie.at(-1).total, (p) => +p.abc.total]) { assert.equal(dif(0, g), 90); assert.equal(dif(1, g), 180); }
+  assert.equal((await adm('listar', { ent: 'venda' })).linhas.length > 0, true); assert.ok(!(await adm('relatorio', { id: 'vendas_lista', f: { ...f, dev: 'NAO' } })).cols.some((c) => c.n === 'devolvido'));
+});
