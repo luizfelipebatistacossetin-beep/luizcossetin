@@ -2,7 +2,7 @@
 import { HIST, importarHistorico } from './historico.js';
 import { ENT, CALC, camposDe, campoDe, n, r2, calcST, precificar, precoPara, encargos, diasEntre, somaDias } from './esquema.js';
 import { Erro, hoje, agora, q, um, ins, upd, tab, lerConfig, registrar, mover, hashSenha, confereSenha, segredoLiberacao } from './base.js';
-import { ACOES, baixarVarios, creditoDe, exigeNota, separarVenda } from './acoes.js';
+import { ACOES, baixarVarios, creditoDe, exigeNota, separarVenda, fatorVenda, ordemDevolver, avisoBoleto } from './acoes.js';
 import { listaRel, rodar, curvaABC, oQueComprar, REL } from './relatorios.js';
 import { NOTA, porFator } from './nota.js';
 import { gerarExemplos, limparExemplos } from './exemplos.js';
@@ -152,13 +152,14 @@ const ANTES = {
   async devolucao(t, ctx, r, s) {
     const v = await um(t, 'select * from venda where id=:id and loja_id=:l', { id: r.venda_id, l: ctx.loja_id }); if (!v) throw new Erro('Venda não encontrada.'); if (v.situacao !== 'BAIXADO') throw new Erro('A venda precisa estar baixada.');
     r.nome = v.nome; r.cliente_id = v.cliente_id; const vi = await q(t, 'select * from venda_item where pai_id=:id', { id: v.id });
-    for (const i of s.itens) { const l = vi.find((x) => x.produto_id === i.produto_id); if (!l) throw new Erro(`O produto ${i.produto_id} não está na venda.`); if (n(i.qtde) <= 0) throw new Erro('Quantidade inválida.'); i.descricao = l.descricao; i.und = l.und; i.valor = l.valor; }
+    for (const i of s.itens) { const ls = ordemDevolver(vi.filter((x) => x.produto_id === i.produto_id), i, fatorVenda(v)); const l = ls[0]; if (!l) throw new Erro(`O produto ${i.produto_id} não está na venda.`); if (n(i.qtde) <= 0) throw new Erro('Quantidade inválida.'); i.descricao = l.descricao; i.und = l.und;
+      let resta = n(i.qtde); let soma = 0; for (const x of ls) { const k = Math.min(resta, n(x.qtde) - n(x.devolvido)); if (k > 0) { soma += k * n(x.valor); resta = r2(resta - k); } } i.valor = r2(((soma + resta * n(l.valor)) * fatorVenda(v)) / n(i.qtde)); }
   },
   async balanco(t, ctx, r, s) { for (const i of s.itens) { const p = await um(t, 'select p.descricao, e.qtde from produto p left join estoque e on e.produto_id=p.id and e.loja_id=:l where p.id=:id', { id: i.produto_id, l: ctx.loja_id }); i.descricao = p.descricao; i.estoque_ant = n(p.qtde); } },
   async acerto(t, ctx, r) { if (n(r.qtde) <= 0) throw new Erro('Quantidade inválida.'); r.origem = r.origem || 'MANUAL'; },
   async caixa(t, ctx, r) { if (r.id && r.origem !== 'MANUAL') throw new Erro('Este lançamento veio de outra tela. Estorne por lá.'); if (n(r.valor) <= 0) throw new Erro('Valor inválido.'); r.operador = ctx.usuario.nome; r.hora = r.hora || agora(); r.origem = 'MANUAL'; },
-  async receber(t, ctx, r) { if (n(r.valor) <= 0) throw new Erro('Valor inválido.'); if (!r.cliente_id) throw new Erro('Escolha o cliente.'); r.haver = r.haver || 0; },
-  async pagar(t, ctx, r) { if (n(r.valor) <= 0) throw new Erro('Valor inválido.'); if (!r.fornecedor_id) throw new Erro('Escolha o fornecedor.'); r.haver = r.haver || 0; },
+  async receber(t, ctx, r) { if (n(r.valor) <= 0) throw new Erro('Valor inválido.'); if (!r.cliente_id) throw new Erro('Escolha o cliente.'); r.haver = r.haver || 0; if (n(r.valor) < n(r.haver) - 0.004) throw new Erro(`Este título já tem ${n(r.haver).toFixed(2).replace('.', ',')} pago. O valor não pode ficar menor.`); },
+  async pagar(t, ctx, r) { if (n(r.valor) <= 0) throw new Erro('Valor inválido.'); if (!r.fornecedor_id) throw new Erro('Escolha o fornecedor.'); r.haver = r.haver || 0; if (n(r.valor) < n(r.haver) - 0.004) throw new Erro(`Este título já tem ${n(r.haver).toFixed(2).replace('.', ',')} pago. O valor não pode ficar menor.`); },
   async produto(t, ctx, r, s, a, d) {
     if (r.barras) { const o = await um(t, 'select id,descricao from produto where barras=:b and id<>:id limit 1', { b: r.barras, id: r.id || 0 }); if (o) throw new Erro(`Código de barras já usado no produto ${o.id} - ${o.descricao}.`); }
     const min = n(r.custo_base) * (1 + n(r.lucro_min) / 100); if (ctx.cfg.bloquear_lucro_min && min > 0 && n(r.preco) < min - 0.004) throw new Erro('Preço de venda menor que o lucro mínimo.');
@@ -218,7 +219,8 @@ async function gravar(t, ctx, d) {
   }
   if (DEPOIS[d.ent]) await DEPOIS[d.ent](t, ctx, r, subs, antes, d);
   await registrar(t, ctx, novo ? 'INCLUIR' : 'ALTERAR', d.ent, r.id, r[e.rotulo]);
-  return { id: r.id };
+  const mudou = d.ent === 'receber' && antes && (n(antes.reg.valor) !== n(r.valor) || String(antes.reg.vencimento) !== String(r.vencimento));
+  return { id: r.id, alerta: mudou ? avisoBoleto([r]) : undefined };
 }
 
 async function apagar(t, ctx, d) {
@@ -352,7 +354,7 @@ const ROTAS = {
   },
   produtos: buscarProduto,
   kits: async (t, ctx, d) => { const l = await q(t, "select * from kit where coalesce(ativo,true) and (:b='' or semacento(descricao) like semacento('%'||:b||'%')) order by descricao limit 40", { b: limpo(d.termo) }); for (const k of l) k.itens = await q(t, 'select i.produto_id,i.descricao,i.qtde,p.preco,p.und,p.descricao pd from kit_item i join produto p on p.id=i.produto_id where i.pai_id=:id order by i.ordem', { id: k.id }); return { linhas: l }; },
-  venda_itens: async (t, ctx, d) => { exige(ctx, 'devolucao', 'g'); const v = await um(t, 'select id,nome,situacao,total_liquido from venda where id=:id and loja_id=:l', { id: n(d.id), l: ctx.loja_id }); if (!v) throw new Erro('Venda não encontrada.'); if (v.situacao !== 'BAIXADO') throw new Erro(`Esta venda está ${v.situacao}.`); return { v, itens: await q(t, 'select produto_id,descricao,und,valor,qtde-coalesce(devolvido,0) qtde from venda_item where pai_id=:id and qtde>coalesce(devolvido,0) order by ordem', { id: v.id }) }; },
+  venda_itens: async (t, ctx, d) => { exige(ctx, 'devolucao', 'g'); const v = await um(t, 'select id,nome,situacao,total_liquido,total_bruto,desconto from venda where id=:id and loja_id=:l', { id: n(d.id), l: ctx.loja_id }); if (!v) throw new Erro('Venda não encontrada.'); if (v.situacao !== 'BAIXADO') throw new Erro(`Esta venda está ${v.situacao}.`); return { v, itens: await q(t, 'select produto_id,descricao,und,round(valor*:f::numeric,2) valor,qtde-coalesce(devolvido,0) qtde from venda_item where pai_id=:id and qtde>coalesce(devolvido,0) order by ordem', { id: v.id, f: fatorVenda(v) }) }; },
   grafico: async (t, ctx, d) => {
     const e = E(d.ent); exige(ctx, d.ent, 'v'); const g = e.grafico; if (!g) throw new Erro('Sem gráfico.'); const { w, p } = condicoes(ctx, d.ent, e, { de: g.data === 'criado_em' ? '' : d.de, ate: g.data === 'criado_em' ? '' : d.ate, situacao: d.situacao });
     const c = g.por.includes(d.por) ? d.por : g.por[0]; const f = campoDe(e, c); const rot = f.t === 'ref' ? `(select z."${E(f.ref).rotulo}" from "${tab(f.ref)}" z where z.id=t."${c}")` : `t."${c}"`;

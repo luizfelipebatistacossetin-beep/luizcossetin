@@ -468,3 +468,11 @@ Passo a passo: `sistema/instalacao/EMISSOR-NFE.md`.
 - 29/12: conferido com a remessa atual da loja. Cada boleto leva também a linha tipo 2 com a instrução de Configurações › Boleto.
 - O número da próxima remessa é o da última do Noturno + 1, visto **no dia da troca** (o Noturno continua gerando até lá). Os números ficam só no computador do Luiz.
 - **Falta:** o banco aceitar o primeiro arquivo.
+
+## Revisão geral antes da instalação (30/12/2026)
+- Dia da loja simulado com os quatro usuários, sem dados de exemplo, e todas as telas abertas por perfil no computador e no celular. 68 testes automáticos passando (novo: `testes/dinheiro.test.js`).
+- **Corrigido:** devolução pagava sem o desconto da venda; devolução em dinheiro de venda a prazo não paga tirava do caixa; pagamento parcial não tinha estorno; estorno apagava o que já vinha pago do Noturno; título parcelado e estornado dobrava a dívida; troco saía do Pix; NFC-e e NF-e na mesma venda; venda com nota estornada não faturava de novo; custo médio errado ao refazer entrada; cheque compensado sem volta; dois cliques em Gravar gravavam duas vezes; lucro sem o desconto; saldo inicial contado nas duas lojas.
+- **Avisos novos:** boleto que já está no banco e foi mudado aqui; produto reservado para outro cliente.
+- A remessa só registra boleto novo. Baixa e alteração de boleto são pedidas no Net Empresa.
+- Venda feita num dia e recebida no outro conta na venda do primeiro e no caixa do segundo.
+- [ ] Teste de segurança amplo: não foi feito. Só foram conferidas as permissões de cada perfil nas telas e nas ações do dia a dia.

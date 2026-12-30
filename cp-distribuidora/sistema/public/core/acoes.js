@@ -34,37 +34,47 @@ export async function separarVenda(t, ctx, v, criar) {
   return s;
 }
 
+// Boleto que já foi na remessa continua valendo no banco: quem mexe no título tem que pedir a baixa (ou a mudança) lá.
+export const avisoBoleto = (titulos) => { const l = titulos.filter((x) => x && x.nosso_numero); return l.length ? `ATENÇÃO: o banco continua cobrando ${l.map((x) => `o boleto ${x.nosso_numero} (${x.docto})`).join(', ')}. Peça a baixa ou a alteração no Net Empresa do Bradesco.` : undefined; };
+
 async function estornarVenda(t, ctx, v) {
+  if (await um(t, "select id from cheque where venda_id=:id and situacao in ('COMPENSADO','DEPOSITADO','REPASSADO') limit 1", { id: v.id })) throw new Erro('O cheque desta venda já saiu da carteira. Estorne o cheque em Financeiro › Cheque primeiro.');
   if (await um(t, "select id from devolucao where venda_id=:id and situacao='BAIXADO' limit 1", { id: v.id })) throw new Erro('Esta venda já tem devolução baixada.');
   if (await um(t, "select id from nota where venda_id=:id and situacao in ('ENVIADO','CONTINGENCIA','PROCESSANDO') and not exists (select 1 from nota e where e.chave_ref=nota.chave and e.situacao='ENVIADO') limit 1", { id: v.id })) throw new Erro('Esta venda tem nota fiscal enviada. Cancele a nota primeiro (ou estorne, se passou do prazo).');
   if (await um(t, "select id from nota where venda_id=:id and situacao='EM ABERTO' and ambiente is not null and numero is not null limit 1", { id: v.id })) throw new Erro('A nota desta venda já tem número na SEFAZ. Abra a nota e clique em Cancelar primeiro.');
   if (await um(t, "select id from receber where venda_id=:id and haver>0 limit 1", { id: v.id })) throw new Erro('Já entrou pagamento nas parcelas desta venda. Estorne o recebimento primeiro.');
   for (const i of await itensDe(t, 'venda_item', v.id)) await mover(t, ctx, { produto_id: i.produto_id, qtde: n(i.qtde), tipo: 'ESTORNO VENDA', doc: v.id, pessoa: v.nome });
   await q(t, "update caixa set situacao='CANCELADO' where origem='VENDA' and doc=:d", { d: String(v.id) });
+  const boletos = await q(t, "select docto, nosso_numero from receber where venda_id=:id and situacao='EM ABERTO' and coalesce(nosso_numero,'')<>'' order by id", { id: v.id });
   await q(t, "update receber set situacao='CANCELADO' where venda_id=:id", { id: v.id });
   await q(t, "delete from cheque where venda_id=:id and situacao='EM CARTEIRA'", { id: v.id });
   await q(t, "delete from credito where origem=:o", { o: 'VENDA ' + v.id });
   await q(t, "update nota set situacao='CANCELADO' where venda_id=:id and situacao='EM ABERTO'", { id: v.id });
+  return avisoBoleto(boletos);
 }
 
 // LC 123/2006, art. 23: venda do Simples para empresa pode dar crédito de ICMS. Fica fora o que tem ST (CSOSN 500/CST 60).
-export function textoCreditoSN(cfg, doc, itens, modelo = '55') {
+export function textoCreditoSN(cfg, doc, itens, modelo = '55', fator = 1) {
   if (modelo !== '55' || !cfg.texto_credito_sn || !(n(cfg.credito_sn) > 0) || String(doc || '').replace(/\D/g, '').length !== 14) return '';
   const base = itens.filter((i) => !/^(500|060|60)$/.test(String(i.cst || ''))).reduce((s, i) => s + n(i.total || n(i.qtde) * n(i.valor)), 0);
-  const v = r2((base * n(cfg.credito_sn)) / 100); if (!v) return '';
+  const v = r2((base * fator * n(cfg.credito_sn)) / 100); if (!v) return '';
   return `PERMITE O APROVEITAMENTO DO CREDITO DE ICMS NO VALOR DE R$ ${v.toFixed(2).replace('.', ',')}, CORRESPONDENTE A ALIQUOTA DE ${String(n(cfg.credito_sn)).replace('.', ',')}%, NOS TERMOS DO ART. 23 DA LEI COMPLEMENTAR 123/2006.`;
 }
 
 async function gerarNota(t, ctx, v, modelo) {
   await exigeNota(t, ctx);
-  const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','PROCESSANDO','CONTINGENCIA','ENVIADO') limit 1", { id: v.id, m: modelo });
+  const ja = await um(t, "select id from nota where venda_id=:id and modelo=:m and situacao in ('EM ABERTO','PROCESSANDO','CONTINGENCIA','ENVIADO') and not exists (select 1 from nota e where e.chave_ref=nota.chave and e.situacao='ENVIADO') limit 1", { id: v.id, m: modelo });
   if (ja) return { abrir: [modelo === '55' ? 'nfe' : 'nfce', ja.id], msg: 'Esta venda já tem nota.' };
+  // Uma venda, uma nota: NFC-e e NF-e juntas cobram o imposto duas vezes. A outra que ainda não saiu é descartada; a que já saiu tem que ser cancelada ou estornada (é assim que a loja faz).
+  const outra = await um(t, "select id,numero,situacao from nota where venda_id=:id and modelo<>:m and (situacao in ('PROCESSANDO','CONTINGENCIA','ENVIADO') or (situacao='EM ABERTO' and numero is not null)) and not exists (select 1 from nota e where e.chave_ref=nota.chave and e.situacao='ENVIADO') limit 1", { id: v.id, m: modelo });
+  if (outra) throw new Erro(`Esta venda já tem a ${modelo === '55' ? 'NFC-e' : 'NF-e'} ${outra.numero || ''} (${outra.situacao}). Cancele essa nota primeiro. Se passou do prazo, use Estornar.`);
+  await q(t, "update nota set situacao='CANCELADO' where venda_id=:id and modelo<>:m and situacao='EM ABERTO'", { id: v.id, m: modelo });
   const c = v.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: v.cliente_id }) : {};
   if (modelo === '55' && !v.cliente_id) throw new Erro('A NF-e precisa de um cliente cadastrado. Para consumidor, use a NFC-e.');
   const reg = { modelo, serie: modelo === '55' ? ctx.cfg.serie_nfe : ctx.cfg.serie_nfce, emissao: hoje(), cfop: '5102', forma_id: v.forma_id, desconto: v.desconto, venda_id: v.id, cliente_id: v.cliente_id, nome: c.razao || v.nome, doc: c.doc, ie: c.ie, cep: c.cep, endereco: c.endereco, numero_end: c.numero, bairro: c.bairro, cidade: c.cidade, uf: c.uf, frete: v.frete, outros: r2(n(v.outros) + n(v.encargos)), seguro: v.seguro, csosn: '102', obs: ctx.cfg.texto_nota, situacao: 'EM ABERTO', loja_id: ctx.loja_id, criado_por: ctx.usuario.login };
   const its = (await q(t, 'select i.*, p.ncm, p.cst, p.cfop from venda_item i join produto p on p.id=i.produto_id where pai_id=:id order by i.ordem', { id: v.id })).map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, ncm: i.ncm, cst: i.cst || '102', cfop: i.cfop || '5102', qtde: i.qtde, und: i.und, valor: i.valor, total: i.total }));
   CALC.nfe(reg, { itens: its });
-  reg.obs = [reg.obs, textoCreditoSN(ctx.cfg, c.doc, its, modelo)].filter(Boolean).join('\n');
+  reg.obs = [reg.obs, textoCreditoSN(ctx.cfg, c.doc, its, modelo, n(v.total_bruto) ? 1 - n(v.desconto) / n(v.total_bruto) : 1)].filter(Boolean).join('\n');
   const nota = await ins(t, 'nota', reg);
   for (const [k, i] of its.entries()) await ins(t, 'nota_item', { ...i, pai_id: nota.id, ordem: k });
   return { abrir: [modelo === '55' ? 'nfe' : 'nfce', nota.id], msg: 'Nota criada. Confira e clique em Enviar.' };
@@ -105,6 +115,10 @@ const NOTA = {
   async inutilizar(t, ctx, r) { await upd(t, 'nota', r.id, { situacao: 'INUTILIZADO' }); return { msg: 'Número inutilizado.' }; },
 };
 
+// Devolução: quanto o cliente pagou de cada real da venda (desconto no total) e de qual linha sai o produto quando ele está em duas
+export const fatorVenda = (v) => (n(v.total_bruto) > 0 ? 1 - n(v.desconto) / n(v.total_bruto) : 1);
+export const ordemDevolver = (linhas, i, fator) => { const d = (l) => Math.abs(n(l.valor) * fator - n(i.valor)); return [...linhas].sort((a, b) => r2(d(a) - d(b)) || a.id - b.id); };
+
 const simplesCancelar = (tabela) => async (t, ctx, r) => { await upd(t, tabela, r.id, { situacao: 'CANCELADO' }); return { msg: 'Cancelado.' }; };
 
 async function baixarTitulo(t, ctx, ent, r, d) {
@@ -122,22 +136,26 @@ async function baixarTitulo(t, ctx, ent, r, d) {
   return { quitou, recebido };
 }
 export const baixarVarios = async (t, ctx, ent, ids, d) => {
-  let total = 0; let k = 0;
+  let total = 0; let k = 0; const fora = [];
+  const pat = d.patrimonio_id ? await um(t, 'select descricao from patrimonio where id=:id', { id: d.patrimonio_id }) : null;
   for (const id of ids) {
     const r = await um(t, `select * from ${ent} where id=:id and loja_id=:l for update`, { id, l: ctx.loja_id });
     if (!r) throw new Erro('Título não encontrado.');
     const x = await baixarTitulo(t, ctx, ent, r, ids.length === 1 ? d : { ...d, valor: undefined, desconto: 0, juros: d.juros_por ? d.juros_por[id] : 0 });
-    total += x.recebido; k += 1;
+    total += x.recebido; k += 1; if (ent === 'receber' && pat && !/BRADESCO/.test(pat.descricao)) fora.push(r); // boleto pago fora do banco
   }
   await registrar(t, ctx, 'BAIXAR', ent, ids.join(','), `total ${r2(total)}`);
-  return { msg: `${k} título(s) baixado(s). Total ${r2(total).toFixed(2).replace('.', ',')}` };
+  return { msg: `${k} título(s) baixado(s). Total ${r2(total).toFixed(2).replace('.', ',')}`, alerta: avisoBoleto(fora) };
 };
 
 const TITULO = (ent) => ({
   async baixar(t, ctx, r, d) { const x = await baixarTitulo(t, ctx, ent, r, d); return { msg: x.quitou ? 'Título baixado.' : 'Baixa parcial gravada.' }; },
   async estornar(t, ctx, r) {
+    // só volta o que foi baixado aqui: o que já tinha sido pago no Noturno continua pago
+    const aqui = r2(n(r.valor_pago) - n(r.juros_pago) + n(r.desconto_pago));
+    if (!(aqui > 0)) throw new Erro(n(r.haver) > 0 ? 'O pagamento deste título veio do Noturno. Não dá para estornar aqui.' : 'Este título não tem pagamento para estornar.');
     await q(t, "update caixa set situacao='CANCELADO' where origem=:o and doc=:d", { o: ent === 'receber' ? 'RECEBER' : 'PAGAR', d: String(r.id) });
-    await upd(t, ent, r.id, { situacao: 'EM ABERTO', haver: 0, valor_pago: 0, juros_pago: 0, desconto_pago: 0, baixado_em: null });
+    await upd(t, ent, r.id, { situacao: 'EM ABERTO', haver: Math.max(0, r2(n(r.haver) - aqui)), valor_pago: 0, juros_pago: 0, desconto_pago: 0, baixado_em: null });
     return { msg: 'Baixa estornada.' };
   },
   async parcelar(t, ctx, r, d) {
@@ -146,12 +164,12 @@ const TITULO = (ent) => ({
       const { id, criado_em, haver, valor_pago, juros_pago, desconto_pago, baixado_em, nosso_numero, origem, boleto_valor, boleto_venc, ...resto } = r; // parcela nova é boleto novo no banco
       await ins(t, ent, { ...resto, docto: `${r.docto}-${k + 1}`, emissao: hoje(), vencimento: somaDias(hoje(), dia), valor: partes[k], haver: 0, situacao: 'EM ABERTO', criado_por: ctx.usuario.login });
     }
-    await upd(t, ent, r.id, { situacao: n(r.haver) > 0 ? 'BAIXADO' : 'CANCELADO', obs: `${r.obs || ''} PARCELADO EM ${dias.length}X EM ${carimbo()}`.trim() });
-    return { msg: `Parcelado em ${dias.length}x.`, lista: true };
+    await upd(t, ent, r.id, { situacao: n(r.haver) > 0 ? 'BAIXADO' : 'CANCELADO', ...(n(r.haver) > 0 ? { valor: r.haver } : {}), obs: `${r.obs || ''} PARCELADO EM ${dias.length}X EM ${carimbo()}`.trim() });
+    return { msg: `Parcelado em ${dias.length}x.`, lista: true, alerta: avisoBoleto([r]) };
   },
   async cancelar(t, ctx, r) {
     if (n(r.haver) > 0) throw new Erro('Este título já tem baixa. Estorne primeiro.');
-    await upd(t, ent, r.id, { situacao: 'CANCELADO' }); return { msg: 'Título cancelado.' };
+    await upd(t, ent, r.id, { situacao: 'CANCELADO' }); return { msg: 'Título cancelado.', alerta: ent === 'receber' ? avisoBoleto([r]) : undefined };
   },
 });
 
@@ -179,12 +197,17 @@ export const ACOES = {
       if (!pags.length && total > 0) throw new Erro('Informe o pagamento.');
       const pago = r2(pags.reduce((s, p) => s + n(p.valor), 0));
       if (pago < total - 0.004) throw new Erro(`Falta receber ${r2(total - pago).toFixed(2)}.`);
-      let troco = r2(pago - total); let liberado = ''; const usados = []; const cliente = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : null;
+      // O troco sai do dinheiro. Só tira de outra forma à vista se o dinheiro não der.
+      let troco = r2(pago - total); const tirar = new Map();
+      for (const so of [true, false]) for (const p of pags) {
+        const f = await um(t, 'select tipo,dfe from forma where id=:id', { id: p.forma_id }); if (!f || f.tipo !== 'A VISTA' || String(f.dfe || '').startsWith('01') !== so) continue;
+        const k = r2(Math.min(troco, n(p.valor) - n(tirar.get(p)))); if (k > 0) { tirar.set(p, r2(n(tirar.get(p)) + k)); troco = r2(troco - k); }
+      }
+      let liberado = ''; const usados = []; const cliente = r.cliente_id ? await um(t, 'select * from cliente where id=:id', { id: r.cliente_id }) : null;
       for (const p of pags) {
         const f = await um(t, 'select * from forma where id=:id', { id: p.forma_id });
         if (!f) throw new Erro('Escolha a forma de pagamento.');
-        let valor = n(p.valor);
-        if (troco > 0 && f.tipo === 'A VISTA') { const k = Math.min(troco, valor); valor = r2(valor - k); troco = r2(troco - k); }
+        const valor = r2(n(p.valor) - n(tirar.get(p)));
         if (valor <= 0) continue;
         usados.push({ forma_id: f.id, descricao: f.descricao, tipo: f.tipo, valor });
         if ((f.exige_cadastro || f.tipo === 'PRAZO' || f.tipo === 'CREDITO CLIENTE') && !cliente) throw new Erro(`"${f.descricao}" precisa de um cliente cadastrado na venda.`);
@@ -219,7 +242,8 @@ export const ACOES = {
       await upd(t, 'venda', r.id, { situacao: 'BAIXADO', fechado_em: carimbo(), custo_total: r2(custo), pagamentos: JSON.stringify(usados), operador: ctx.usuario.nome, forma_id: usados[0] ? usados[0].forma_id : r.forma_id });
       await separarVenda(t, ctx, r, ctx.cfg.gerar_separacao);
       if (liberado) await registrar(t, ctx, 'VENDA A PRAZO LIBERADA', 'venda', r.id, `${liberado} Por ${ctx.supervisor.nome}`);
-      return { msg: `Venda ${r.id} baixada.`, troco: r2(pago - total), imprimir: true };
+      const res = await q(t, "select p.descricao, sum(x.qtde) reservado, coalesce(max(e.qtde),0) tem from reserva x join produto p on p.id=x.produto_id left join estoque e on e.produto_id=x.produto_id and e.loja_id=x.loja_id where x.loja_id=:l and x.situacao='ATIVA' and x.produto_id in (select produto_id from venda_item where pai_id=:id) and (:c::int is null or x.cliente_id is distinct from :c::int) group by p.id, p.descricao having sum(x.qtde)>coalesce(max(e.qtde),0)", { l: ctx.loja_id, id: r.id, c: r.cliente_id || null });
+      return { msg: `Venda ${r.id} baixada.`, troco: r2(pago - total), imprimir: true, alerta: res.length ? `Produto reservado para outro cliente: ${res.map((x) => `${x.descricao} (reservado ${n(x.reservado)}, sobrou ${n(x.tem)})`).join(', ')}.` : undefined };
     },
     async separar(t, ctx, r) {
       if (!(await itensDe(t, 'venda_item', r.id)).length) throw new Erro('A venda não tem produtos.');
@@ -228,13 +252,13 @@ export const ACOES = {
       const sem = await q(t, 'select p.descricao, coalesce(max(e.qtde),0) tem from venda_item i join produto p on p.id=i.produto_id left join estoque e on e.produto_id=i.produto_id and e.loja_id=:l where i.pai_id=:id group by p.id, p.descricao having sum(i.qtde)>coalesce(max(e.qtde),0) order by p.descricao', { id: r.id, l: ctx.loja_id });
       return { msg: `Venda ${r.id} mandada para a separação. Pode faturar depois: não vai separar de novo.`, alerta: sem.length ? `Falta estoque: ${sem.map((x) => `${x.descricao} (tem ${n(x.tem)})`).join(', ')}.` : undefined };
     },
-    async reabrir(t, ctx, r) { await estornarVenda(t, ctx, r); await upd(t, 'venda', r.id, { situacao: 'EM ABERTO', fechado_em: null, pagamentos: null }); return { msg: 'Venda reaberta. O estoque voltou.' }; },
+    async reabrir(t, ctx, r) { const alerta = await estornarVenda(t, ctx, r); await upd(t, 'venda', r.id, { situacao: 'EM ABERTO', fechado_em: null, pagamentos: null }); return { msg: 'Venda reaberta. O estoque voltou.', alerta }; },
     async cancelar(t, ctx, r, d) {
-      if (r.situacao === 'BAIXADO') await estornarVenda(t, ctx, r);
+      const alerta = r.situacao === 'BAIXADO' ? await estornarVenda(t, ctx, r) : undefined;
       await q(t, "update separacao set situacao='CANCELADA' where tipo='VENDA' and doc_id=:id and situacao<>'CONCLUIDA'", { id: r.id });
       await upd(t, 'venda', r.id, { situacao: 'CANCELADO', obs: `${r.obs || ''} CANCELADA: ${d.motivo || ''}`.trim() });
-      await q(t, "update entrega set situacao='CANCELADO' where venda_id=:id and situacao='EM ABERTO'", { id: r.id });
-      return { msg: 'Venda cancelada.' };
+      await q(t, "update entrega set situacao='CANCELADO' where venda_id=:id and situacao in ('EM ABERTO','EM ROTA')", { id: r.id });
+      return { msg: 'Venda cancelada.', alerta };
     },
     async entrega(t, ctx, r) {
       const ja = await um(t, "select id from entrega where venda_id=:id and situacao<>'CANCELADO' limit 1", { id: r.id });
@@ -297,31 +321,45 @@ export const ACOES = {
       if (!its.length) throw new Erro('Informe os produtos devolvidos.');
       for (const i of its) {
         let resta = n(i.qtde);
-        for (const l of await q(t, 'select * from venda_item where pai_id=:v and produto_id=:p order by id', { v: v.id, p: i.produto_id })) {
+        for (const l of ordemDevolver(await q(t, 'select * from venda_item where pai_id=:v and produto_id=:p order by id', { v: v.id, p: i.produto_id }), i, fatorVenda(v))) {
           const k = Math.min(resta, n(l.qtde) - n(l.devolvido)); if (k <= 0) continue;
           await upd(t, 'venda_item', l.id, { devolvido: n(l.devolvido) + k }); resta = r2(resta - k);
         }
         if (resta > 0) throw new Erro(`Quantidade devolvida maior que a vendida: ${i.descricao}`);
         await mover(t, ctx, { produto_id: i.produto_id, qtde: n(i.qtde), tipo: 'DEVOLUCAO', doc: r.id, pessoa: v.nome, valor: i.valor });
       }
-      const total = n(r.total);
-      if (r.destino === 'DINHEIRO DO CAIXA') await lancar(t, ctx, { operacao: 'SAIDA', valor: total, conta_id: await contaId(t, 'ESTORNOS', 'SAIDA'), origem: 'DEVOLUCAO', doc: r.id, historico: `DEVOLUCAO DA VENDA ${v.id} - ${v.nome || ''}` });
+      // Volta o que o cliente pagou (com o desconto da venda). Conta pelo acumulado: em várias devoluções a soma não passa do pago nem perde centavo.
+      const bruto = n((await um(t, 'select coalesce(sum(devolvido*valor),0) b from venda_item where pai_id=:v', { v: v.id })).b);
+      const antes = n((await um(t, "select coalesce(sum(total),0) s from devolucao where venda_id=:v and situacao='BAIXADO' and id<>:id", { v: v.id, id: r.id })).s);
+      const total = Math.max(0, r2(r2(bruto * fatorVenda(v)) - antes)); if (total !== n(r.total)) await upd(t, 'devolucao', r.id, { total });
+      const abatidos = [];
+      const abater = async () => {
+        let resta = total;
+        for (const p of await q(t, "select * from receber where venda_id=:v and situacao='EM ABERTO' order by vencimento desc", { v: v.id })) {
+          const k = Math.min(resta, r2(n(p.valor) - n(p.haver))); if (k <= 0) continue; const novo = r2(n(p.valor) - k); abatidos.push(p);
+          await upd(t, 'receber', p.id, { valor: novo, situacao: novo <= 0.004 ? 'CANCELADO' : novo <= n(p.haver) + 0.004 ? 'BAIXADO' : 'EM ABERTO', obs: `${p.obs || ''} ABATIDO ${k.toFixed(2)} DEVOLUCAO ${r.id}`.trim() }); resta = r2(resta - k);
+        }
+        return resta;
+      };
+      let nota = '';
+      if (r.destino === 'DINHEIRO DO CAIXA') {
+        // Venda a prazo ainda não paga: primeiro abate o que o cliente deve dela; do caixa só sai o que ele já pagou
+        const sai = await abater();
+        if (sai > 0.004) await lancar(t, ctx, { operacao: 'SAIDA', valor: sai, conta_id: await contaId(t, 'ESTORNOS', 'SAIDA'), origem: 'DEVOLUCAO', doc: r.id, historico: `DEVOLUCAO DA VENDA ${v.id} - ${v.nome || ''}` });
+        nota = ` Devolver em dinheiro: ${Math.max(0, sai).toFixed(2).replace('.', ',')}.${total - sai > 0.004 ? ` Abatido do que o cliente devia: ${r2(total - sai).toFixed(2).replace('.', ',')}.` : ''}`;
+      }
       else if (r.destino === 'CREDITO PARA O CLIENTE') {
         if (!v.cliente_id) throw new Erro('Venda sem cliente cadastrado: escolha devolver em dinheiro.');
         await ins(t, 'credito', { cliente_id: v.cliente_id, data: hoje(), valor: total, origem: 'DEVOLUCAO ' + r.id });
       } else {
-        let resta = total;
-        for (const p of await q(t, "select * from receber where venda_id=:v and situacao='EM ABERTO' order by vencimento desc", { v: v.id })) {
-          const k = Math.min(resta, r2(n(p.valor) - n(p.haver))); if (k <= 0) continue; const novo = r2(n(p.valor) - k);
-          await upd(t, 'receber', p.id, { valor: novo, situacao: novo <= 0.004 ? 'CANCELADO' : novo <= n(p.haver) + 0.004 ? 'BAIXADO' : 'EM ABERTO', obs: `${p.obs || ''} ABATIDO ${k.toFixed(2)} DEVOLUCAO ${r.id}`.trim() }); resta = r2(resta - k);
-        }
+        const resta = await abater();
         if (resta > 0.004) { if (!v.cliente_id) throw new Erro('Não há parcelas em aberto para abater.'); await ins(t, 'credito', { cliente_id: v.cliente_id, data: hoje(), valor: resta, origem: 'DEVOLUCAO ' + r.id }); }
       }
       await upd(t, 'devolucao', r.id, { situacao: 'BAIXADO' });
       // Crédito vai direto para o nome do cliente, sem passar pelo caixa (pedido do Wender, 16/12).
       const cred = n((await um(t, "select coalesce(sum(valor),0) v from credito where origem=:o", { o: 'DEVOLUCAO ' + r.id })).v);
-      if (cred > 0) return { msg: `Devolução baixada. O estoque voltou e ${cred.toFixed(2).replace('.', ',')} ficou de crédito para ${v.nome || 'o cliente'}. Aparece na próxima venda dele.${n(ctx.cfg.credito_meses) ? ` Só esse cliente pode usar, até ${dataBR(somaMeses(hoje(), n(ctx.cfg.credito_meses)))}.` : ''}` };
-      return { msg: 'Devolução baixada. O estoque voltou.' };
+      if (cred > 0) return { alerta: avisoBoleto(abatidos), msg: `Devolução baixada. O estoque voltou e ${cred.toFixed(2).replace('.', ',')} ficou de crédito para ${v.nome || 'o cliente'}. Aparece na próxima venda dele.${n(ctx.cfg.credito_meses) ? ` Só esse cliente pode usar, até ${dataBR(somaMeses(hoje(), n(ctx.cfg.credito_meses)))}.` : ''}` };
+      return { msg: `Devolução baixada. O estoque voltou.${nota}`, alerta: avisoBoleto(abatidos) };
     },
     cancelar: simplesCancelar('devolucao'),
   },
@@ -393,7 +431,7 @@ export const ACOES = {
       for (const [k, i] of its.entries()) await ins(t, 'nota_item', { ...i, pai_id: nf.id, ordem: k });
       return { msg: 'NF-e de transferência criada.', abrir: ['nfe', nf.id] };
     },
-    async cancelar(t, ctx, r) { if (r.loja_id !== ctx.loja_id) throw new Erro('Só a loja de origem cancela.'); if (r.situacao === 'ENVIADA') for (const i of await itensDe(t, 'transferencia_item', r.id)) await mover(t, ctx, { produto_id: i.produto_id, qtde: n(i.qtde), tipo: 'TRANSF. CANCELADA', doc: r.id }); await upd(t, 'transferencia', r.id, { situacao: 'CANCELADO' }); return { msg: 'Cancelada.' }; },
+    async cancelar(t, ctx, r) { if (r.loja_id !== ctx.loja_id) throw new Erro('Só a loja de origem cancela.'); if (r.situacao === 'ENVIADA') for (const i of await itensDe(t, 'transferencia_item', r.id)) await mover(t, ctx, { produto_id: i.produto_id, qtde: n(i.qtde), tipo: 'TRANSF. CANCELADA', doc: r.id }); await q(t, "update separacao set situacao='CANCELADA' where tipo='TRANSFERENCIA' and doc_id=:id and situacao<>'CONCLUIDA'", { id: r.id }); await upd(t, 'transferencia', r.id, { situacao: 'CANCELADO' }); return { msg: 'Cancelada.' }; },
   },
   entrada: {
     async baixar(t, ctx, r) {
@@ -421,9 +459,14 @@ export const ACOES = {
     },
     async estornar(t, ctx, r) {
       if (await um(t, 'select id from pagar where entrada_id=:id and haver>0 limit 1', { id: r.id })) throw new Erro('Já tem pagamento desta nota. Estorne o pagamento primeiro.');
-      for (const i of await itensDe(t, 'entrada_item', r.id)) await mover(t, ctx, { produto_id: i.produto_id, qtde: -n(i.qtde), tipo: 'ESTORNO ENTRADA', doc: r.id, pessoa: r.nome });
+      for (const i of await itensDe(t, 'entrada_item', r.id)) {
+        // tira esta compra do custo médio; senão, dar entrada de novo conta a mesma compra duas vezes
+        const p = await um(t, 'select custo_base from produto where id=:id', { id: i.produto_id }); const est = n((await um(t, 'select coalesce(sum(greatest(qtde,0)),0) q from estoque where produto_id=:id', { id: i.produto_id })).q); const fica = r2(est - n(i.qtde));
+        if (ctx.cfg.forma_custo === 'MEDIO' && fica > 0) { const c = r2((est * n(p.custo_base) - n(i.qtde) * n(i.custo)) / fica); if (c > 0) await upd(t, 'produto', i.produto_id, { custo_base: c }); }
+        await mover(t, ctx, { produto_id: i.produto_id, qtde: -n(i.qtde), tipo: 'ESTORNO ENTRADA', doc: r.id, pessoa: r.nome });
+      }
       await q(t, "update pagar set situacao='CANCELADO' where entrada_id=:id", { id: r.id }); await q(t, 'delete from lote where entrada_id=:id', { id: r.id });
-      await upd(t, 'entrada', r.id, { situacao: 'EM ABERTO' }); return { msg: 'Entrada estornada. O custo e o preço do produto não voltam sozinhos: confira.' };
+      await upd(t, 'entrada', r.id, { situacao: 'EM ABERTO' }); return { msg: 'Entrada estornada. O preço de venda não volta sozinho: confira.' };
     },
     cancelar: simplesCancelar('entrada'),
   },
@@ -435,7 +478,8 @@ export const ACOES = {
     },
   },
   caixa: { async cancelar(t, ctx, r) { if (r.origem && r.origem !== 'MANUAL') throw new Erro(`Este lançamento veio de ${r.origem} ${r.doc}. Estorne por lá.`); await upd(t, 'caixa', r.id, { situacao: 'CANCELADO' }); return { msg: 'Lançamento cancelado.' }; } },
-  cheque: { async compensar(t, ctx, r, d) { await lancar(t, ctx, { operacao: 'ENTRADA', valor: r.valor, patrimonio_id: d.patrimonio_id, conta_id: await contaId(t, 'RECEITAS OPERACIONAIS'), origem: 'CHEQUE', doc: r.id, historico: `CHEQUE ${r.numero} - ${r.nome}` }); await upd(t, 'cheque', r.id, { situacao: 'COMPENSADO' }); return { msg: 'Cheque compensado.' }; } },
+  cheque: { async estornar(t, ctx, r) { await q(t, "update caixa set situacao='CANCELADO' where origem='CHEQUE' and doc=:d", { d: String(r.id) }); await upd(t, 'cheque', r.id, { situacao: 'EM CARTEIRA' }); return { msg: 'Cheque voltou para a carteira. O lançamento do caixa foi cancelado.' }; },
+    async compensar(t, ctx, r, d) { await lancar(t, ctx, { operacao: 'ENTRADA', valor: r.valor, patrimonio_id: d.patrimonio_id, conta_id: await contaId(t, 'RECEITAS OPERACIONAIS'), origem: 'CHEQUE', doc: r.id, historico: `CHEQUE ${r.numero} - ${r.nome}` }); await upd(t, 'cheque', r.id, { situacao: 'COMPENSADO' }); return { msg: 'Cheque compensado.' }; } },
   pagar: TITULO('pagar'), receber: TITULO('receber'),
 };
 void precificar; void caixaPadrao;

@@ -19,8 +19,9 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 - Venda a prazo: escolher o cliente. Se ele tem conta vencida ou passa do limite, ao baixar o sistema pede a senha do administrador.
 - Desconto é em **%** (o sistema mostra quanto dá em reais). Até 10% é livre. Acima disso, ao gravar, o sistema pede o usuário e a senha do supervisor. Se o supervisor não estiver na loja: gravar com o desconto permitido e usar **Pedir liberação** (WhatsApp).
 - Recebimento (F8): consultar e lançar conta de cliente. Quem dá baixa é o financeiro (auxiliar administrativo).
-- Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar.
+- Devolução: pela venda; vira crédito para o cliente ou dinheiro de volta. O crédito vale 2 meses e só esse cliente pode usar. O valor já vem com o desconto da venda. Em dinheiro, sai do caixa só o que o cliente já pagou: o que ele ainda deve daquela venda é abatido.
 - NFC-e / NF-e: abrir a partir da venda e clicar em **Enviar**. Recusou: o motivo aparece na tela; corrigir e enviar de novo.
+- Cada venda tem uma nota só. Fez NFC-e e o cliente quer NF-e: cancele a NFC-e (ou **Estornar**, se passou do prazo) e faça a NF-e.
 - Sem internet, a NFC-e sai em **contingência**: imprimir e entregar; o sistema envia sozinho depois. A NF-e espera a internet voltar.
 - Cancelar: até 30 minutos na NFC-e e 24 horas na NF-e. Depois disso, **Estornar**.
 - Fechar o caixa no fim do dia.
@@ -36,6 +37,8 @@ O assistente (botão no canto) responde dúvidas e faz buscas: "quanto vendi hoj
 ## Auxiliar administrativo
 - Contas a pagar e a receber, cobrança, cheques, caixa e bancos.
 - **Boleto Bradesco**: Financeiro › Boleto Bradesco › Gerar remessa, mandar o arquivo pelo Net Empresa e imprimir os boletos (com código de barras). Depois abre o retorno do banco para ver quem pagou. Boleto feito no Noturno não vai de novo na remessa: a segunda via dele sai no Net Empresa.
+- Mudou, cancelou ou recebeu por fora um boleto que já foi na remessa: o sistema avisa. O banco continua cobrando até pedir a baixa no Net Empresa.
+- Lançou um pagamento errado, mesmo parcial: abrir a conta e clicar em **Estornar**.
 - Duplicata impressa sai com o **QR Code do Pix** quando a chave Pix está nas Configurações.
 - Escrituração Fiscal: **Gerar o pacote (.zip)** do mês para a contadora (notas, compras, CFOP, ST, inventário, XMLs e Sintegra).
 - Relatórios de vendas, financeiro, clientes, compras e fiscal.

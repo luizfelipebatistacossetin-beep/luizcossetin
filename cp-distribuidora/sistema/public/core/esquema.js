@@ -212,19 +212,19 @@ export const ENT = {
     t: 'Controle de Cheque', rotulo: 'numero', mov: true, loja: true, filtroData: 'vencimento', ordem: 'vencimento', busca: ['nome', 'numero'], lista: ['numero', 'nome', 'banco', 'emissao', 'vencimento', 'valor', 'situacao'], soma: 'valor', situacao: sit('EM CARTEIRA', 'EM CARTEIRA', 'DEPOSITADO', 'COMPENSADO', 'DEVOLVIDO', 'REPASSADO'), livre: true,
     abas: [ab('Dados', 'nome|Razão Social|texto|5|req', 'numero|Nº Cheque|texto|2|req', 'banco|Banco|texto|2', 'agencia|Agência|texto|1', 'conta|Conta|texto|2', 'emissao|Emissão|data|2|def=hoje', 'vencimento|Vencimento|data|2|req;def=hoje', 'valor|Valor|dinheiro|2|req', 'cliente_id|Cliente|ref:cliente|6', 'obs|Observação|area|12')],
     ocultos: ['venda_id|V|inteiro'].map(campo),
-    acoes: [ac('compensar', 'Compensar', 'EM CARTEIRA,DEPOSITADO', { primario: true, form: ['patrimonio_id|Entrou em|ref:patrimonio|12|req'] })],
+    acoes: [ac('compensar', 'Compensar', 'EM CARTEIRA,DEPOSITADO', { primario: true, form: ['patrimonio_id|Entrou em|ref:patrimonio|12|req'] }), ac('estornar', 'Estornar', 'COMPENSADO,DEPOSITADO,REPASSADO', { confirma: 'Voltar este cheque para a carteira?' })],
     grafico: { valor: 'valor', data: 'vencimento', por: ['situacao', 'banco'] },
   },
   pagar: {
     t: 'Contas a Pagar', rotulo: 'docto', mov: true, loja: true, filtroData: 'vencimento', ordem: 'vencimento, id', busca: ['docto', 'nota', 'obs'], buscaRef: { fornecedor_id: 'fornecedor' }, lista: ['docto', 'fornecedor_id', 'emissao', 'vencimento', 'valor', 'atraso', 'juros', 'haver', 'saldo', 'situacao'], soma: 'saldo', situacao: sit('EM ABERTO', 'EM ABERTO', 'BAIXADO', 'CANCELADO'), titulo: true, multi: true,
     abas: TITULO('fornecedor', 'Fornecedor'), ocultos: ['entrada_id|E|inteiro', 'grupo|G|inteiro'].map(campo),
-    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'baixa' }), ac('parcelar', 'Parcelar', 'EM ABERTO', { form: ['parcelas|Vencimentos em dias a partir de hoje (ex.: 30/60/90)|texto|12|req'] }), ac('estornar', 'Estornar', 'BAIXADO', { confirma: 'Estornar a baixa deste título?' }), ac('cancelar', 'Cancelar', 'EM ABERTO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar este título?' })],
+    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'baixa' }), ac('parcelar', 'Parcelar', 'EM ABERTO', { form: ['parcelas|Vencimentos em dias a partir de hoje (ex.: 30/60/90)|texto|12|req'] }), ac('estornar', 'Estornar', 'BAIXADO,EM ABERTO', { confirma: 'Estornar o que já foi pago deste título?' }), ac('cancelar', 'Cancelar', 'EM ABERTO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar este título?' })],
     extras: [['resumo', 'Resumo']], grafico: { valor: 'valor', data: 'vencimento', por: ['fornecedor_id', 'conta_id', 'situacao'] },
   },
   receber: {
     t: 'Contas a Receber', rotulo: 'docto', mov: true, loja: true, filtroData: 'vencimento', ordem: 'vencimento, id', busca: ['docto', 'nota', 'obs', 'nosso_numero'], buscaRef: { cliente_id: 'cliente' }, lista: ['docto', 'cliente_id', 'emissao', 'vencimento', 'tipo_doc', 'valor', 'atraso', 'juros', 'haver', 'saldo', 'situacao'], soma: 'saldo', situacao: sit('EM ABERTO', 'EM ABERTO', 'BAIXADO', 'CANCELADO'), titulo: true, multi: true,
     abas: TITULO('cliente', 'Cliente'), ocultos: ['venda_id|V|inteiro', 'grupo|G|inteiro', 'origem|O', 'boleto_valor|B|dinheiro', 'boleto_venc|B|data'].map(campo),
-    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'baixa' }), ac('parcelar', 'Parcelar', 'EM ABERTO', { form: ['parcelas|Vencimentos em dias a partir de hoje (ex.: 30/60/90)|texto|12|req'] }), ac('boleto', 'Boleto', 'EM ABERTO', { especial: 'boleto' }), ac('estornar', 'Estornar', 'BAIXADO', { confirma: 'Estornar a baixa deste título?' }), ac('cancelar', 'Cancelar', 'EM ABERTO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar este título?' })],
+    acoes: [ac('baixar', 'Baixar', 'EM ABERTO', { primario: true, especial: 'baixa' }), ac('parcelar', 'Parcelar', 'EM ABERTO', { form: ['parcelas|Vencimentos em dias a partir de hoje (ex.: 30/60/90)|texto|12|req'] }), ac('boleto', 'Boleto', 'EM ABERTO', { especial: 'boleto' }), ac('estornar', 'Estornar', 'BAIXADO,EM ABERTO', { confirma: 'Estornar o que já foi pago deste título?' }), ac('cancelar', 'Cancelar', 'EM ABERTO', { perigo: true, tecla: 'Delete', confirma: 'Cancelar este título?' })],
     extras: [['resumo', 'Resumo']], grafico: { valor: 'valor', data: 'vencimento', por: ['tipo_doc', 'forma_id', 'situacao'] },
   },
   cobranca: {

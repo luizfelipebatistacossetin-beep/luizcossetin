@@ -5,7 +5,8 @@ import { q, um, hoje, dataBR } from './base.js';
 const c = (s) => { const [k, l, t = 'texto'] = s.split('|'); return { n: k, l, t }; };
 const V = "v.situacao='BAIXADO' and (:loja::int is null or v.loja_id=:loja) and v.data between :de and :ate";
 const PER = ['de', 'ate'];
-const liq = '(i.total - coalesce(i.devolvido,0)*i.valor)'; // já sem o que foi devolvido
+// já sem o que foi devolvido e com o desconto da venda dividido pelos produtos (as vendas do Noturno ficam como vieram)
+const liq = "((i.total - coalesce(i.devolvido,0)*i.valor) * case when v.total_bruto>0 and coalesce(v.criado_por,'')<>'HISTORICO NOTURNO' then 1-coalesce(v.desconto,0)/v.total_bruto else 1 end)";
 const qliq = '(i.qtde - coalesce(i.devolvido,0))';
 
 export async function curvaABC(t, p) {
@@ -125,7 +126,7 @@ export const REL = {
       let a = 0; for (const x of l) { x.saldo = r2(n(x.receber) - n(x.pagar)); a = r2(a + x.saldo); x.acum = a; } return { linhas: l };
     } },
   saldo_contas: { g: 'Financeiro', t: 'Saldo das contas', f: [], cols: ['descricao|Conta', 'tipo|Tipo', 'entrada|Entradas|dinheiro', 'saida|Saídas|dinheiro', 'saldo|Saldo atual|dinheiro'], tot: ['saldo'],
-    sql: `select p.descricao, p.tipo, coalesce(sum(case when c.operacao='ENTRADA' then c.valor end),0) entrada, coalesce(sum(case when c.operacao='SAIDA' then c.valor end),0) saida, coalesce(max(p.inicial),0)+coalesce(sum(case when c.operacao='SAIDA' then -c.valor else c.valor end),0) saldo from patrimonio p left join caixa c on c.patrimonio_id=p.id and c.situacao='ATIVO' and coalesce(c.criado_por,'')<>'HISTORICO NOTURNO' and (:loja::int is null or c.loja_id=:loja) group by p.id order by p.id` },
+    sql: `select p.descricao, p.tipo, coalesce(sum(case when c.operacao='ENTRADA' then c.valor end),0) entrada, coalesce(sum(case when c.operacao='SAIDA' then c.valor end),0) saida, case when :loja::int is null or :loja=(select id from loja order by coalesce(matriz,false) desc, id limit 1) then coalesce(max(p.inicial),0) else 0 end+coalesce(sum(case when c.operacao='SAIDA' then -c.valor else c.valor end),0) saldo from patrimonio p left join caixa c on c.patrimonio_id=p.id and c.situacao='ATIVO' and coalesce(c.criado_por,'')<>'HISTORICO NOTURNO' and (:loja::int is null or c.loja_id=:loja) group by p.id order by p.id` },
   creditos: { g: 'Financeiro', t: 'Crédito de clientes', f: [], cols: ['nome|Cliente', 'celular|Celular', 'saldo|Crédito|dinheiro', 'vence|Usar até|data', 'vencido|Passou do prazo|dinheiro'], tot: ['saldo', 'vencido'],
     fn: async (t, p) => {
       const por = new Map(); for (const x of await q(t, 'select x.*, c.razao nome, c.celular from credito x join cliente c on c.id=x.cliente_id order by x.data,x.id', {})) { if (!por.has(x.cliente_id)) por.set(x.cliente_id, []); por.get(x.cliente_id).push(x); }
