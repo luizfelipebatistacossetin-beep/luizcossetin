@@ -71,7 +71,7 @@ async function concluir(t, ctx, d) {
   await refazer(t, ctx, r, its);
   const falta = []; const dif = its.filter((i) => Math.abs(n(i.conferido) - n(i.qtde)) > 0.0001); const antes = {};
   if (dif.length) falta.push(`CONTAGEM DIFERENTE: ${dif.map((i) => `${i.descricao} (nota ${n(i.qtde)}, contou ${n(i.conferido)})`).join('; ')}`);
-  if (!n(r.valor_st)) { const f = new Set(); for (const i of its) { const c = String(i.ncm || '').replace(/\D/g, ''); if (!n(i.mva) && !(c && await um(t, "select 1 from mva where :n like ncm||'%' limit 1", { n: c }))) f.add(c || 'SEM NCM'); } if (f.size) falta.push(`NCM FORA DA TABELA DE ST: ${[...f].join(', ')}`); }
+  if (!n(r.valor_st)) { const f = new Set(); for (const i of its) { const c = String(i.ncm || '').replace(/\D/g, ''); if (!n(i.mva) && !(c && await um(t, "select 1 from mva where :n like replace(ncm,'.','')||'%' limit 1", { n: c }))) f.add(c || 'SEM NCM'); } if (f.size) falta.push(`NCM FORA DA TABELA DE ST: ${[...f].join(', ')}`); }
   const lim = n(ctx.cfg.entrada_preco_max); const salto = [];
   for (const i of its) { const p = await um(t, 'select id,preco,fixo from produto where id=:id', { id: i.produto_id }); antes[i.produto_id] = n(p.preco); if (!p.fixo && lim > 0 && n(p.preco) > 0 && Math.abs(n(i.preco) / n(p.preco) - 1) * 100 > lim) salto.push(`${i.descricao} (de ${n(p.preco).toFixed(2)} para ${n(i.preco).toFixed(2)})`.replace(/(\d)\.(\d\d)/g, '$1,$2')); }
   if (salto.length) falta.push(`PREÇO MUDOU MAIS DE ${lim}%: ${salto.join('; ')}`);

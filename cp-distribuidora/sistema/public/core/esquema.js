@@ -410,7 +410,7 @@ export const CONFIG_PADRAO = {
   // Dados do banco e do Pix: a loja preenche no dia da instalação (não ficam no código)
   boleto_codigo_empresa: '', boleto_agencia: '', boleto_conta: '', boleto_conta_dv: '', boleto_protesto: 0, prox_remessa: 0, prox_nosso_numero: 0,
   pix_chave: '', pix_nome: 'CP DISTRIBUIDORA', pix_cidade: 'XINGUARA',
-  regime_ibscbs: 'SIMPLES (IBS/CBS NO DAS)', aliq_sn: 0, trib_fed: 7.15, trib_est: 3.6, trib_mun: 0, credito_sn: 0, texto_credito_sn: true, contabil_dia: 10,
+  regime_ibscbs: 'SIMPLES (IBS/CBS NO DAS)', aliq_sn: 0, trib_fed: 6.3175, trib_est: 3.1825, trib_mun: 0, credito_sn: 0, texto_credito_sn: true, contabil_dia: 10,
   etiqueta_larg: 50, etiqueta_alt: 30, etiqueta_colunas: 2, etiqueta_vao: 3, etiqueta_margem: 2, papel: '80mm',
 };
 export const CONFIG_ROTULO = {

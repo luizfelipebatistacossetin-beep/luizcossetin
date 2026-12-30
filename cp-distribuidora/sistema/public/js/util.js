@@ -23,6 +23,8 @@ export const num = (v) => +v || 0;
 export const din = (v) => (v === null || v === undefined || v === '' ? '' : nf2.format(num(v)));
 export const rs = (v) => 'R$ ' + nf2.format(num(v));
 export const qtd = (v) => (v === null || v === undefined || v === '' ? '' : nfq.format(num(v)));
+const nf4 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 });
+export const num4 = (v) => (v === null || v === undefined || v === '' ? '' : nf4.format(num(v))); // campo que se edita: não perde casa ao gravar (6,3175%)
 export const dt = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
 export const curto = (v) => { v = num(v); return Math.abs(v) >= 1e6 ? nfq.format(Math.round(v / 1e5) / 10) + ' mi' : Math.abs(v) >= 1e4 ? nfq.format(Math.round(v / 100) / 10) + ' mil' : nfq.format(Math.round(v)); };
 export function lerNum(s) { s = String(s ?? '').replace(/[R$\s]/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const v = Number(s); return Number.isFinite(v) ? v : null; }

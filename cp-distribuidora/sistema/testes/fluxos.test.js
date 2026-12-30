@@ -145,7 +145,7 @@ test('orçamento, entrega e nota simulada', async () => {
 });
 test('entrada com ST, custo, preço, contas a pagar e estorno', async () => {
   assert.equal(calcST({ valor: 100, icms: 12, mva: 20, aliquota: 19 }), 10.8); assert.deepEqual(precificar({ custo: 66.25, simples: 10.75, despesa: 18, lucro: 5, desconto: 5 }), { liquido: 100, bruto: 105.26 });
-  await adm('gravar', { ent: 'mva', reg: { ncm: '3405', mva: 20, tem_st: true } });
+  await adm('gravar', { ent: 'mva', reg: { ncm: '34.05', mva: 20, tem_st: true } });
   const a = await est(P[5]); const e = await adm('gravar', { ent: 'entrada', reg: { fornecedor_id: forn, docto: '777', emissao: hoje, entrada: hoje, frete_nf: 20, gera_pagar: true, parcelas: '30/60' }, subs: { itens: [{ produto_id: P[5], ncm: '34053000', qtde: 10, valor: 100, icms: 12 }] } });
   const r = await adm('obter', { ent: 'entrada', id: e.id }); assert.equal(r.subs.itens[0].mva, 20); assert.equal(r.subs.itens[0].frete, 2); assert.equal(r.reg.total_nota, 1020); assert.equal(r.subs.itens[0].st, r2(102 * 1.2 * 0.19 - 12));
   await adm('acao', { ent: 'entrada', id: e.id, acao: 'baixar' }); assert.equal(await est(P[5]), a + 10); const p = (await adm('obter', { ent: 'produto', id: P[5] })).reg; assert.equal(p.custo_base, r.subs.itens[0].custo); assert.equal(p.preco, r.subs.itens[0].preco);

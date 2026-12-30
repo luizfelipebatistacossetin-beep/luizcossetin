@@ -1,7 +1,7 @@
 # O que ainda falta perguntar para o sistema funcionar 100%
 
 ## Contadora (23/12/2026)
-- Percentuais da Lei 12.741. Detalhes em `sistema/instalacao/EMISSOR-NFE.md`.
+- Respondido em 30/12: percentuais da Lei 12.741 (6,3175% e 3,1825%). Falta a lista de MVA do estado.
 
 ## Compra e entrada de nota (22/12/2026)
 - Wender/contadora: tabela de MVA por NCM. Sem ela, nota que não traz a ST vai para o administrador.

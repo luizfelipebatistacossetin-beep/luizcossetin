@@ -183,7 +183,7 @@ const DEPOIS = {
   async produto(t, ctx, r, s, a, d) { if (d.reg.locacao !== undefined) await q(t, 'insert into estoque(produto_id,loja_id,qtde,locacao) values(:p,:l,0,:c) on conflict(produto_id,loja_id) do update set locacao=excluded.locacao', { p: r.id, l: ctx.loja_id, c: limpo(d.reg.locacao).toUpperCase() || null }); },
   async cotacao(t) { void t; },
 };
-async function mvaDe(t, ncm) { const m = await um(t, "select mva,tem_st from mva where :n like ncm||'%' order by length(ncm) desc limit 1", { n: String(ncm).replace(/\D/g, '') }); return m && m.tem_st !== false ? n(m.mva) : 0; }
+async function mvaDe(t, ncm) { const m = await um(t, "select mva,tem_st from mva where :n like replace(ncm,'.','')||'%' order by length(replace(ncm,'.','')) desc limit 1", { n: String(ncm).replace(/\D/g, '') }); return m && m.tem_st !== false ? n(m.mva) : 0; }
 
 const SO_CONSULTA = 'Este registro veio do Noturno e serve só para consulta.';
 async function gravar(t, ctx, d) {

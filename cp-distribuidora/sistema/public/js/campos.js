@@ -1,9 +1,9 @@
 // Campos dos formulários: número em português, data, lista, busca em outro cadastro, foto e produto
 import { ENT, precoPara } from '/core/esquema.js';
-import { h, ic, api, din, qtd, dt, lerNum, hoje, agora, janela, aviso, num, rs, lerArquivo, tentar, carregar, G, pode } from './util.js';
+import { h, ic, api, din, qtd, num4, dt, lerNum, hoje, agora, janela, aviso, num, rs, lerArquivo, tentar, carregar, G, pode } from './util.js';
 
 export const padrao = (c) => { const d = c.def; if (d === undefined) return c.t === 'bool' ? false : null; if (d === 'hoje') return hoje(); if (d === 'agora') return agora(); if (d === 'eu') return G.eu.usuario.funcionario_id || null; if (d === 'true') return true; if (['num', 'dinheiro', 'inteiro', 'ref'].includes(c.t)) return +d; return d; };
-const texto = (c, v) => (v === null || v === undefined ? '' : c.t === 'dinheiro' ? din(v) : c.t === 'num' ? qtd(v) : String(v));
+const texto = (c, v) => (v === null || v === undefined ? '' : c.t === 'dinheiro' ? din(v) : c.t === 'num' ? num4(v) : String(v));
 
 // devolve o elemento; el.ler() lê, el.por(v, rotulo) escreve, el.travar(bool)
 export function campo(c, valor, { rotulo, mudou = () => {}, travado = false, contexto = {} } = {}) {

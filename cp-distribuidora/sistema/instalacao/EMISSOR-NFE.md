@@ -57,8 +57,12 @@ As notas de teste têm numeração separada e não entram nos relatórios nem no
   - A contadora concordou e vai mandar a alíquota efetiva todo mês. Sem ela, o sistema usa o Simples de Preço e tributação (10,75%).
 - **CSC:** gerados em 23/12 para teste e produção, os dois com número 1 (`NFCE_CSC_ID=1`). Os códigos não ficam aqui.
 
-## Para a contadora confirmar
-- Percentuais da Lei 12.741 (hoje 7,15% federal e 3,60% estadual, tirados do Simples de 10,75%, sem a ST).
+## Respostas da contadora (30/12/2026)
+- **Lei 12.741:** 6,3175% federal e 3,1825% estadual (3ª faixa do Simples, 9,5%). Mudam quando a loja muda de faixa: trocar em Configurações › Fiscal.
+- 9,5% é a alíquota de tabela da faixa, antes da parcela a deduzir. Para o IBS/CBS de 03/2027 em diante precisa da alíquota efetiva do mês.
+
+## Para a contadora mandar
+- Lista de MVA do decreto do estado (ela vai mandar a lista geral). O NCM pode vir com ou sem ponto.
 
 ## Plano B
 Se um dia a emissão direta der problema, existem emissores pagos (Focus NFe, Nuvem Fiscal, PlugNotas).

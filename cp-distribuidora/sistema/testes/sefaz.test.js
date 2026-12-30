@@ -156,7 +156,7 @@ test('conexão de verdade com certificado dos dois lados (servidor local)', asyn
 test('respostas da contadora: CST 04 na autopeça, 5405 no ST e valor aproximado dos tributos', async () => {
   const emitir = async (ent, f, item) => { const id = ent === 'nfe' ? await nfe55() : await nova('nfce', {}, item); if (ent === 'nfe') await db.q('update nota_item set ncm=$2, cst=$3, cfop=$4 where pai_id=$1', [id, item.ncm, item.cst, item.cfop]); await fazer(ent, id, 'enviar'); return [(await doc(id, 'SAIDA')).xml, await ver(ent, id)]; };
   const [x, r] = await emitir('nfe', 0, { ncm: '87083019', cst: '500', cfop: '5403' }); assert.match(x, /<PIS><PISNT><CST>04<\/CST><\/PISNT><\/PIS><COFINS><COFINSNT><CST>04</); assert.match(x, /<CFOP>5405</);
-  assert.equal((x.match(/<vTotTrib>3\.34</g) || []).length, 2); assert.equal(r.tributos, 'VALOR APROXIMADO DOS TRIBUTOS: FEDERAL R$ 2,22, ESTADUAL R$ 1,12, MUNICIPAL R$ 0,00 (LEI 12.741/2012)'); assert.ok(x.includes(r.tributos));
+  assert.equal((x.match(/<vTotTrib>2\.95</g) || []).length, 2); assert.equal(r.tributos, 'VALOR APROXIMADO DOS TRIBUTOS: FEDERAL R$ 1,96, ESTADUAL R$ 0,99, MUNICIPAL R$ 0,00 (LEI 12.741/2012)'); assert.ok(x.includes(r.tributos));
   const [y] = await emitir('nfce', 0, { cst: '500', cfop: '5102' }); assert.match(y, /<PISOutr><CST>49</); assert.match(y, /<CFOP>5405</);
   await db.q('update produto set monofasico=true where id=1', []); const [z] = await emitir('nfce', 0, {}); assert.match(z, /<PISNT><CST>04</); assert.match(z, /<CFOP>5102</); await db.q('update produto set monofasico=false where id=1', []);
 });
